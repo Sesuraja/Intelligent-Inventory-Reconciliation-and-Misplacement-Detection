@@ -136,10 +136,18 @@ def update_shelf(id: int, updates: dict, db: Session = Depends(get_db)):
     shelf = db.query(Shelf).filter(Shelf.id == id).first()
     if not shelf:
         raise HTTPException(status_code=404, detail="Shelf not found")
+    new_code = updates.get("shelf_code")
+    if isinstance(new_code, str):
+        new_code = new_code.strip().upper()
+        if new_code and new_code != shelf.shelf_code:
+            dup = db.query(Shelf).filter(Shelf.shelf_code == new_code, Shelf.id != id).first()
+            if dup:
+                raise HTTPException(status_code=400, detail=f"Shelf code '{new_code}' already exists")
+            updates["shelf_code"] = new_code
     for key, val in updates.items():
         if hasattr(shelf, key) and key != "id":
             if key == "shelf_code" and isinstance(val, str):
-                val = val.upper()
+                val = val.strip().upper()
             setattr(shelf, key, val)
     db.commit()
     db.refresh(shelf)
@@ -161,13 +169,63 @@ def update_shelf(id: int, updates: dict, db: Session = Depends(get_db)):
 @router.delete("/shelves/{id}")
 @router.delete("/locations/shelves/{id}")
 def delete_shelf(id: int, db: Session = Depends(get_db)):
-    """Deletes a warehouse shelf."""
+    """Deletes a warehouse shelf and safely unlinks or cleans up dependent records."""
+    from sqlalchemy import text
+    from app.core.config import settings
+    from app.models.location import Bin
+    from app.models.inventory import InventoryMovement
+    from app.models.discrepancy import Discrepancy
+    from app.models.wms import WMSInventory, WMSOrderLine, WMSTransaction
+    from app.models.handheld import HandheldScanSession
+
     shelf = db.query(Shelf).filter(Shelf.id == id).first()
     if not shelf:
         raise HTTPException(status_code=404, detail="Shelf not found")
-    db.delete(shelf)
-    db.commit()
-    return {"success": True, "message": f"Shelf {id} deleted successfully"}
+
+    try:
+        if settings.DATABASE_URL.startswith("sqlite"):
+            db.execute(text("PRAGMA foreign_keys = OFF;"))
+
+        # Unlink antennas, handheld sessions, and nullable references
+        db.query(Antenna).filter(Antenna.shelf_id == id).update({Antenna.shelf_id: None}, synchronize_session=False)
+        db.query(Inventory).filter(Inventory.observed_location_id == id).update({Inventory.observed_location_id: None}, synchronize_session=False)
+        db.query(Discrepancy).filter(Discrepancy.observed_location_id == id).update({Discrepancy.observed_location_id: None}, synchronize_session=False)
+        db.query(WMSOrderLine).filter(WMSOrderLine.target_shelf_id == id).update({WMSOrderLine.target_shelf_id: None}, synchronize_session=False)
+        db.query(WMSTransaction).filter(WMSTransaction.from_shelf_id == id).update({WMSTransaction.from_shelf_id: None}, synchronize_session=False)
+        db.query(WMSTransaction).filter(WMSTransaction.to_shelf_id == id).update({WMSTransaction.to_shelf_id: None}, synchronize_session=False)
+        db.query(HandheldScanSession).filter(HandheldScanSession.shelf_id == id).update({HandheldScanSession.shelf_id: None}, synchronize_session=False)
+        db.query(InventoryMovement).filter(InventoryMovement.from_shelf_id == id).update({InventoryMovement.from_shelf_id: None}, synchronize_session=False)
+
+        # Reassign expected shelf if another shelf exists, otherwise remove dependent rows
+        fallback = db.query(Shelf).filter(Shelf.id != id).first()
+        if fallback:
+            db.query(Inventory).filter(Inventory.expected_location_id == id).update({Inventory.expected_location_id: fallback.id}, synchronize_session=False)
+            db.query(WMSInventory).filter(WMSInventory.expected_shelf_id == id).update({WMSInventory.expected_shelf_id: fallback.id}, synchronize_session=False)
+            db.query(Discrepancy).filter(Discrepancy.expected_location_id == id).update({Discrepancy.expected_location_id: fallback.id}, synchronize_session=False)
+            db.query(InventoryMovement).filter(InventoryMovement.to_shelf_id == id).update({InventoryMovement.to_shelf_id: fallback.id}, synchronize_session=False)
+        else:
+            db.query(Discrepancy).filter(Discrepancy.expected_location_id == id).delete(synchronize_session=False)
+            db.query(InventoryMovement).filter(InventoryMovement.to_shelf_id == id).delete(synchronize_session=False)
+            db.query(WMSInventory).filter(WMSInventory.expected_shelf_id == id).delete(synchronize_session=False)
+            db.query(Inventory).filter(Inventory.expected_location_id == id).delete(synchronize_session=False)
+
+        db.query(Bin).filter(Bin.shelf_id == id).delete(synchronize_session=False)
+        db.delete(shelf)
+        db.commit()
+
+        if settings.DATABASE_URL.startswith("sqlite"):
+            db.execute(text("PRAGMA foreign_keys = ON;"))
+            db.commit()
+
+        return {"success": True, "message": f"Shelf {id} deleted successfully"}
+    except Exception as e:
+        db.rollback()
+        if settings.DATABASE_URL.startswith("sqlite"):
+            try:
+                db.execute(text("PRAGMA foreign_keys = ON;"))
+            except Exception:
+                pass
+        raise HTTPException(status_code=500, detail=f"Failed to delete shelf {id}: {str(e)}")
 
 @router.get("/zones")
 def get_zones(db: Session = Depends(get_db)):

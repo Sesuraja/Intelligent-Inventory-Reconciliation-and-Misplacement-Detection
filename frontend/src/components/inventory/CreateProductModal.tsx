@@ -1,50 +1,92 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Package, Plus, DollarSign, Tag, Layers } from 'lucide-react';
 import { api } from '../../services/api';
+import { ShelfItem, RFIDTagItem } from '../../types';
 
 interface CreateProductModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  shelves?: ShelfItem[];
+  tags?: RFIDTagItem[];
 }
 
-export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, onClose, onSuccess }) => {
+export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, onClose, onSuccess, shelves = [], tags = [] }) => {
   const [sku, setSku] = useState('');
   const [name, setName] = useState('');
-  const [category, setCategory] = useState('Automotive');
+  const [category, setCategory] = useState('Cartons & Packaging');
   const [minStock, setMinStock] = useState('5');
-  const [unit, setUnit] = useState('units');
+  const [unit, setUnit] = useState('cartons');
   const [description, setDescription] = useState('');
+  const [shelfId, setShelfId] = useState<number>(shelves[0]?.id || 0);
+  const [epc, setEpc] = useState('');
+  const [selectedEpcs, setSelectedEpcs] = useState<string[]>([]);
+  const [boxId, setBoxId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen && shelves.length > 0 && !shelfId) {
+      setShelfId(shelves[0].id);
+    }
+  }, [isOpen, shelves]);
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sku.trim()) {
-      setError('SKU is required (e.g. SKU-AUTO-016)');
+      setError('SKU is required (e.g. SKU-BOX-01)');
       return;
     }
     if (!name.trim()) {
-      setError('Product name is required');
+      setError('Carton / Product name is required');
       return;
     }
     setSubmitting(true);
     setError(null);
     try {
-      await api.createProduct({
+      const selectedShelf = shelves.find((s) => s.id === shelfId);
+      const created = await api.createProduct({
         sku: sku.trim().toUpperCase(),
         name: name.trim(),
         category: category.trim(),
         min_stock: parseInt(minStock) || 5,
         unit: unit.trim(),
-        description: description.trim() || undefined
+        description: description.trim() || (selectedShelf ? `Assigned Shelf: ${selectedShelf.shelf_code}` : undefined)
       });
+
+      // Assign all selected live tags (plus optional manual EPC) to this carton & selected shelf
+      const targetEpcs = new Set<string>(selectedEpcs.map((e) => e.trim().toUpperCase()).filter(Boolean));
+      if (epc.trim()) {
+        targetEpcs.add(epc.trim().toUpperCase());
+      }
+      if (targetEpcs.size > 0 && shelfId) {
+        await Promise.all(
+          Array.from(targetEpcs).map((targetEpc) =>
+            api.assignTagToProduct({
+              epc: targetEpc,
+              product_id: created.id,
+              expected_shelf_id: shelfId,
+              packaging_class: 'CARDBOARD',
+              carton_id: boxId.trim() || undefined,
+              assigned_by: 'WMS Portal',
+              reason: 'Created Carton & Assigned Shelf'
+            })
+          )
+        );
+      }
+
+      setSku('');
+      setName('');
+      setDescription('');
+      setEpc('');
+      setSelectedEpcs([]);
+      setBoxId('');
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Failed to create product SKU');
+      setError(err.message || 'Failed to create carton / product SKU');
     } finally {
       setSubmitting(false);
     }
@@ -104,6 +146,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition font-medium"
               >
+                <option value="Cartons & Packaging">Cartons &amp; Packaging</option>
                 <option value="Automotive">Automotive</option>
                 <option value="Electronics">Electronics</option>
                 <option value="Industrial">Industrial</option>
@@ -154,6 +197,86 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
               </select>
             </div>
           </div>
+
+          {shelves.length > 0 && (
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Assign to Shelf <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={shelfId}
+                  onChange={(e) => setShelfId(Number(e.target.value))}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-blue-700 focus:outline-none focus:border-blue-500 transition"
+                >
+                  {shelves.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.shelf_code} {s.name ? `(${s.name})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Manual Tag EPC (Optional)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. E28011..."
+                    value={epc}
+                    onChange={(e) => setEpc(e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Box / Carton ID (Optional)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. BOX-01"
+                    value={boxId}
+                    onChange={(e) => setBoxId(e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+              {tags.length > 0 && (
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Select Live API Tags to Put in Carton ({selectedEpcs.length} selected)
+                  </label>
+                  <div className="max-h-32 overflow-y-auto bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+                    {tags.map((t) => {
+                      const checked = selectedEpcs.includes(t.epc);
+                      return (
+                        <label
+                          key={t.epc}
+                          className="flex items-center justify-between px-3 py-1.5 hover:bg-blue-50/50 cursor-pointer text-[11px]"
+                        >
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedEpcs((prev) => [...prev, t.epc]);
+                                } else {
+                                  setSelectedEpcs((prev) => prev.filter((x) => x !== t.epc));
+                                }
+                              }}
+                              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                            />
+                            <span className="font-mono font-semibold text-slate-800">{t.epc}</span>
+                          </div>
+                          <span className="text-[10px] text-slate-400">
+                            {t.carton_id ? `Box: ${t.carton_id}` : t.product_sku || 'Unassigned'}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           <div>
             <label className="block font-semibold text-slate-700 mb-1">Product Description</label>

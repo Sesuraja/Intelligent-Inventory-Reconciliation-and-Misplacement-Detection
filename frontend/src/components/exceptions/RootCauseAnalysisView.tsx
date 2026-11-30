@@ -35,22 +35,31 @@ export const RootCauseAnalysisView: React.FC<RootCauseAnalysisViewProps> = ({
     );
   }
 
-  const causeDist: Record<string, number> = (selectedException.cause_distribution as Record<string, number>) || {
-    'PHYSICAL_RELOCATION': 0.48,
-    'RF_SHADOWING': 0.24,
-    'WMS_TRANSACTION_ERROR': 0.14,
-    'DUPLICATE_EPC': 0.08,
-    'UNKNOWN': 0.06
-  };
+  const causeDist: Record<string, number> =
+    selectedException.cause_distribution && Object.keys(selectedException.cause_distribution).length > 0
+      ? (selectedException.cause_distribution as Record<string, number>)
+      : selectedException.discrepancy_type === 'MISPLACED'
+      ? {
+          PHYSICAL_RELOCATION: Number(selectedException.confidence || 0.85),
+          WMS_TRANSACTION_ERROR: Number((1 - (selectedException.confidence || 0.85)).toFixed(2))
+        }
+      : {
+          RF_SHADOWING_OR_UNREAD: Number(selectedException.confidence || 0.75),
+          PHYSICAL_REMOVAL_OR_MISSING: Number((1 - (selectedException.confidence || 0.75)).toFixed(2))
+        };
 
   const shapContributions: Array<{ feature: string; impact: number; direction: 'positive' | 'negative' }> =
-    selectedException.feature_contributions || [
-    { feature: 'Antenna read count', impact: 0.31, direction: 'positive' },
-    { feature: 'RSSI variance across ports', impact: 0.18, direction: 'positive' },
-    { feature: 'Time since last authorized move', impact: -0.05, direction: 'negative' },
-    { feature: 'Antenna beam coverage index', impact: -0.03, direction: 'negative' },
-    { feature: 'Reader hardware health', impact: 0.02, direction: 'positive' }
-  ];
+    selectedException.feature_contributions && selectedException.feature_contributions.length > 0
+      ? selectedException.feature_contributions
+      : [
+          {
+            feature: selectedException.observed_shelf_code
+              ? `Observed on ${selectedException.observed_shelf_code} vs expected ${selectedException.expected_shelf_code}`
+              : `Zero live reads on expected ${selectedException.expected_shelf_code}`,
+            impact: Number(selectedException.confidence || 0.8),
+            direction: 'positive'
+          }
+        ];
 
   return (
     <div className="space-y-6 text-xs text-slate-800">
@@ -152,7 +161,11 @@ export const RootCauseAnalysisView: React.FC<RootCauseAnalysisViewProps> = ({
           </div>
 
           <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500">
-            <strong>Model Hypothesis:</strong> {selectedException.ai_reasoning || 'Strong physical relocation probability based on elevated read rates on adjacent Antenna 2 without matching WMS pick transaction.'}
+            <strong>Model Hypothesis:</strong>{' '}
+            {selectedException.ai_reasoning ||
+              (selectedException.observed_shelf_code
+                ? `Tag ${selectedException.epc} was observed on ${selectedException.observed_shelf_code} while WMS expects ${selectedException.expected_shelf_code}.`
+                : `Tag ${selectedException.epc} has no active reads on expected shelf ${selectedException.expected_shelf_code}.`)}
           </div>
         </div>
 

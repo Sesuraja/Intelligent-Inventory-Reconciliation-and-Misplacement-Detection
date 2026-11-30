@@ -114,10 +114,22 @@ export const AIModelInsightsView: React.FC = () => {
               </div>
             </div>
 
-            {/* W2 Simulated Banner */}
-            <div className="bg-purple-50 border border-purple-200 text-purple-900 px-2.5 py-1.5 rounded-lg text-[10px] font-medium flex items-center space-x-1.5 mb-3">
-              <span className="bg-purple-200 text-purple-950 font-bold px-1.5 py-0.2 rounded text-[9px]">SIMULATED</span>
-              <span>Synthetic Monte Carlo data – not evidence of real-world performance</span>
+            {/* Data Provenance Banner */}
+            <div className={`px-2.5 py-1.5 rounded-lg text-[10px] font-medium flex items-center space-x-1.5 mb-3 border ${
+              evalData?.is_simulated
+                ? 'bg-purple-50 border-purple-200 text-purple-900'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+            }`}>
+              <span className={`font-bold px-1.5 py-0.2 rounded text-[9px] ${
+                evalData?.is_simulated ? 'bg-purple-200 text-purple-950' : 'bg-emerald-200 text-emerald-950'
+              }`}>
+                {evalData?.is_simulated ? 'SIMULATED' : 'LIVE TELEMETRY'}
+              </span>
+              <span>
+                {evalData?.is_simulated
+                  ? 'Synthetic evaluation data – not evidence of real-world performance'
+                  : 'Evaluated from live database & gateway observations'}
+              </span>
             </div>
 
             <p className="text-[11px] text-slate-500 mb-4">
@@ -202,10 +214,22 @@ export const AIModelInsightsView: React.FC = () => {
               </div>
             </div>
 
-            {/* W2 Simulated Banner */}
-            <div className="bg-purple-50 border border-purple-200 text-purple-900 px-2.5 py-1.5 rounded-lg text-[10px] font-medium flex items-center space-x-1.5 mb-3">
-              <span className="bg-purple-200 text-purple-950 font-bold px-1.5 py-0.2 rounded text-[9px]">SIMULATED</span>
-              <span>Synthetic Monte Carlo data – not evidence of real-world performance</span>
+            {/* Data Provenance Banner */}
+            <div className={`px-2.5 py-1.5 rounded-lg text-[10px] font-medium flex items-center space-x-1.5 mb-3 border ${
+              evalData?.is_simulated
+                ? 'bg-purple-50 border-purple-200 text-purple-900'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+            }`}>
+              <span className={`font-bold px-1.5 py-0.2 rounded text-[9px] ${
+                evalData?.is_simulated ? 'bg-purple-200 text-purple-950' : 'bg-emerald-200 text-emerald-950'
+              }`}>
+                {evalData?.is_simulated ? 'SIMULATED' : 'LIVE TELEMETRY'}
+              </span>
+              <span>
+                {evalData?.is_simulated
+                  ? 'Synthetic evaluation data – not evidence of real-world performance'
+                  : 'Evaluated from live database & gateway observations'}
+              </span>
             </div>
 
             <p className="text-[11px] text-slate-500 mb-4">

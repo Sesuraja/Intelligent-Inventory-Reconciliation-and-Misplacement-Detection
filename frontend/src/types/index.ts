@@ -31,13 +31,9 @@ export type SubPageId =
   | 'exceptions-actions'
   | 'exceptions-ground-truth'
   | 'exceptions-insights'
-  // 5. Reports (6 Pages)
+  // 5. Reports (2 Pages)
   | 'reports-reconciliation'
-  | 'reports-performance'
-  | 'reports-reader'
-  | 'reports-forecast'
   | 'reports-exports'
-  | 'reports-dated-report'
   // Supporting (3 Pages)
   | 'supporting-settings'
   | 'supporting-users'
@@ -136,6 +132,8 @@ export interface RFIDTagItem {
   status: string;
   tag_type: string;
   packaging_class: string;
+  pallet_id?: string | null;
+  carton_id?: string | null;
   assigned_at: string;
 }
 

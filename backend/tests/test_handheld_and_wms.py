@@ -5,12 +5,11 @@ from app.main import app
 client = TestClient(app)
 
 def test_handheld_readers_and_registration():
-    # 1. List readers
+    # 1. List readers (production mode starts with 0 pre-seeded handhelds)
     res = client.get("/api/v1/handheld/readers")
     assert res.status_code == 200
     readers = res.json()
-    assert len(readers) >= 2
-    assert any(r["device_code"] == "HH-01" for r in readers)
+    assert isinstance(readers, list)
 
     # 2. Register new handheld reader
     res_reg = client.post("/api/v1/handheld/readers/register", json={
@@ -23,6 +22,11 @@ def test_handheld_readers_and_registration():
     data = res_reg.json()
     assert data["device_code"] == "HH-TEST-09"
     assert data["battery_level"] == 92
+
+    # 3. Verify registered reader appears in list
+    res_after = client.get("/api/v1/handheld/readers")
+    assert res_after.status_code == 200
+    assert any(r["device_code"] == "HH-TEST-09" for r in res_after.json())
 
 
 def test_handheld_session_lifecycle_and_verification():

@@ -26,18 +26,20 @@ export const InventoryHistoryView: React.FC<InventoryHistoryViewProps> = ({ shel
   const [selectedShelf, setSelectedShelf] = useState('ALL');
 
   useEffect(() => {
-    loadMovements();
+    loadMovements(false);
+    const timer = setInterval(() => loadMovements(true), 5000);
+    return () => clearInterval(timer);
   }, []);
 
-  const loadMovements = async () => {
-    setLoading(true);
+  const loadMovements = async (silent: boolean = false) => {
+    if (!silent) setLoading(true);
     try {
       const data = await api.getMovements();
       setMovements(data);
     } catch (err) {
       console.error('Error loading inventory movements:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -69,7 +71,7 @@ export const InventoryHistoryView: React.FC<InventoryHistoryViewProps> = ({ shel
         </div>
 
         <button
-          onClick={loadMovements}
+          onClick={() => loadMovements(false)}
           className="flex items-center space-x-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold transition self-start sm:self-auto"
         >
           <RotateCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />

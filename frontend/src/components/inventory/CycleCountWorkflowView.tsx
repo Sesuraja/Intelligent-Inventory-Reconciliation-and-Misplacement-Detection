@@ -14,14 +14,16 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { useAppSettings } from '../../context/SettingsContext';
 
 export const CycleCountWorkflowView: React.FC = () => {
+  const { settings } = useAppSettings();
   const [lists, setLists] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedList, setSelectedList] = useState<any | null>(null);
   const [timeBudget, setTimeBudget] = useState(30);
   const [generating, setGenerating] = useState(false);
-  const [assignee, setAssignee] = useState('Jordan Lee (Operator)');
+  const [assignee, setAssignee] = useState(settings.currentUser.name || 'Warehouse Operator');
   const [scanInput, setScanInput] = useState('');
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
 

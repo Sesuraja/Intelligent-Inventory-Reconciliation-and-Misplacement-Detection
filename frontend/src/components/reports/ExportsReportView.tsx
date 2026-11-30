@@ -12,30 +12,43 @@ import {
 } from 'lucide-react';
 
 export const ExportsReportView: React.FC = () => {
-  const [reportType, setReportType] = useState('inventory-reconciliation');
-  const [format, setFormat] = useState<'CSV' | 'XLSX' | 'PDF' | 'JSON'>('CSV');
+  const [reportType, setReportType] = useState<'reconciliation' | 'exceptions' | 'telemetry' | 'models'>('reconciliation');
+  const [format, setFormat] = useState<'CSV' | 'JSON'>('CSV');
   const [downloading, setDownloading] = useState(false);
-  const [recentExports, setRecentExports] = useState<Array<{ name: string; type: string; date: string; size: string }>>([]);
+  const [recentExports, setRecentExports] = useState<Array<{ name: string; type: string; date: string; size: string; reportType: 'reconciliation' | 'exceptions' | 'telemetry' | 'models'; format: 'CSV' | 'JSON' }>>([]);
 
-  const handleExport = () => {
+  const triggerDownload = async (targetType: 'reconciliation' | 'exceptions' | 'telemetry' | 'models' = reportType, targetFormat: 'CSV' | 'JSON' = format) => {
     setDownloading(true);
-    // Direct trigger to backend export endpoint
-    const endpointType = reportType === 'inventory-reconciliation' ? 'reconciliation' : 'exceptions';
-    window.open(`/api/v1/reports/export/${endpointType}`, '_blank');
-    
-    // Add to recent list
-    setTimeout(() => {
-      setRecentExports([
+    try {
+      const fmt = targetFormat.toLowerCase();
+      const res = await fetch(`/api/v1/reports/export/${targetType}?format=${fmt}`);
+      const blob = await res.blob();
+      const ext = fmt;
+      const filename = `rfid_report_${targetType}_${new Date().toISOString().slice(0, 10)}.${ext}`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      const sizeLabel = blob.size >= 1024 ? `${(blob.size / 1024).toFixed(1)} KB` : `${blob.size} B`;
+      setRecentExports((prev) => [
         {
-          name: `${reportType}_${new Date().toISOString().slice(0, 10)}.${format.toLowerCase()}`,
-          type: format,
-          date: 'Just now',
-          size: '320 KB'
+          name: filename,
+          type: targetFormat,
+          date: new Date().toLocaleTimeString(),
+          size: sizeLabel,
+          reportType: targetType,
+          format: targetFormat
         },
-        ...recentExports
+        ...prev
       ]);
+    } catch (err) {
+      console.error('Export download failed:', err);
+    } finally {
       setDownloading(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -66,25 +79,25 @@ export const ExportsReportView: React.FC = () => {
             <label className="text-slate-700 font-semibold block mb-1.5">Select Report Type</label>
             <select
               value={reportType}
-              onChange={(e) => setReportType(e.target.value)}
+              onChange={(e) => setReportType(e.target.value as any)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
             >
-              <option value="inventory-reconciliation">Inventory Reconciliation & Accuracy Ledger</option>
-              <option value="ai-exceptions">AI Discrepancy & Root Cause Diagnostic History</option>
-              <option value="hardware-telemetry">Raw UHF RFID Telemetry & LLRP Sweep Frames</option>
-              <option value="model-metrics">AI Model Evaluation & Cross-Validation Metrics</option>
+              <option value="reconciliation">Inventory Reconciliation &amp; Accuracy Ledger</option>
+              <option value="exceptions">AI Discrepancy &amp; Root Cause Diagnostic History</option>
+              <option value="telemetry">Raw UHF RFID Telemetry &amp; Reader Frames</option>
+              <option value="models">AI Model Evaluation &amp; Registry Metrics</option>
             </select>
           </div>
 
           <div>
             <label className="text-slate-700 font-semibold block mb-1.5">Export Format</label>
-            <div className="grid grid-cols-4 gap-3">
-              {(['CSV', 'XLSX', 'PDF', 'JSON'] as const).map((fmt) => (
+            <div className="grid grid-cols-2 gap-3">
+              {(['CSV', 'JSON'] as const).map((fmt) => (
                 <button
                   key={fmt}
                   type="button"
                   onClick={() => setFormat(fmt)}
-                  className={`py-2.5 px-3 rounded-xl border text-center font-bold text-xs transition ${
+                  className={`py-2.5 px-3 rounded-xl border text-center font-bold text-xs transition cursor-pointer ${
                     format === fmt
                       ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -98,11 +111,11 @@ export const ExportsReportView: React.FC = () => {
         </div>
 
         <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-          <span className="text-[11px] text-slate-400">Includes complete ISO timestamp provenance</span>
+          <span className="text-[11px] text-slate-400">Live database snapshot with ISO timestamp provenance</span>
           <button
-            onClick={handleExport}
+            onClick={() => triggerDownload()}
             disabled={downloading}
-            className="flex items-center space-x-1.5 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-xs transition"
+            className="flex items-center space-x-1.5 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-xs transition cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>{downloading ? 'Preparing Archive...' : 'Download Export Report'}</span>
@@ -117,26 +130,32 @@ export const ExportsReportView: React.FC = () => {
         </div>
 
         <div className="divide-y divide-slate-100">
-          {recentExports.map((f, idx) => (
-            <div key={idx} className="p-3.5 flex items-center justify-between hover:bg-slate-50 transition">
-              <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 border border-blue-100">
-                  <FileSpreadsheet className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="font-mono font-bold text-slate-900 block text-xs">{f.name}</span>
-                  <span className="text-[10px] text-slate-400">{f.date} • {f.size}</span>
-                </div>
-              </div>
-
-              <button
-                onClick={() => handleExport()}
-                className="px-3 py-1 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-600 rounded-lg text-xs font-semibold border border-slate-200 transition"
-              >
-                Re-download
-              </button>
+          {recentExports.length === 0 ? (
+            <div className="p-6 text-center text-slate-400 text-xs">
+              No exports downloaded in this session yet. Select a report type and click Download above.
             </div>
-          ))}
+          ) : (
+            recentExports.map((f, idx) => (
+              <div key={idx} className="p-3.5 flex items-center justify-between hover:bg-slate-50 transition">
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 border border-blue-100">
+                    <FileSpreadsheet className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="font-mono font-bold text-slate-900 block text-xs">{f.name}</span>
+                    <span className="text-[10px] text-slate-400">{f.date} • {f.size}</span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => triggerDownload(f.reportType, f.format)}
+                  className="px-3 py-1 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-600 rounded-lg text-xs font-semibold border border-slate-200 transition cursor-pointer"
+                >
+                  Re-download
+                </button>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

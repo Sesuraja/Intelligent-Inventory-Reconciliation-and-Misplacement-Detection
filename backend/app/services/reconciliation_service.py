@@ -149,15 +149,25 @@ class ReconciliationService:
             pred_shelf_code = loc_result["predicted_location"]
             confidence = loc_result["confidence"]
 
-            # If no reads detected, consult Read-Reliability Model
+            # If no live events in the current sliding window, check last observed shelf first:
+            # if observed_location_id is already known and differs from expected_location_id -> MISPLACED!
             if not ant_stats:
-                reliability_result = read_reliability_model.predict_reliability(feat)
-                if reliability_result["status"] == "LIKELY_UNREAD":
-                    predicted_state = "POSSIBLE_UNREAD"
+                if item.observed_location_id and item.expected_location_id and item.observed_location_id != item.expected_location_id:
+                    predicted_state = "MISPLACED"
+                    pred_shelf_code = shelf_id_to_code.get(item.observed_location_id)
+                    confidence = 0.95
+                elif item.observed_location_id and item.expected_location_id and item.observed_location_id == item.expected_location_id and item.status == "IN_PLACE":
+                    predicted_state = "IN_PLACE"
+                    pred_shelf_code = shelf_id_to_code.get(item.observed_location_id)
+                    confidence = max(item.confidence or 0.95, 0.9)
                 else:
-                    predicted_state = "LIKELY_MISSING"
-                confidence = reliability_result["reliability_score"]
-                pred_shelf_code = None
+                    reliability_result = read_reliability_model.predict_reliability(feat)
+                    if reliability_result["status"] == "LIKELY_UNREAD":
+                        predicted_state = "POSSIBLE_UNREAD"
+                    else:
+                        predicted_state = "LIKELY_MISSING"
+                    confidence = reliability_result["reliability_score"]
+                    pred_shelf_code = None
 
             # Apply Ground Truth Override (Rule 6: Handheld physical ground truth overrides fixed prediction)
             gt_ts = _ensure_utc(recent_gt.timestamp) if recent_gt else None

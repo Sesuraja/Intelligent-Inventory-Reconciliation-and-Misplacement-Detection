@@ -13,7 +13,7 @@ import {
   Play,
   FileText
 } from 'lucide-react';
-import { api } from '../../services/api';
+import { api, subscribeRealtimeSync } from '../../services/api';
 import { ShelfItem } from '../../types';
 
 interface WMSSandboxViewProps {
@@ -58,10 +58,26 @@ export const WMSSandboxView: React.FC<WMSSandboxViewProps> = ({ shelves, onDataC
         setReceiveSku((prev) => prev || prods[0].sku);
       }
     }).catch(() => {});
+
+    const interval = setInterval(() => {
+      loadWMSData(true);
+    }, 5000);
+    const unsubscribeSync = subscribeRealtimeSync(() => {
+      loadWMSData(true);
+      api.getProducts().then((prods) => {
+        if (prods && prods.length > 0) {
+          setReceiveSku((prev) => prev || prods[0].sku);
+        }
+      }).catch(() => {});
+    });
+    return () => {
+      clearInterval(interval);
+      unsubscribeSync();
+    };
   }, []);
 
-  const loadWMSData = async () => {
-    setLoading(true);
+  const loadWMSData = async (silent: boolean = false) => {
+    if (!silent) setLoading(true);
     try {
       const [inv, txs] = await Promise.all([
         api.getWMSInventory(),
@@ -76,7 +92,7 @@ export const WMSSandboxView: React.FC<WMSSandboxViewProps> = ({ shelves, onDataC
     } catch (err: any) {
       console.error('Error loading WMS sandbox:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -194,13 +210,13 @@ export const WMSSandboxView: React.FC<WMSSandboxViewProps> = ({ shelves, onDataC
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
               <Database className="w-5 h-5 text-blue-600" />
-              <h3 className="text-sm font-bold text-slate-900">WMS Expected Inventory & Simulation Sandbox</h3>
+              <h3 className="text-sm font-bold text-slate-900">WMS Expected Inventory &amp; Live Sync</h3>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                 Authoritative System of Record
               </span>
             </div>
             <p className="text-slate-500 text-[11px]">
-              Simulates enterprise Warehouse Management System operations. Discrepancies are computed dynamically by comparing WMS expected states with physical RFID tag observations.
+              Live Warehouse Management System baseline synchronized with Basic WMS (`/wms-portal`) and physical RFID tag observations.
             </p>
           </div>
 

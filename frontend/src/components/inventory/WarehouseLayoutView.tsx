@@ -45,8 +45,9 @@ export const WarehouseLayoutView: React.FC<WarehouseLayoutViewProps> = ({
   const [selectedShelfCode, setSelectedShelfCode] = useState<string>(shelves[0]?.shelf_code || 'SHELF_A');
 
   const selectedShelf = shelves.find((s) => s.shelf_code === selectedShelfCode) || shelves[0];
-  const itemsOnSelected = items.filter((i) => i.expected_shelf_code === selectedShelfCode || i.observed_shelf_code === selectedShelfCode);
-  const misplacedOnSelected = items.filter((i) => i.observed_shelf_code === selectedShelfCode && i.expected_shelf_code !== selectedShelfCode);
+  const activeShelfCode = selectedShelf?.shelf_code || selectedShelfCode;
+  const itemsOnSelected = items.filter((i) => i.expected_shelf_code === activeShelfCode || i.observed_shelf_code === activeShelfCode);
+  const misplacedOnSelected = items.filter((i) => i.observed_shelf_code === activeShelfCode && i.expected_shelf_code !== activeShelfCode);
   const assignedAntenna = antennas.find((a) => a.shelf_id === selectedShelf?.id) || antennas[0];
 
   return (

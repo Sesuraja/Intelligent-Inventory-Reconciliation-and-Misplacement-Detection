@@ -147,20 +147,16 @@ def seed_database():
             db.add(zone_b)
             db.flush()
 
-        shelves_data = [
-            ("SHELF_A", "Shelf A - Bay A Port 1", zone_a.id, 2.0, 1.0),
-            ("SHELF_B", "Shelf B - Bay B Port 2", zone_a.id, 5.0, 1.0),
-            ("SHELF_C", "Shelf C - Overflow Staging", zone_a.id, 8.0, 1.0),
-            ("SHELF_D", "Shelf D - Specialty Storage", zone_b.id, 12.0, 1.0),
-        ]
-        shelf_objs: Dict[str, Shelf] = {}
-        for code, name, zid, cx, cy in shelves_data:
-            s = db.query(Shelf).filter(Shelf.shelf_code == code).first()
-            if not s:
+        if db.query(Shelf).count() == 0:
+            shelves_data = [
+                ("SHELF_A", "Shelf A - Port 1", zone_a.id, 2.0, 1.0),
+                ("SHELF_B", "Shelf B - Port 2", zone_a.id, 5.0, 1.0),
+            ]
+            for code, name, zid, cx, cy in shelves_data:
                 s = Shelf(zone_id=zid, shelf_code=code, name=name, capacity=50, coord_x=cx, coord_y=cy)
                 db.add(s)
                 db.flush()
-            shelf_objs[code] = s
+        shelf_objs: Dict[str, Shelf] = {s.shelf_code: s for s in db.query(Shelf).all()}
 
         # 3. Fixed Aperture UHF Gateway Reader & Physical Antennas
         reader = db.query(Reader).filter(Reader.reader_code == settings.RFID_READER_ID).first()
@@ -179,10 +175,13 @@ def seed_database():
             db.add(reader)
             db.flush()
 
-        antennas_data = [
-            ("ANT-01", 1, shelf_objs["SHELF_A"].id, "Primary detection Shelf A (Bay A)"),
-            ("ANT-02", 2, shelf_objs["SHELF_B"].id, "Primary detection Shelf B (Bay B)"),
-        ]
+        default_shelf_a = shelf_objs.get("SHELF_A") or next(iter(shelf_objs.values()), None)
+        default_shelf_b = shelf_objs.get("SHELF_B") or default_shelf_a
+        antennas_data = []
+        if default_shelf_a:
+            antennas_data.append(("ANT-01", 1, default_shelf_a.id, "Primary detection Shelf A (Bay A)"))
+        if default_shelf_b:
+            antennas_data.append(("ANT-02", 2, default_shelf_b.id, "Primary detection Shelf B (Bay B)"))
         for acode, port, sid, purpose in antennas_data:
             ant = db.query(Antenna).filter(Antenna.reader_id == reader.id, Antenna.port_number == port).first()
             if not ant:
@@ -210,47 +209,22 @@ def seed_database():
                 db.add(cal)
                 db.flush()
 
-        # 4. Handheld Hardware Standby Profiles (for floor scanner pairing)
-        if db.query(HandheldDevice).count() == 0:
-            hh1 = HandheldDevice(
-                device_code="HH-01",
-                model="Zebra TC26 / RFD40 UHF Sled",
-                assigned_operator="Alex Rivera",
-                status="STANDBY",
-                battery_level=100,
-                ip_address="127.0.0.1",
-                last_seen=now,
-                created_at=now - timedelta(days=7)
+        # 4. Handheld devices are NOT pre-seeded in production (registered only via live API)
+
+        # 5. Ensure at least one active product exists if catalog is completely empty
+        if db.query(Product).count() == 0:
+            default_prod = Product(
+                sku="SKU-UHF-LIVE",
+                name="UHF Tagged Inventory Item",
+                category="Live RFID",
+                unit="piece",
+                min_stock=5
             )
-            hh2 = HandheldDevice(
-                device_code="HH-02",
-                model="Chainway C72 Rugged UHF",
-                assigned_operator="Sarah Jenkins",
-                status="STANDBY",
-                battery_level=100,
-                ip_address="127.0.0.1",
-                last_seen=now - timedelta(hours=2),
-                created_at=now - timedelta(days=5)
-            )
-            db.add_all([hh1, hh2])
+            db.add(default_prod)
             db.flush()
+        prod_map = {p.sku: p for p in db.query(Product).all()}
 
-        # 5. Standard Master Product Catalog (Clean, realistic, no demo dummy clutter)
-        clean_catalog = [
-            ("SKU-UHF-CARTON", "UHF Tagged Standard Carton", "Cartons & Packaging", "carton", 5),
-            ("SKU-UHF-ASSET", "High-Value Serialized Asset", "Electronics", "piece", 4),
-            ("SKU-UHF-PALLET", "Palletized Inventory Load", "Pallets", "pallet", 2),
-        ]
-        prod_map = {}
-        for sku, name, cat, unit, min_s in clean_catalog:
-            p = db.query(Product).filter(Product.sku == sku).first()
-            if not p:
-                p = Product(sku=sku, name=name, category=cat, unit=unit, min_stock=min_s)
-                db.add(p)
-                db.flush()
-            prod_map[sku] = p
-
-        # 6. Clear synthetic / legacy fake seed discrepancies, orders, and demo dummy products
+        # 6. Clear any legacy pre-seeded / synthetic records
         _clean_synthetic_seed_records(db, keep_skus=set(prod_map.keys()))
 
         # 7. Synchronize Real Data Exclusively From Live Gateway API
@@ -264,37 +238,28 @@ def seed_database():
 
 
 def _clean_synthetic_seed_records(db: Session, keep_skus: Set[str] = None):
-    """Removes pre-fabricated legacy seed items and demo dummy products."""
+    """Removes pre-fabricated legacy seed items, dummy handhelds, and synthetic records."""
     try:
-        # Delete artificial discrepancy records
+        # Remove pre-seeded dummy handhelds (HH-01, HH-02) if no real scan events are attached
+        db.query(HandheldDevice).filter(HandheldDevice.device_code.in_(["HH-01", "HH-02"])).delete(synchronize_session=False)
+
+        # Delete artificial discrepancy records if empty/stale
         db.query(VerificationLog).delete()
         db.query(LocationPrediction).delete()
         db.query(AIPrediction).delete()
         db.query(Discrepancy).delete()
 
-        # Delete unused legacy demo dummy products (keep standard catalog and user-created products)
+        # Delete legacy demo products (SKU-10*, SKU-DYN-*, Offline Asset)
         if keep_skus:
-            # Reassign any tags from old dummy products to the standard asset product
-            fallback_prod = db.query(Product).filter(Product.sku == "SKU-UHF-CARTON").first() or db.query(Product).first()
-            if fallback_prod:
-                db.query(RFIDTag).filter(~RFIDTag.product_id.in_([p.id for p in db.query(Product).filter(Product.sku.in_(keep_skus)).all()])).update(
-                    {RFIDTag.product_id: fallback_prod.id}, synchronize_session=False
-                )
-                db.query(Inventory).filter(~Inventory.product_id.in_([p.id for p in db.query(Product).filter(Product.sku.in_(keep_skus)).all()])).update(
-                    {Inventory.product_id: fallback_prod.id}, synchronize_session=False
-                )
-                db.query(WMSInventory).filter(~WMSInventory.product_id.in_([p.id for p in db.query(Product).filter(Product.sku.in_(keep_skus)).all()])).update(
-                    {WMSInventory.product_id: fallback_prod.id, WMSInventory.sku: fallback_prod.sku}, synchronize_session=False
-                )
-                db.commit()
-
             if settings.DATABASE_URL.startswith("sqlite"):
                 db.execute(text("PRAGMA foreign_keys = OFF;"))
-
-            # Delete legacy demo and dynamically generated products, keeping only Master Catalog
-            db.query(Product).filter(~Product.sku.in_(keep_skus)).delete(synchronize_session=False)
+            db.query(Product).filter(
+                (Product.sku.like("SKU-10%")) |
+                (Product.sku.like("SKU-DYN-%")) |
+                (Product.name.like("Offline Asset%")) |
+                (Product.name.like("Physical Asset (%"))
+            ).delete(synchronize_session=False)
             db.commit()
-
             if settings.DATABASE_URL.startswith("sqlite"):
                 db.execute(text("PRAGMA foreign_keys = ON;"))
                 db.commit()
@@ -320,9 +285,18 @@ def _sync_live_gateway_telemetry(db: Session, shelf_objs: Dict[str, Shelf], prod
     }
 
     if not prod_map:
-        prod_map = {p.sku: p for p in db.query(Product).filter(Product.sku.in_(["SKU-UHF-CARTON", "SKU-UHF-ASSET", "SKU-UHF-PALLET"])).all()}
-    prod_carton = prod_map.get("SKU-UHF-CARTON") or db.query(Product).first()
-    prod_asset = prod_map.get("SKU-UHF-ASSET") or prod_carton
+        prod_map = {p.sku: p for p in db.query(Product).filter(Product.sku.in_(["SKU-UNASSIGNED", "SKU-UHF-LIVE"])).all()}
+    prod_unassigned = prod_map.get("SKU-UNASSIGNED")
+    if not prod_unassigned:
+        prod_unassigned = Product(
+            sku="SKU-UNASSIGNED",
+            name="Unassigned Live Tag",
+            category="Unassigned",
+            unit="piece",
+            min_stock=1,
+        )
+        db.add(prod_unassigned)
+        db.flush()
 
     discovered_epcs: Dict[str, Dict[str, Any]] = {}
     total_events_ingested = 0
@@ -395,13 +369,13 @@ def _sync_live_gateway_telemetry(db: Session, shelf_objs: Dict[str, Shelf], prod
             db.rollback()
             print(f"Purge note: {e}")
 
-    # Register real physical tags & inventory records strictly from latest host API data
-    # Assign physical tags to standard clean Master Products (no demo dummy products per tag)
+    # Register real physical tags & inventory records strictly from latest host API data.
+    # Leave new tags as Unassigned so operators manually assign them to cartons & shelves in WMS Portal.
     registered_tags = 0
     for epc, meta in discovered_epcs.items():
         ant_port = meta["ant"]
         shelf_id = port_shelf_map.get(ant_port, shelf_a.id if shelf_a else 1)
-        prod = prod_carton if ant_port == 1 else prod_asset
+        prod = prod_unassigned
 
         # Serialized RFID Tag mapped to clean master SKU
         tag = db.query(RFIDTag).filter(RFIDTag.epc == epc).first()
@@ -432,7 +406,7 @@ def _sync_live_gateway_telemetry(db: Session, shelf_objs: Dict[str, Shelf], prod
             db.add(inv)
             registered_tags += 1
         else:
-            inv.product_id = prod.id
+            # Preserve user-assigned carton/product and expected shelf; only update live observation
             inv.observed_location_id = shelf_id
             inv.last_observed_at = meta["ts"]
 
@@ -453,11 +427,7 @@ def _sync_live_gateway_telemetry(db: Session, shelf_objs: Dict[str, Shelf], prod
 
     db.commit()
 
-    # 4. If offline test environment with 0 tags, register minimal test baseline tags
-    if db.query(Inventory).count() == 0:
-        _fallback_offline_tags(db, port_shelf_map)
-
-    # 5. Run physical reconciliation on the real physical observations
+    # 4. Run physical reconciliation on the real physical observations
     try:
         import asyncio
         try:

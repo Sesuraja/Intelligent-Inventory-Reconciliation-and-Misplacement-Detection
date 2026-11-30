@@ -21,6 +21,7 @@ export const AssignTagModal: React.FC<AssignTagModalProps> = ({
   initialTag
 }) => {
   const [epc, setEpc] = useState('');
+  const [boxId, setBoxId] = useState('');
   const [productId, setProductId] = useState<number>(products[0]?.id || 0);
   const [shelfId, setShelfId] = useState<number>(shelves[0]?.id || 0);
   const [packagingClass, setPackagingClass] = useState('CARDBOARD');
@@ -30,6 +31,7 @@ export const AssignTagModal: React.FC<AssignTagModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setEpc(initialTag?.epc || '');
+      setBoxId('');
       setProductId(initialTag?.product_id || products[0]?.id || 0);
       setShelfId(initialTag?.expected_shelf_id || shelves[0]?.id || 0);
       setError(null);
@@ -52,6 +54,7 @@ export const AssignTagModal: React.FC<AssignTagModalProps> = ({
         product_id: productId,
         expected_shelf_id: shelfId,
         packaging_class: packagingClass,
+        carton_id: boxId.trim() || undefined,
         tag_type: 'EPC_GEN2_UHF'
       });
       onSuccess();
@@ -121,6 +124,19 @@ export const AssignTagModal: React.FC<AssignTagModalProps> = ({
               onChange={(e) => setEpc(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
               required
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">
+              Box / Carton ID (Optional)
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. BOX-01"
+              value={boxId}
+              onChange={(e) => setBoxId(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
             />
           </div>
 

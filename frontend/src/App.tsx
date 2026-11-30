@@ -11,6 +11,7 @@ import { InventoryTab } from './components/inventory/InventoryTab';
 import { LiveMonitoringTab } from './components/monitoring/LiveMonitoringTab';
 import { AIExceptionsTab } from './components/exceptions/AIExceptionsTab';
 import { ReportsTab } from './components/reports/ReportsTab';
+import { BasicWMSPortal } from './components/wms/BasicWMSPortal';
 import {
   NavigationTab,
   SubPageId,
@@ -21,7 +22,7 @@ import {
   AIModelItem,
   RFIDEvent
 } from './types';
-import { api } from './services/api';
+import { api, subscribeRealtimeSync } from './services/api';
 import { WifiOff } from 'lucide-react';
 
 const pathToTab = (pathname: string): NavigationTab => {
@@ -48,6 +49,10 @@ const tabToTitle: Record<NavigationTab, string> = {
 };
 
 export function App() {
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/wms-portal')) {
+    return <BasicWMSPortal />;
+  }
+
   const [currentTab, setCurrentTab] = useState<NavigationTab>(() => {
     if (typeof window !== 'undefined') {
       return pathToTab(window.location.pathname);
@@ -86,14 +91,20 @@ export function App() {
 
     window.addEventListener('popstate', handlePopState);
 
-    // Periodic real-time synchronization every 5 seconds for telemetry, antennas, readers & KPIs
+    // Periodic real-time synchronization every 5 seconds for telemetry, antennas, readers, shelves & KPIs
     const interval = setInterval(() => {
       refreshRealtimeData();
     }, 5000);
 
+    // Instant cross-tab sync when updates happen in Basic WMS (/wms-portal)
+    const unsubscribeSync = subscribeRealtimeSync(() => {
+      refreshRealtimeData();
+    });
+
     return () => {
       window.removeEventListener('popstate', handlePopState);
       clearInterval(interval);
+      unsubscribeSync();
       if (flushTimerRef.current) {
         clearTimeout(flushTimerRef.current);
       }
@@ -137,15 +148,17 @@ export function App() {
 
   const refreshRealtimeData = async () => {
     try {
-      const [sumRes, antsRes, rdsRes, eventsRes] = await Promise.allSettled([
+      const [sumRes, antsRes, rdsRes, shsRes, eventsRes] = await Promise.allSettled([
         api.getDashboardSummary(),
         api.getAntennas(),
         api.getReaders(),
+        api.getShelves(),
         api.getRFIDEvents(50)
       ]);
       if (sumRes.status === 'fulfilled') setSummary(sumRes.value);
       if (antsRes.status === 'fulfilled') setAntennas(antsRes.value || []);
       if (rdsRes.status === 'fulfilled') setReaders(rdsRes.value || []);
+      if (shsRes.status === 'fulfilled') setShelves(shsRes.value || []);
       if (eventsRes.status === 'fulfilled' && eventsRes.value && eventsRes.value.length > 0) {
         setLiveEvents(eventsRes.value);
       }

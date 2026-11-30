@@ -3,13 +3,12 @@ import {
   Layers,
   Search,
   Download,
-  Calendar,
-  CheckCircle2,
-  AlertTriangle,
-  TrendingUp,
+  FileSpreadsheet,
+  FileText,
   RotateCw
 } from 'lucide-react';
 import { StatusBadge } from '../common/StatusBadge';
+import { useAppSettings } from '../../context/SettingsContext';
 
 interface InventoryReconciliationReportViewProps {
   reconciliationRows: any[];
@@ -24,8 +23,10 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
   loading,
   onRefresh
 }) => {
+  const { settings } = useAppSettings();
   const [searchTerm, setSearchTerm] = useState('');
-  const [timeRange, setTimeRange] = useState('Last 7 Days');
+  const [exportDataset, setExportDataset] = useState<'reconciliation' | 'exceptions'>('reconciliation');
+  const [exporting, setExporting] = useState(false);
 
   const filteredRows = reconciliationRows.filter((r) =>
     r.epc?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -33,20 +34,216 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
     r.product_name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const dates = ['Nov 9', 'Nov 11', 'Nov 13', 'Nov 15', 'Nov 17', 'Nov 19'];
-  const expectedPoints = [1240, 1242, 1245, 1246, 1248, 1248];
-  const observedPoints = [1210, 1215, 1218, 1220, 1221, 1222];
+  const totalExpected = accuracyStats?.total_tracked_epcs ?? reconciliationRows.length;
+  const observedCount = reconciliationRows.filter((r) => r.observed_shelf && r.observed_shelf !== 'N/A').length;
+  const inPlaceCount = accuracyStats?.metrics_breakdown?.in_place ?? reconciliationRows.filter((r) => r.status === 'IN_PLACE').length;
+  const misplacedCount = accuracyStats?.metrics_breakdown?.misplaced ?? reconciliationRows.filter((r) => r.status === 'MISPLACED').length;
+  const reconciliationRate = accuracyStats?.overall_accuracy_percentage ?? (totalExpected > 0 ? Math.round((inPlaceCount / totalExpected) * 1000) / 10 : 0);
 
-  // SVG Y coords (scale 1180 to 1260 -> Y 180 to 20)
-  const toY = (val: number) => {
-    const minVal = 1180;
-    const maxVal = 1260;
-    const ratio = (val - minVal) / (maxVal - minVal);
-    return 180 - ratio * 160;
+  // Live per-shelf expected vs observed breakdown
+  const shelfCodes = Array.from(
+    new Set(
+      reconciliationRows
+        .flatMap((r) => [r.expected_shelf, r.observed_shelf])
+        .filter((s): s is string => Boolean(s && s !== 'N/A'))
+    )
+  ).sort();
+  const shelfStats = shelfCodes.map((code) => ({
+    code,
+    expected: reconciliationRows.filter((r) => r.expected_shelf === code).length,
+    observed: reconciliationRows.filter((r) => r.observed_shelf === code).length,
+    inPlace: reconciliationRows.filter((r) => r.expected_shelf === code && r.status === 'IN_PLACE').length
+  }));
+  const maxShelfCount = Math.max(1, ...shelfStats.flatMap((s) => [s.expected, s.observed]));
+
+  const handleDownloadFile = async (fmt: 'csv' | 'xlsx') => {
+    setExporting(true);
+    try {
+      const res = await fetch(`/api/v1/reports/export/${exportDataset}?format=${fmt}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rfid_report_${exportDataset}_${new Date().toISOString().slice(0, 10)}.${fmt}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Export failed:', err);
+    } finally {
+      setExporting(false);
+    }
   };
 
-  const toLinePoints = (data: number[]) => {
-    return data.map((d, i) => `${40 + i * 90},${toY(d)}`).join(' ');
+  const handleExportPDF = async () => {
+    setExporting(true);
+    try {
+      let rows = filteredRows;
+      let reportHeading = 'Inventory Reconciliation & Audit Report';
+      if (exportDataset === 'exceptions') {
+        const res = await fetch('/api/v1/reports/export/exceptions?format=json');
+        const json = await res.json();
+        rows = (json.records || []).map((r: any) => ({
+          epc: r.EPC,
+          sku: r['Discrepancy Type'] || '',
+          product_name: r['Product Name'] || '',
+          expected_shelf: r['Expected Shelf'] || 'N/A',
+          observed_shelf: r['Observed Shelf'] || 'Unread',
+          status: r.Status || '',
+          confidence: r.Confidence ?? 0.9
+        }));
+        reportHeading = 'Discrepancies & Exception Audit Report';
+      }
+
+      const escapeHtml = (v: any) =>
+        String(v ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+      const companyName = escapeHtml(settings.companyName || 'Aperture Logistics Facility');
+      const brandName = escapeHtml(settings.brandName || 'Inventory AIoT');
+      const facilityCode = escapeHtml(settings.facilityCode || 'FAC-04');
+      const operatorName = escapeHtml(settings.currentUser?.name || 'System Operator');
+      const generatedAt = new Date().toLocaleString();
+
+      const shelfSummaryHtml = shelfStats
+        .map(
+          (s) => `
+          <tr>
+            <td><strong>${escapeHtml(s.code)}</strong></td>
+            <td>${s.expected}</td>
+            <td>${s.observed}</td>
+            <td>${s.inPlace}</td>
+          </tr>`
+        )
+        .join('');
+
+      const tableRowsHtml = rows
+        .map(
+          (r) => `
+          <tr>
+            <td class="mono">${escapeHtml(r.epc)}</td>
+            <td class="mono">${escapeHtml(r.sku)}</td>
+            <td>${escapeHtml(r.product_name)}</td>
+            <td class="mono">${escapeHtml(r.expected_shelf || 'N/A')}</td>
+            <td class="mono">${escapeHtml(r.observed_shelf && r.observed_shelf !== 'N/A' ? r.observed_shelf : 'Unread')}</td>
+            <td><span class="badge ${r.status === 'IN_PLACE' ? 'ok' : r.status === 'MISPLACED' ? 'warn' : 'muted'}">${escapeHtml(r.status)}</span></td>
+            <td class="mono right">${Math.round((Number(r.confidence) || 0.95) * 100)}%</td>
+          </tr>`
+        )
+        .join('');
+
+      const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${brandName} - ${reportHeading}</title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 0; padding: 0; font-size: 11px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 16px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 42px; height: 42px; background: #1e3a8a; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+    .company { font-size: 16px; font-weight: 800; color: #0f172a; margin: 0; }
+    .sub { font-size: 11px; color: #475569; margin: 2px 0 0; }
+    .meta { text-align: right; font-size: 10px; color: #475569; line-height: 1.5; }
+    .meta strong { color: #0f172a; }
+    .title-bar { background: #f1f5f9; border-left: 4px solid #1e3a8a; padding: 8px 12px; margin-bottom: 14px; font-weight: 700; font-size: 13px; color: #1e293b; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; background: #ffffff; }
+    .kpi-label { font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+    .kpi-val { font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 2px; font-family: monospace; }
+    h4 { font-size: 11px; text-transform: uppercase; color: #334155; margin: 14px 0 6px; letter-spacing: 0.4px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    th { background: #1e3a8a; color: #ffffff; text-align: left; padding: 7px 8px; font-size: 9.5px; text-transform: uppercase; }
+    td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; font-size: 10.5px; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .right { text-align: right; }
+    .badge { padding: 2px 6px; border-radius: 999px; font-size: 9px; font-weight: 700; display: inline-block; }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.muted { background: #e2e8f0; color: #334155; }
+    .footer { margin-top: 16px; padding-top: 8px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; font-size: 9.5px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <div class="logo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+          <path d="m3.3 7 8.7 5 8.7-5"/>
+          <path d="M12 22V12"/>
+        </svg>
+      </div>
+      <div>
+        <p class="company">${companyName}</p>
+        <p class="sub">${brandName} • Facility Code: <strong>${facilityCode}</strong></p>
+      </div>
+    </div>
+    <div class="meta">
+      <div><strong>Generated:</strong> ${escapeHtml(generatedAt)}</div>
+      <div><strong>Prepared By:</strong> ${operatorName}</div>
+      <div><strong>Records:</strong> ${rows.length}</div>
+    </div>
+  </div>
+
+  <div class="title-bar">${reportHeading}</div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-label">Expected Live Tags</div><div class="kpi-val">${totalExpected}</div></div>
+    <div class="kpi"><div class="kpi-label">Observed by Readers</div><div class="kpi-val">${observedCount}</div></div>
+    <div class="kpi"><div class="kpi-label">In-Place / Misplaced</div><div class="kpi-val">${inPlaceCount} / ${misplacedCount}</div></div>
+    <div class="kpi"><div class="kpi-label">Reconciliation Accuracy</div><div class="kpi-val">${reconciliationRate}%</div></div>
+  </div>
+
+  ${
+    shelfStats.length > 0
+      ? `<h4>Per-Shelf Distribution</h4>
+         <table>
+           <thead><tr><th>Shelf Code</th><th>Expected Tags</th><th>Observed Tags</th><th>In-Place</th></tr></thead>
+           <tbody>${shelfSummaryHtml}</tbody>
+         </table>`
+      : ''
+  }
+
+  <h4>Detailed Tag &amp; Shelf Ledger</h4>
+  <table>
+    <thead>
+      <tr>
+        <th>Tag EPC</th>
+        <th>SKU / Type</th>
+        <th>Product / Carton</th>
+        <th>Expected Shelf</th>
+        <th>Observed Shelf</th>
+        <th>Status</th>
+        <th class="right">Confidence</th>
+      </tr>
+    </thead>
+    <tbody>${tableRowsHtml}</tbody>
+  </table>
+
+  <div class="footer">
+    <span>${companyName} (${facilityCode}) — Confidential Operations Report</span>
+    <span>Live UHF RFID &amp; WMS Reconciliation System</span>
+  </div>
+  <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };</script>
+</body>
+</html>`;
+
+      const win = window.open('', '_blank', 'width=1100,height=800');
+      if (win) {
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+      }
+    } catch (err) {
+      console.error('PDF export failed:', err);
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -67,19 +264,49 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
-            value={timeRange}
-            onChange={(e) => setTimeRange(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none"
+            value={exportDataset}
+            onChange={(e) => setExportDataset(e.target.value as 'reconciliation' | 'exceptions')}
+            className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
           >
-            <option>Last 7 Days</option>
-            <option>Last 30 Days</option>
-            <option>This Quarter</option>
+            <option value="reconciliation">Inventory Reconciliation</option>
+            <option value="exceptions">Discrepancies / Exceptions</option>
           </select>
+
+          <button
+            onClick={handleExportPDF}
+            disabled={exporting}
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
+            title="Export Branded PDF with Company Name & Logo"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>PDF</span>
+          </button>
+
+          <button
+            onClick={() => handleDownloadFile('xlsx')}
+            disabled={exporting}
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
+            title="Download Excel (.xlsx)"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>Excel</span>
+          </button>
+
+          <button
+            onClick={() => handleDownloadFile('csv')}
+            disabled={exporting}
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
+            title="Download CSV"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>CSV</span>
+          </button>
+
           <button
             onClick={onRefresh}
-            className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl transition"
+            className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl transition cursor-pointer"
             title="Refresh"
           >
             <RotateCw className="w-4 h-4" />
@@ -87,73 +314,84 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
         </div>
       </div>
 
-      {/* KPI Stats Row */}
+      {/* KPI Stats Row (Live DB Metrics) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">Expected Stock</span>
-          <div className="text-2xl font-bold font-mono text-slate-900 mt-1">1,248</div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">WMS active registered SKUs</span>
+          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">Expected Live Tags</span>
+          <div className="text-2xl font-bold font-mono text-slate-900 mt-1">{totalExpected}</div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">Tracked live EPCs in database</span>
         </div>
 
         <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">Observed Tags</span>
-          <div className="text-2xl font-bold font-mono text-blue-600 mt-1">1,222</div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Active sweeps across 4 antenna ports</span>
+          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">Observed by Readers</span>
+          <div className="text-2xl font-bold font-mono text-blue-600 mt-1">{observedCount}</div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">
+            {inPlaceCount} in-place • {misplacedCount} misplaced
+          </span>
         </div>
 
         <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">Reconciliation Rate</span>
-          <div className="text-2xl font-bold font-mono text-emerald-600 mt-1">97.9%</div>
-          <span className="text-[11px] text-emerald-700 mt-0.5 block">Target &gt; 95.0% SLA Satisfied</span>
+          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">In-Place Accuracy</span>
+          <div className="text-2xl font-bold font-mono text-emerald-600 mt-1">{reconciliationRate}%</div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">
+            {accuracyStats?.confidence_interval_95
+              ? `Wilson 95% CI: [${accuracyStats.confidence_interval_95.lower}, ${accuracyStats.confidence_interval_95.upper}]`
+              : 'Live shelf reconciliation rate'}
+          </span>
         </div>
       </div>
 
-      {/* Time-Series Line Chart */}
+      {/* Live Per-Shelf Expected vs Observed Breakdown */}
       <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h4 className="font-bold text-slate-900 text-sm">Inventory Reconciliation Trend (Expected vs Observed)</h4>
-            <p className="text-[11px] text-slate-400">Daily telemetry reconciliation curve</p>
+            <h4 className="font-bold text-slate-900 text-sm">Live Per-Shelf Distribution (Expected vs Observed)</h4>
+            <p className="text-[11px] text-slate-400">Computed directly from live inventory &amp; gateway observations</p>
           </div>
           <div className="flex items-center space-x-4 text-[11px] font-mono">
             <div className="flex items-center space-x-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
-              <span>Expected Stock</span>
+              <span>Expected</span>
             </div>
             <div className="flex items-center space-x-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
-              <span>Observed Tags</span>
+              <span>Observed</span>
             </div>
           </div>
         </div>
 
-        <div className="w-full bg-slate-50/70 border border-slate-200 rounded-xl p-4">
-          <svg viewBox="0 0 540 200" className="w-full h-48">
-            {/* Grid lines */}
-            {[1260, 1240, 1220, 1200, 1180].map((val) => (
-              <g key={val}>
-                <line x1="40" y1={toY(val)} x2="510" y2={toY(val)} stroke="#e2e8f0" strokeDasharray="3 3" strokeWidth="1" />
-                <text x="35" y={toY(val) + 3} textAnchor="end" className="text-[9px] fill-slate-400 font-mono">{val}</text>
-              </g>
+        {shelfStats.length === 0 ? (
+          <div className="p-6 bg-slate-50 border border-slate-200 rounded-xl text-center text-slate-400">
+            No shelf reconciliation data available yet.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {shelfStats.map((s) => (
+              <div key={s.code} className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <span className="font-bold text-slate-800">{s.code}</span>
+                  <span className="text-slate-500">
+                    Expected: <strong>{s.expected}</strong> • Observed: <strong className="text-blue-600">{s.observed}</strong> • In-Place: <strong className="text-emerald-600">{s.inPlace}</strong>
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-slate-400 rounded-full transition-all"
+                      style={{ width: `${(s.expected / maxShelfCount) * 100}%` }}
+                    />
+                  </div>
+                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-blue-600 rounded-full transition-all"
+                      style={{ width: `${(s.observed / maxShelfCount) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
             ))}
-
-            {/* X Labels */}
-            {dates.map((d, i) => (
-              <text key={d} x={40 + i * 90} y="195" textAnchor="middle" className="text-[9px] fill-slate-400 font-mono">{d}</text>
-            ))}
-
-            {/* Expected Line */}
-            <polyline fill="none" stroke="#94a3b8" strokeDasharray="4 4" strokeWidth="2" points={toLinePoints(expectedPoints)} />
-
-            {/* Observed Line */}
-            <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={toLinePoints(observedPoints)} />
-
-            {/* Observed Dots */}
-            {observedPoints.map((d, i) => (
-              <circle key={i} cx={40 + i * 90} cy={toY(d)} r="3.5" fill="#2563eb" />
-            ))}
-          </svg>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Reconciliation Records Table */}
@@ -186,21 +424,35 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
-              {filteredRows.slice(0, 15).map((row, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/80 transition">
-                  <td className="py-2.5 px-4 font-mono font-bold text-slate-900">{row.epc}</td>
-                  <td className="py-2.5 px-4 font-mono text-slate-600">{row.sku}</td>
-                  <td className="py-2.5 px-4 font-medium text-slate-900">{row.product_name}</td>
-                  <td className="py-2.5 px-4 font-mono font-bold text-blue-600">{row.expected_shelf_code}</td>
-                  <td className="py-2.5 px-4 font-mono font-bold text-slate-800">{row.observed_shelf_code || 'Unread'}</td>
-                  <td className="py-2.5 px-4">
-                    <StatusBadge status={row.status} />
-                  </td>
-                  <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">
-                    {Math.round((row.confidence || 0.95) * 100)}%
+              {loading && filteredRows.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-slate-400">
+                    Loading live reconciliation records...
                   </td>
                 </tr>
-              ))}
+              ) : filteredRows.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-slate-400">
+                    No reconciliation records matched your search.
+                  </td>
+                </tr>
+              ) : (
+                filteredRows.map((row, idx) => (
+                  <tr key={row.epc || idx} className="hover:bg-slate-50/80 transition">
+                    <td className="py-2.5 px-4 font-mono font-bold text-slate-900">{row.epc}</td>
+                    <td className="py-2.5 px-4 font-mono text-slate-600">{row.sku}</td>
+                    <td className="py-2.5 px-4 font-medium text-slate-900">{row.product_name}</td>
+                    <td className="py-2.5 px-4 font-mono font-bold text-blue-600">{row.expected_shelf || 'N/A'}</td>
+                    <td className="py-2.5 px-4 font-mono font-bold text-slate-800">{row.observed_shelf && row.observed_shelf !== 'N/A' ? row.observed_shelf : 'Unread'}</td>
+                    <td className="py-2.5 px-4">
+                      <StatusBadge status={row.status} />
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">
+                      {Math.round((row.confidence || 0.95) * 100)}%
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

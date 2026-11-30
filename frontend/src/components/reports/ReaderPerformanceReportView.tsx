@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Server, RefreshCw } from 'lucide-react';
-import { api } from '../../services/api';
+import { api, subscribeRealtimeSync } from '../../services/api';
 import { ReaderItem, AntennaItem } from '../../types';
 
 export const ReaderPerformanceReportView: React.FC = () => {
@@ -9,8 +9,8 @@ export const ReaderPerformanceReportView: React.FC = () => {
   const [report, setReport] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const loadData = () => {
-    setLoading(true);
+  const loadData = (silent: boolean = false) => {
+    if (!silent) setLoading(true);
     Promise.allSettled([
       api.getReaders(),
       api.getAntennas(),
@@ -21,26 +21,43 @@ export const ReaderPerformanceReportView: React.FC = () => {
         if (aRes.status === 'fulfilled') setAntennas(aRes.value || []);
         if (repRes.status === 'fulfilled') setReport(repRes.value || null);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!silent) setLoading(false);
+      });
   };
 
   useEffect(() => {
-    loadData();
+    loadData(false);
+    const timer = setInterval(() => loadData(true), 5000);
+    const unsub = subscribeRealtimeSync(() => loadData(true));
+    return () => {
+      clearInterval(timer);
+      unsub();
+    };
   }, []);
+
+  const antennaEventsByCode = new Map<string, number>();
+  (report?.readers || []).forEach((r: any) => {
+    (r.antennas || []).forEach((a: any) => {
+      if (a.antenna_code) antennaEventsByCode.set(a.antenna_code, a.events_captured ?? 0);
+    });
+  });
+
+  const totalEventsCaptured = report?.total_events_captured ?? 0;
 
   const hardwareUnits = [
     ...readers.map((r) => ({
       id: r.reader_code,
       type: r.model || r.name,
       detail: `${r.protocol || 'HTTP_GATEWAY'} • ${r.ip_address || 'Gateway'}`,
-      eventsCount: report?.total_events_logged ?? '—',
+      eventsCount: totalEventsCaptured,
       status: r.status || 'UNKNOWN'
     })),
     ...antennas.map((ant) => ({
       id: ant.antenna_code || `PORT-${ant.port_number}`,
       type: `Port ${ant.port_number} (${ant.shelf_code || 'Unmapped'})`,
       detail: `Tx ${ant.tx_power_dbm ?? 30} dBm • Gain ${ant.gain_dbi ?? 6} dBi`,
-      eventsCount: report?.port_breakdown?.[String(ant.port_number)] ?? 'Live',
+      eventsCount: antennaEventsByCode.get(ant.antenna_code) ?? 0,
       status: ant.is_active ? 'ACTIVE' : 'STANDBY'
     }))
   ];
@@ -67,7 +84,7 @@ export const ReaderPerformanceReportView: React.FC = () => {
             {readers.filter((r) => r.status === 'ONLINE').length} / {readers.length} Readers Online
           </span>
           <button
-            onClick={loadData}
+            onClick={() => loadData(false)}
             className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600 transition cursor-pointer"
             title="Refresh Hardware Audit"
           >
@@ -81,7 +98,7 @@ export const ReaderPerformanceReportView: React.FC = () => {
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <h4 className="font-bold text-slate-900 text-xs">Reader & Antenna Array Metrics</h4>
           <span className="text-[10px] font-mono text-slate-400">
-            {antennas.length} Mounted Antennas • {report?.total_events_logged ?? 0} Total Events Logged
+            {antennas.length} Mounted Antennas • {totalEventsCaptured} Total Events Captured
           </span>
         </div>
 

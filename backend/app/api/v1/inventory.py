@@ -9,6 +9,7 @@ from app.models.product import Product
 from app.models.rfid_tag import RFIDTag, TagAssignmentHistory
 from app.models.location import Shelf
 from app.models.discrepancy import Discrepancy
+from app.models.wms import WMSInventory
 from app.schemas.inventory import (
     InventoryResponse, InventoryCreate,
     ProductResponse, ProductCreate,
@@ -150,7 +151,6 @@ def update_product(id: int, updates: Dict[str, Any], db: Session = Depends(get_d
 def delete_product(id: int, db: Session = Depends(get_db)):
     from sqlalchemy import text
     from app.core.config import settings
-    from app.models.discrepancy import Discrepancy
     from app.models.rfid_tag import TagAssignmentHistory
 
     prod = db.query(Product).filter(Product.id == id).first()
@@ -161,20 +161,53 @@ def delete_product(id: int, db: Session = Depends(get_db)):
         if settings.DATABASE_URL.startswith("sqlite"):
             db.execute(text("PRAGMA foreign_keys = OFF;"))
 
-        # Find EPCs linked to this product and clean up dependent records
-        epcs = [r[0] for r in db.query(RFIDTag.epc).filter(RFIDTag.product_id == id).all()]
-        epcs += [r[0] for r in db.query(Inventory.epc).filter(Inventory.product_id == id).all()]
-        epcs = list(set(epcs))
-        if epcs:
-            db.query(Discrepancy).filter(Discrepancy.epc.in_(epcs)).delete(synchronize_session=False)
-            db.query(InventoryMovement).filter(InventoryMovement.epc.in_(epcs)).delete(synchronize_session=False)
+        # Preserve live RFID tags and inventory records when a carton/product is deleted.
+        # Reassign them to an unassigned fallback product rather than deleting live API tags.
+        has_linked_tags = (
+            db.query(RFIDTag.id).filter(RFIDTag.product_id == id).first() is not None
+            or db.query(Inventory.id).filter(Inventory.product_id == id).first() is not None
+            or db.query(WMSInventory.id).filter(WMSInventory.product_id == id).first() is not None
+        )
+
+        if has_linked_tags:
+            fallback = (
+                db.query(Product)
+                .filter(Product.id != id, Product.sku == "SKU-UNASSIGNED")
+                .first()
+            )
+            if not fallback:
+                fallback = (
+                    db.query(Product)
+                    .filter(Product.id != id, Product.sku == "SKU-UHF-LIVE")
+                    .first()
+                )
+            if not fallback:
+                fallback = Product(
+                    sku="SKU-UNASSIGNED",
+                    name="Unassigned Live Tag",
+                    category="Unassigned",
+                    unit="piece",
+                    min_stock=1,
+                )
+                db.add(fallback)
+                db.flush()
+
+            db.query(RFIDTag).filter(RFIDTag.product_id == id).update(
+                {RFIDTag.product_id: fallback.id, RFIDTag.carton_id: None},
+                synchronize_session=False,
+            )
+            db.query(Inventory).filter(Inventory.product_id == id).update(
+                {Inventory.product_id: fallback.id},
+                synchronize_session=False,
+            )
+            db.query(WMSInventory).filter(WMSInventory.product_id == id).update(
+                {WMSInventory.product_id: fallback.id, WMSInventory.sku: fallback.sku},
+                synchronize_session=False,
+            )
 
         db.query(TagAssignmentHistory).filter(
             (TagAssignmentHistory.previous_product_id == id) | (TagAssignmentHistory.new_product_id == id)
         ).delete(synchronize_session=False)
-        db.query(Inventory).filter(Inventory.product_id == id).delete(synchronize_session=False)
-        db.query(WMSInventory).filter(WMSInventory.product_id == id).delete(synchronize_session=False)
-        db.query(RFIDTag).filter(RFIDTag.product_id == id).delete(synchronize_session=False)
         db.delete(prod)
         db.commit()
 
@@ -182,7 +215,7 @@ def delete_product(id: int, db: Session = Depends(get_db)):
             db.execute(text("PRAGMA foreign_keys = ON;"))
             db.commit()
 
-        return {"success": True, "message": f"Product {id} deleted successfully"}
+        return {"success": True, "message": f"Product {id} deleted; linked live tags preserved"}
     except Exception as e:
         db.rollback()
         if settings.DATABASE_URL.startswith("sqlite"):
@@ -487,9 +520,13 @@ def record_movement(movement_in: InventoryMovementCreate, db: Session = Depends(
     )
     db.add(mov)
     if item:
-        # Authorized movement updates expected location!
+        # Authorized movement updates expected location and keeps WMS master in sync
         item.expected_location_id = movement_in.to_shelf_id
         item.status = "IN_PLACE"
+        wms_item = db.query(WMSInventory).filter(WMSInventory.epc == movement_in.epc).first()
+        if wms_item:
+            wms_item.expected_shelf_id = movement_in.to_shelf_id
+            wms_item.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(mov)
 
@@ -541,10 +578,10 @@ def assign_tag_to_product(req: AssignTagRequest, db: Session = Depends(get_db)):
         tag.status = req.status
         tag.tag_type = req.tag_type
         tag.packaging_class = req.packaging_class
-        if req.pallet_id:
-            tag.pallet_id = req.pallet_id
-        if req.carton_id:
-            tag.carton_id = req.carton_id
+        if req.pallet_id is not None:
+            tag.pallet_id = req.pallet_id.strip() or None
+        if req.carton_id is not None:
+            tag.carton_id = req.carton_id.strip() or None
 
     # Record assignment history audit trail
     history = TagAssignmentHistory(
@@ -576,8 +613,67 @@ def assign_tag_to_product(req: AssignTagRequest, db: Session = Depends(get_db)):
     else:
         inv.product_id = product.id
         inv.expected_location_id = shelf.id
-        inv.status = "IN_PLACE"
-        inv.confidence = 0.98
+        if inv.observed_location_id is not None and inv.observed_location_id != shelf.id:
+            inv.status = "MISPLACED"
+            inv.confidence = 0.95
+        else:
+            inv.status = "IN_PLACE"
+            inv.confidence = 0.98
+        inv.last_reconciled_at = datetime.now(timezone.utc)
+
+    # Keep WMS Master Inventory synchronized with tag assignment
+    wms_item = db.query(WMSInventory).filter(WMSInventory.epc == epc).first()
+    if not wms_item:
+        wms_item = WMSInventory(
+            epc=epc,
+            sku=product.sku,
+            product_id=product.id,
+            expected_shelf_id=shelf.id,
+            quantity=1,
+            lot_number=req.carton_id or "LOT-WMS-SYNC",
+            status="AVAILABLE",
+            updated_at=datetime.now(timezone.utc)
+        )
+        db.add(wms_item)
+    else:
+        wms_item.sku = product.sku
+        wms_item.product_id = product.id
+        wms_item.expected_shelf_id = shelf.id
+        if req.carton_id is not None:
+            wms_item.lot_number = req.carton_id.strip() or wms_item.lot_number
+        wms_item.updated_at = datetime.now(timezone.utc)
+
+    # Sync Discrepancy record immediately if observed shelf != expected shelf
+    active_disc = db.query(Discrepancy).filter(
+        Discrepancy.epc == epc,
+        Discrepancy.status.in_(["NEW", "AI_ANALYZED", "PENDING_VERIFICATION", "ASSIGNED"])
+    ).first()
+    if inv.status == "MISPLACED":
+        if active_disc:
+            active_disc.discrepancy_type = "MISPLACED"
+            active_disc.expected_location_id = shelf.id
+            active_disc.observed_location_id = inv.observed_location_id
+            active_disc.predicted_state = "likely_absent_or_misplaced"
+        else:
+            db.add(Discrepancy(
+                epc=epc,
+                discrepancy_type="MISPLACED",
+                expected_location_id=shelf.id,
+                observed_location_id=inv.observed_location_id,
+                confidence=inv.confidence,
+                root_cause="MISPLACED_SHELF",
+                status="AI_ANALYZED",
+                predicted_state="likely_absent_or_misplaced",
+                workflow_status="ai_analyzed",
+                is_simulated=False,
+                validation_status="experimental",
+                verification_required=True,
+                created_at=datetime.now(timezone.utc)
+            ))
+    elif active_disc and inv.status == "IN_PLACE":
+        active_disc.status = "RESOLVED"
+        active_disc.resolved_at = datetime.now(timezone.utc)
+        active_disc.resolution_action = "MATCHES_WMS_SHELF"
 
     db.commit()
     db.refresh(inv)
@@ -590,6 +686,7 @@ def assign_tag_to_product(req: AssignTagRequest, db: Session = Depends(get_db)):
         "product_name": product.name,
         "product_sku": product.sku,
         "expected_shelf": shelf.shelf_code,
+        "carton_id": tag.carton_id,
         "packaging_class": req.packaging_class
     }
 

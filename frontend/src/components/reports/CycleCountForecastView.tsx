@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { TrendingUp, RefreshCw } from 'lucide-react';
-import { api } from '../../services/api';
+import { api, subscribeRealtimeSync } from '../../services/api';
 import { ProductItem } from '../../types';
 
 export const CycleCountForecastView: React.FC = () => {
@@ -10,8 +10,8 @@ export const CycleCountForecastView: React.FC = () => {
   const [forecasts, setForecasts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (silent: boolean = false) => {
+    if (!silent) setLoading(true);
     try {
       const [prodRes, riskRes, fcRes] = await Promise.allSettled([
         api.getProducts(),
@@ -28,12 +28,14 @@ export const CycleCountForecastView: React.FC = () => {
       if (riskRes.status === 'fulfilled') setRiskRows(riskRes.value || []);
       if (fcRes.status === 'fulfilled') setForecasts(fcRes.value || []);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
+    loadData(false);
+    const unsub = subscribeRealtimeSync(() => loadData(true));
+    return () => unsub();
   }, []);
 
   const activeForecast = forecasts.find((f: any) => f.sku === selectedSku) || forecasts[0] || null;
@@ -65,7 +67,7 @@ export const CycleCountForecastView: React.FC = () => {
         </div>
 
         <button
-          onClick={loadData}
+          onClick={() => loadData(false)}
           className="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold transition cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />

@@ -6,7 +6,7 @@ import {
   Plus,
   RefreshCw
 } from 'lucide-react';
-import { api } from '../../services/api';
+import { api, subscribeRealtimeSync } from '../../services/api';
 
 interface SessionGroundTruthViewProps {
   onRefresh?: () => void;
@@ -46,6 +46,8 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
 
   useEffect(() => {
     loadData();
+    const unsub = subscribeRealtimeSync(() => loadData());
+    return () => unsub();
   }, []);
 
   const handleCreateSession = async () => {

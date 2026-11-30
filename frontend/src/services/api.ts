@@ -30,8 +30,9 @@ interface CacheEntry {
 
 const memoryCache = new Map<string, CacheEntry>();
 const inFlightRequests = new Map<string, Promise<any>>();
+const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('wms_realtime_sync') : null;
 
-export function invalidateApiCache(pattern?: string) {
+function clearLocalCache(pattern?: string) {
   if (!pattern) {
     memoryCache.clear();
   } else {
@@ -41,6 +42,41 @@ export function invalidateApiCache(pattern?: string) {
       }
     }
   }
+}
+
+export function invalidateApiCache(pattern?: string) {
+  clearLocalCache(pattern);
+  try {
+    syncChannel?.postMessage({ type: 'INVALIDATE', pattern, ts: Date.now() });
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('wms_last_sync', String(Date.now()));
+    }
+  } catch {}
+}
+
+export function subscribeRealtimeSync(onSync: () => void): () => void {
+  const handleMessage = (ev: MessageEvent) => {
+    if (ev.data?.type === 'INVALIDATE') {
+      clearLocalCache(ev.data.pattern);
+      onSync();
+    }
+  };
+  const handleStorage = (ev: StorageEvent) => {
+    if (ev.key === 'wms_last_sync') {
+      clearLocalCache();
+      onSync();
+    }
+  };
+  syncChannel?.addEventListener('message', handleMessage);
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', handleStorage);
+  }
+  return () => {
+    syncChannel?.removeEventListener('message', handleMessage);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', handleStorage);
+    }
+  };
 }
 
 async function fetchCachedJSON<T>(endpoint: string, ttlMs: number = 10000): Promise<T> {
@@ -111,7 +147,17 @@ export const api = {
     invalidateApiCache();
     return fetchJSON<RFIDTagItem>('/rfid-tags', { method: 'POST', body: JSON.stringify(data) });
   },
-  assignTagToProduct: (data: { epc: string; product_id: number; expected_shelf_id: number; packaging_class: string; tag_type?: string }) => {
+  assignTagToProduct: (data: {
+    epc: string;
+    product_id: number;
+    expected_shelf_id: number;
+    packaging_class: string;
+    tag_type?: string;
+    carton_id?: string;
+    pallet_id?: string;
+    assigned_by?: string;
+    reason?: string;
+  }) => {
     invalidateApiCache();
     return fetchJSON<any>('/inventory/assign-tag', { method: 'POST', body: JSON.stringify(data) });
   },
@@ -255,7 +301,10 @@ export const api = {
   getWMSTransactions: (limit: number = 50) => fetchJSON<any[]>(`/wms/transactions?limit=${limit}`),
 
   // Reconciliation Engine
-  triggerReconciliation: () => fetchJSON<any>('/reconciliation/run', { method: 'POST' }),
+  triggerReconciliation: () => {
+    invalidateApiCache();
+    return fetchJSON<any>('/reconciliation/run', { method: 'POST' });
+  },
   getReconciliationStatus: () => fetchJSON<any>('/reconciliation/status'),
 
   // Auth & System Administration

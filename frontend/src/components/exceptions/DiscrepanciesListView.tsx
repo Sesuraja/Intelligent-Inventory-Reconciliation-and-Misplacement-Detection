@@ -31,8 +31,13 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
   const [filterType, setFilterType] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const isUncertainType = (t: string) =>
+    ['UNCERTAIN', 'POSSIBLE_UNREAD', 'AMBIGUOUS', 'uncertain_verify'].includes(t);
+
   const filteredExceptions = exceptions.filter((exc) => {
-    const matchesFilter = filterType === 'ALL' || exc.discrepancy_type === filterType;
+    const matchesFilter =
+      filterType === 'ALL' ||
+      (filterType === 'UNCERTAIN' ? isUncertainType(exc.discrepancy_type) : exc.discrepancy_type === filterType);
     const matchesSearch =
       exc.epc.toLowerCase().includes(searchQuery.toLowerCase()) ||
       exc.product_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -42,6 +47,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
 
   const countFor = (type: string) => {
     if (type === 'ALL') return exceptions.length;
+    if (type === 'UNCERTAIN') return exceptions.filter((e) => isUncertainType(e.discrepancy_type)).length;
     return exceptions.filter((e) => e.discrepancy_type === type).length;
   };
 

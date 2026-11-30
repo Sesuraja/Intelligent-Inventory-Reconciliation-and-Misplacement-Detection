@@ -7,7 +7,7 @@ import {
   Cpu
 } from 'lucide-react';
 import { DiscrepancyItem, ShelfItem } from '../../types';
-import { api } from '../../services/api';
+import { api, subscribeRealtimeSync } from '../../services/api';
 import { DiscrepanciesListView } from './DiscrepanciesListView';
 import { RootCauseAnalysisView } from './RootCauseAnalysisView';
 import { VerificationActionsView } from './VerificationActionsView';
@@ -41,7 +41,13 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
   const [showBatchModal, setShowBatchModal] = useState(false);
 
   useEffect(() => {
-    loadExceptions();
+    loadExceptions(false);
+    const timer = setInterval(() => loadExceptions(true), 5000);
+    const unsub = subscribeRealtimeSync(() => loadExceptions(true));
+    return () => {
+      clearInterval(timer);
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
@@ -52,18 +58,22 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
     else if (subPage === 'exceptions-discrepancies') setActiveSubView('discrepancies');
   }, [subPage]);
 
-  const loadExceptions = async () => {
-    setLoading(true);
+  const loadExceptions = async (silent: boolean = false) => {
+    if (!silent) setLoading(true);
     try {
       const data = await api.getExceptions();
       setExceptions(data);
-      if (data.length > 0 && !selectedException) {
-        setSelectedException(data[0]);
-      }
+      setSelectedException((prev) => {
+        if (prev) {
+          const updated = data.find((d) => d.id === prev.id || d.epc === prev.epc);
+          if (updated) return updated;
+        }
+        return data.length > 0 ? data[0] : null;
+      });
     } catch (err) {
       console.error('Error fetching exceptions:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 

@@ -18,6 +18,7 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
   shelf,
   onDelete
 }) => {
+  const [shelfCode, setShelfCode] = useState('');
   const [shelfName, setShelfName] = useState('');
   const [capacity, setCapacity] = useState('30');
   const [categoryRestriction, setCategoryRestriction] = useState('ALL');
@@ -28,6 +29,7 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
 
   useEffect(() => {
     if (shelf) {
+      setShelfCode(shelf.shelf_code || '');
       setShelfName(shelf.name || `Shelf ${shelf.shelf_code}`);
       setCapacity(String(shelf.capacity || 30));
       setCategoryRestriction(shelf.category_restriction || 'ALL');
@@ -40,11 +42,16 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!shelfCode.trim()) {
+      setError('Shelf code is required');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
       await api.updateShelf(shelf.id, {
-        name: shelfName.trim() || `Shelf ${shelf.shelf_code}`,
+        shelf_code: shelfCode.trim().toUpperCase(),
+        name: shelfName.trim() || `Shelf ${shelfCode.trim().toUpperCase()}`,
         capacity: parseInt(capacity) || 30,
         category_restriction: categoryRestriction === 'ALL' ? undefined : categoryRestriction,
         coord_x: parseFloat(coordX) || 0,
@@ -103,6 +110,17 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
               {error}
             </div>
           )}
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Shelf Code</label>
+            <input
+              type="text"
+              value={shelfCode}
+              onChange={(e) => setShelfCode(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+              required
+            />
+          </div>
 
           <div>
             <label className="block font-semibold text-slate-700 mb-1">Shelf Friendly Name</label>
