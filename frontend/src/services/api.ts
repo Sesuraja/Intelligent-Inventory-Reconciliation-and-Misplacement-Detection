@@ -232,9 +232,46 @@ export const api = {
     fetchJSON<any>('/antennas/calibrate', { method: 'POST', body: JSON.stringify(data) }),
 
   // Reports
-  getReconciliationReport: () => fetchJSON<any>('/reports/reconciliation'),
+  getReconciliationReport: (params?: {
+    mode?: 'live' | 'history';
+    days?: number;
+    start_date?: string;
+    end_date?: string;
+    shelf?: string;
+    status?: string;
+    search?: string;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.mode) qs.set('mode', params.mode);
+    if (params?.days) qs.set('days', String(params.days));
+    if (params?.start_date) qs.set('start_date', params.start_date);
+    if (params?.end_date) qs.set('end_date', params.end_date);
+    if (params?.shelf && params.shelf !== 'ALL') qs.set('shelf', params.shelf);
+    if (params?.status && params.status !== 'ALL') qs.set('status', params.status);
+    if (params?.search) qs.set('search', params.search);
+    const query = qs.toString();
+    return fetchJSON<any>(`/reports/reconciliation${query ? `?${query}` : ''}`);
+  },
   getAccuracyReport: () => fetchJSON<any>('/reports/accuracy'),
   getReaderPerformanceReport: () => fetchJSON<any>('/reports/readers'),
+  getUnifiedHistory: (params?: {
+    category?: string;
+    days?: number;
+    start_date?: string;
+    end_date?: string;
+    search?: string;
+    limit?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.category) qs.set('category', params.category);
+    if (params?.days) qs.set('days', String(params.days));
+    if (params?.start_date) qs.set('start_date', params.start_date);
+    if (params?.end_date) qs.set('end_date', params.end_date);
+    if (params?.search) qs.set('search', params.search);
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const query = qs.toString();
+    return fetchJSON<any>(`/reports/history${query ? `?${query}` : ''}`);
+  },
 
   // Audit Sessions
   getSessions: () => fetchJSON<any[]>('/sessions'),

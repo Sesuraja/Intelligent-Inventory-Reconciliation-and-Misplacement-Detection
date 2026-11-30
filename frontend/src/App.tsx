@@ -10,6 +10,7 @@ import { DashboardTab } from './components/dashboard/DashboardTab';
 import { InventoryTab } from './components/inventory/InventoryTab';
 import { LiveMonitoringTab } from './components/monitoring/LiveMonitoringTab';
 import { AIExceptionsTab } from './components/exceptions/AIExceptionsTab';
+import { HistoryTab } from './components/history/HistoryTab';
 import { ReportsTab } from './components/reports/ReportsTab';
 import { BasicWMSPortal } from './components/wms/BasicWMSPortal';
 import {
@@ -30,6 +31,7 @@ const pathToTab = (pathname: string): NavigationTab => {
   if (clean === 'inventory') return 'inventory';
   if (clean === 'monitoring' || clean === 'live' || clean === 'live-monitoring') return 'monitoring';
   if (clean === 'exceptions' || clean === 'ai-exceptions') return 'exceptions';
+  if (clean === 'history') return 'history';
   if (clean === 'reports' || clean === 'audit') return 'reports';
   if (clean === 'users' || clean === 'roles') return 'users';
   if (clean === 'help' || clean === 'docs') return 'help';
@@ -42,6 +44,7 @@ const tabToTitle: Record<NavigationTab, string> = {
   inventory: 'Inventory & Shelf Stock Records | Intelligent Inventory Reconciliation',
   monitoring: 'Live UHF RFID Monitoring & Antenna Port Matrix | Intelligent Inventory Reconciliation',
   exceptions: 'AI Discrepancy & Root Cause Analysis | Intelligent Inventory Reconciliation',
+  history: 'System & Inventory History | Intelligent Inventory Reconciliation',
   reports: 'Inventory Audit & AI Performance Reports | Intelligent Inventory Reconciliation',
   users: 'User Roles & Access Control | Intelligent Inventory Reconciliation',
   help: 'Help, Documentation & System Architecture | Intelligent Inventory Reconciliation',
@@ -352,6 +355,10 @@ export function App() {
               subPage={currentSubPage}
               onNavigateSubPage={(subId) => handleNavigateTab('exceptions', subId as SubPageId)}
             />
+          )}
+
+          {currentTab === 'history' && (
+            <HistoryTab />
           )}
 
           {currentTab === 'reports' && (

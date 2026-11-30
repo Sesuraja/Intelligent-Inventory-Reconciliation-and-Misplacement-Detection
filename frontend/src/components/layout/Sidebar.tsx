@@ -4,6 +4,7 @@ import {
   Boxes,
   Radio,
   AlertTriangle,
+  History,
   BarChart3,
   Settings,
   Users,
@@ -58,6 +59,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: AlertTriangle,
       color: 'text-amber-400',
       badge: openExceptionsCount
+    },
+    {
+      id: 'history' as NavigationTab,
+      label: 'History',
+      icon: History,
+      color: 'text-indigo-400'
     },
     {
       id: 'reports' as NavigationTab,

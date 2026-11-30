@@ -202,11 +202,11 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                           onClick={(e) => {
                             e.stopPropagation();
                             onSelectException(exc);
-                            onNavigateDetail?.('exceptions-root-cause');
+                            onNavigateDetail?.('exceptions-actions');
                           }}
                           className="px-2.5 py-1 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-600 rounded-lg text-[11px] font-semibold transition"
                         >
-                          Root Cause →
+                          Verify →
                         </button>
                       </td>
                     </tr>

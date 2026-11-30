@@ -3,7 +3,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List, Optional
 import json
 
-from app.models.inventory import Inventory, InventoryMovement
+from app.models.inventory import Inventory, InventoryMovement, ReconciliationHistory
 from app.models.location import Shelf
 from app.models.rfid_tag import RFIDTag
 from app.models.product import Product
@@ -34,6 +34,63 @@ class ReconciliationService:
     and AI models to identify and explain discrepancies.
     """
 
+    @staticmethod
+    def record_snapshot(
+        db: Session,
+        epc: str,
+        box_id: Optional[str],
+        sku: Optional[str],
+        product_name: Optional[str],
+        expected_shelf: str,
+        observed_shelf: Optional[str],
+        status: str,
+        confidence: float,
+        source_action: str = "RECONCILE",
+        force: bool = False,
+    ) -> None:
+        """
+        Records a real-time reconciliation snapshot and enforces a 7-day rolling retention window.
+        Avoids duplicate consecutive steady-state rows within 1 hour unless forced or state changed.
+        """
+        now = datetime.now(timezone.utc)
+        cutoff = now - timedelta(days=7)
+        db.query(ReconciliationHistory).filter(ReconciliationHistory.recorded_at < cutoff).delete(
+            synchronize_session=False
+        )
+
+        if not force:
+            latest = (
+                db.query(ReconciliationHistory)
+                .filter(ReconciliationHistory.epc == epc)
+                .order_by(ReconciliationHistory.recorded_at.desc())
+                .first()
+            )
+            if latest:
+                latest_ts = _ensure_utc(latest.recorded_at)
+                same_state = (
+                    latest.status == status
+                    and latest.expected_shelf == expected_shelf
+                    and latest.observed_shelf == observed_shelf
+                    and latest.sku == sku
+                )
+                if same_state and latest_ts and (now - latest_ts) < timedelta(hours=1):
+                    return
+
+        db.add(
+            ReconciliationHistory(
+                epc=epc,
+                box_id=box_id,
+                sku=sku,
+                product_name=product_name,
+                expected_shelf=expected_shelf,
+                observed_shelf=observed_shelf,
+                status=status,
+                confidence=float(confidence or 0.0),
+                source_action=source_action,
+                recorded_at=now,
+            )
+        )
+
     @classmethod
     async def reconcile_all(cls, db: Session, recent_events: List[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
@@ -62,13 +119,14 @@ class ReconciliationService:
                     "cross_read_leakage_dbm": c.cross_read_leakage_dbm
                 }
 
-        reader = db.query(Reader).filter(Reader.reader_code == "READER_01").first()
+        reader = db.query(Reader).first()
         reader_online = (reader.status == "ONLINE") if reader else True
 
         # Shelf code to Shelf ID map
         shelves = db.query(Shelf).all()
         shelf_code_to_id = {s.shelf_code: s.id for s in shelves}
         shelf_id_to_code = {s.id: s.shelf_code for s in shelves}
+        default_shelf_code = shelves[0].shelf_code if shelves else "UNKNOWN"
 
         # 2. Fetch all inventory records
         inventory_items = db.query(Inventory).all()
@@ -87,7 +145,7 @@ class ReconciliationService:
 
         for item in inventory_items:
             epc = item.epc
-            expected_shelf = item.expected_shelf.shelf_code if item.expected_shelf else "SHELF_A"
+            expected_shelf = item.expected_shelf.shelf_code if item.expected_shelf else default_shelf_code
             pkg_class = item.tag.packaging_class if item.tag else "CARDBOARD"
 
             # Authoritative expected location from WMS Sandbox if present
@@ -113,9 +171,17 @@ class ReconciliationService:
 
             evts = epc_events.get(epc, [])
             
-            # Multi-antenna stats aggregation
+            # Multi-antenna stats aggregation (dynamic across all configured & observed ports)
             ant_stats: Dict[int, Dict[str, Any]] = {}
-            for port in [1, 2, 3, 4]:
+            active_ports = sorted(
+                set(port_shelf_map.keys())
+                | {
+                    int(e.get("antenna_port") or e.get("antenna_id"))
+                    for e in evts
+                    if (e.get("antenna_port") or e.get("antenna_id")) is not None
+                }
+            )
+            for port in active_ports:
                 port_evts = [e for e in evts if (e.get("antenna_port") == port or e.get("antenna_id") == port)]
                 if port_evts:
                     rssis = [e.get("rssi_dbm", -70.0) for e in port_evts]
@@ -149,17 +215,33 @@ class ReconciliationService:
             pred_shelf_code = loc_result["predicted_location"]
             confidence = loc_result["confidence"]
 
-            # If no live events in the current sliding window, check last observed shelf first:
-            # if observed_location_id is already known and differs from expected_location_id -> MISPLACED!
+            # In live HTTP Gateway PHYSICAL mode, each poll may return 1-3 reads per EPC.
+            # Resolve non-ambiguous uncertain_verify against the strongest observed physical antenna.
+            if (
+                ant_stats
+                and predicted_state == "uncertain_verify"
+                and getattr(mode_manager, "current_mode", None) == OperatingMode.PHYSICAL
+                and loc_result.get("candidate_locations")
+                and not loc_result.get("cross_reading")
+            ):
+                top_cand = loc_result["candidate_locations"][0]
+                top_shelf_cand = top_cand.get("shelf_code")
+                if top_shelf_cand and top_shelf_cand in shelf_code_to_id:
+                    pred_shelf_code = top_shelf_cand
+                    predicted_state = "IN_PLACE" if top_shelf_cand == expected_shelf else "MISPLACED"
+                    confidence = max(confidence, float(top_cand.get("probability", 0.85)))
+
+            # If no live events in the current sliding window, use the known observed vs expected shelf:
+            # observed != expected -> MISPLACED; observed == expected -> IN_PLACE; never observed -> reliability model.
             if not ant_stats:
-                if item.observed_location_id and item.expected_location_id and item.observed_location_id != item.expected_location_id:
-                    predicted_state = "MISPLACED"
+                if item.observed_location_id and item.expected_location_id:
                     pred_shelf_code = shelf_id_to_code.get(item.observed_location_id)
-                    confidence = 0.95
-                elif item.observed_location_id and item.expected_location_id and item.observed_location_id == item.expected_location_id and item.status == "IN_PLACE":
-                    predicted_state = "IN_PLACE"
-                    pred_shelf_code = shelf_id_to_code.get(item.observed_location_id)
-                    confidence = max(item.confidence or 0.95, 0.9)
+                    if item.observed_location_id != item.expected_location_id:
+                        predicted_state = "MISPLACED"
+                        confidence = 0.95
+                    else:
+                        predicted_state = "IN_PLACE"
+                        confidence = max(item.confidence or 0.95, 0.9)
                 else:
                     reliability_result = read_reliability_model.predict_reliability(feat)
                     if reliability_result["status"] == "LIKELY_UNREAD":
@@ -227,7 +309,7 @@ class ReconciliationService:
 
                 valid_exp_shelf = db.query(Shelf).filter(Shelf.id == item.expected_location_id).first() if item.expected_location_id else None
                 if not valid_exp_shelf:
-                    valid_exp_shelf = db.query(Shelf).filter(Shelf.shelf_code == "SHELF_A").first() or db.query(Shelf).first()
+                    valid_exp_shelf = db.query(Shelf).first()
                     if valid_exp_shelf:
                         item.expected_location_id = valid_exp_shelf.id
                         db.flush()
@@ -299,6 +381,19 @@ class ReconciliationService:
                 if existing_disc and existing_disc.status != "RESOLVED":
                     existing_disc.status = "RESOLVED"
                     existing_disc.resolved_at = now
+
+            cls.record_snapshot(
+                db=db,
+                epc=epc,
+                box_id=item.tag.carton_id if item.tag else None,
+                sku=item.product.sku if item.product else None,
+                product_name=item.product.name if item.product else None,
+                expected_shelf=expected_shelf,
+                observed_shelf=pred_shelf_code,
+                status=predicted_state,
+                confidence=confidence,
+                source_action="RECONCILE",
+            )
 
             reconciliation_results.append({
                 "epc": epc,

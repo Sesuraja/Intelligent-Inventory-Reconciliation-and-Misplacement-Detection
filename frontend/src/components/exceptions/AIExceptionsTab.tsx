@@ -1,18 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
   AlertTriangle,
-  Brain,
   ShieldCheck,
-  Layers,
-  Cpu
+  Layers
 } from 'lucide-react';
 import { DiscrepancyItem, ShelfItem } from '../../types';
 import { api, subscribeRealtimeSync } from '../../services/api';
 import { DiscrepanciesListView } from './DiscrepanciesListView';
-import { RootCauseAnalysisView } from './RootCauseAnalysisView';
 import { VerificationActionsView } from './VerificationActionsView';
 import { SessionGroundTruthView } from './SessionGroundTruthView';
-import { AIModelInsightsView } from './AIModelInsightsView';
 import { VerificationModal } from './VerificationModal';
 import { HandheldBatchModal } from './HandheldBatchModal';
 
@@ -34,7 +30,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
   const [exceptions, setExceptions] = useState<DiscrepancyItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedException, setSelectedException] = useState<DiscrepancyItem | null>(null);
-  const [activeSubView, setActiveSubView] = useState<'discrepancies' | 'root-cause' | 'actions' | 'ground-truth' | 'insights'>('discrepancies');
+  const [activeSubView, setActiveSubView] = useState<'discrepancies' | 'actions' | 'ground-truth'>('discrepancies');
 
   // Modals
   const [showVerificationModal, setShowVerificationModal] = useState(false);
@@ -51,10 +47,8 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
   }, []);
 
   useEffect(() => {
-    if (subPage === 'exceptions-root-cause') setActiveSubView('root-cause');
-    else if (subPage === 'exceptions-actions') setActiveSubView('actions');
+    if (subPage === 'exceptions-actions') setActiveSubView('actions');
     else if (subPage === 'exceptions-ground-truth') setActiveSubView('ground-truth');
-    else if (subPage === 'exceptions-insights') setActiveSubView('insights');
     else if (subPage === 'exceptions-discrepancies') setActiveSubView('discrepancies');
   }, [subPage]);
 
@@ -77,31 +71,14 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
     }
   };
 
-  const handleSubNav = (view: 'discrepancies' | 'root-cause' | 'actions' | 'ground-truth' | 'insights', id: string) => {
+  const handleSubNav = (view: 'discrepancies' | 'actions' | 'ground-truth', id: string) => {
     setActiveSubView(view);
     onNavigateSubPage?.(id);
   };
 
   return (
     <div className="space-y-6">
-      {/* W1: Experimental Domain-Validation Notice */}
-      <div className="bg-amber-50/90 border border-amber-300 text-amber-900 px-4 py-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
-        <div className="flex items-center space-x-2.5">
-          <span className="bg-amber-200 text-amber-950 font-bold px-2.5 py-1 rounded-md uppercase tracking-wider text-[11px] shadow-xs">
-            Experimental – Not Domain-Validated
-          </span>
-          <span className="text-xs text-amber-900 leading-relaxed font-medium">
-            AI classification and confidence scores are subject to multipath uncertainty. System abstains to <code className="bg-amber-100 font-mono px-1 rounded">uncertain_verify</code> on low signal coverage. Barcode or handheld verification is mandatory before physical adjustment.
-          </span>
-        </div>
-        <div className="flex items-center space-x-2 shrink-0">
-          <span className="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg">
-            Validation Status: <strong className="text-amber-950 font-bold">Experimental</strong>
-          </span>
-        </div>
-      </div>
-      
-      {/* 5-Page Subnavigation Tabs */}
+      {/* Subnavigation Tabs */}
       <div className="bg-white border border-slate-200/90 p-3 rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
           <button
@@ -114,18 +91,6 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
           >
             <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
             <span>Discrepancies ({exceptions.length})</span>
-          </button>
-
-          <button
-            onClick={() => handleSubNav('root-cause', 'exceptions-root-cause')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'root-cause'
-                ? 'bg-white text-indigo-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Brain className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Root Cause Analysis</span>
           </button>
 
           <button
@@ -151,23 +116,11 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
             <Layers className="w-3.5 h-3.5 text-purple-600" />
             <span>Session & Ground Truth</span>
           </button>
-
-          <button
-            onClick={() => handleSubNav('insights', 'exceptions-insights')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'insights'
-                ? 'bg-white text-blue-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Cpu className="w-3.5 h-3.5 text-blue-600" />
-            <span>AI Model Insights</span>
-          </button>
         </div>
 
         <div className="flex items-center space-x-2 text-xs text-slate-500 font-mono">
           <span className="w-2 h-2 rounded-full bg-emerald-500" />
-          <span>TreeSHAP Inference Engine Active</span>
+          <span>Real-Time Exception Engine Active</span>
         </div>
       </div>
 
@@ -179,16 +132,8 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
           selectedException={selectedException}
           onSelectException={setSelectedException}
           onNavigateDetail={(subId) => {
-            if (subId === 'exceptions-root-cause') handleSubNav('root-cause', 'exceptions-root-cause');
-            else if (subId === 'exceptions-actions') handleSubNav('actions', 'exceptions-actions');
+            if (subId === 'exceptions-actions') handleSubNav('actions', 'exceptions-actions');
           }}
-        />
-      )}
-
-      {activeSubView === 'root-cause' && (
-        <RootCauseAnalysisView
-          selectedException={selectedException}
-          onNavigateVerify={() => handleSubNav('actions', 'exceptions-actions')}
         />
       )}
 
@@ -210,11 +155,8 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
             loadExceptions();
             onRefreshData();
           }}
+          onOpenBatchModal={() => setShowBatchModal(true)}
         />
-      )}
-
-      {activeSubView === 'insights' && (
-        <AIModelInsightsView />
       )}
 
       {/* Verification Modal */}

@@ -529,17 +529,114 @@ async def batch_sync_handheld_scans(
     db.add(session)
     db.flush()
 
+    from app.models.product import Product
+    from app.models.rfid_tag import RFIDTag
+    from app.models.wms import WMSInventory
+
+    unassigned_prod = None
     for e in events_to_create:
+        epc_clean = str(e["epc"]).strip().upper()
         s_obj = db.query(Shelf).filter(Shelf.shelf_code == e["shelf_code"]).first() if e.get("shelf_code") else shelf
         db.add(HandheldScanEvent(
             session_id=session.id,
-            epc=e["epc"],
+            epc=epc_clean,
             shelf_id=s_obj.id if s_obj else None,
             rssi_dbm=e["rssi_dbm"],
             read_count=1,
             scanned_barcode_or_qr=e.get("barcode"),
             timestamp=now
         ))
+
+        if not s_obj:
+            continue
+
+        # Ensure tag exists and update live Inventory & WMS status
+        tag = db.query(RFIDTag).filter(RFIDTag.epc == epc_clean).first()
+        if not tag:
+            if not unassigned_prod:
+                unassigned_prod = db.query(Product).filter(Product.sku == "SKU-UNASSIGNED").first()
+                if not unassigned_prod:
+                    unassigned_prod = Product(
+                        sku="SKU-UNASSIGNED",
+                        name="Unassigned Live Tag",
+                        category="Unassigned",
+                        unit="piece",
+                        min_stock=1,
+                    )
+                    db.add(unassigned_prod)
+                    db.flush()
+            tag = RFIDTag(
+                epc=epc_clean,
+                product_id=unassigned_prod.id,
+                status="ACTIVE",
+                packaging_class="CARDBOARD",
+                assigned_at=now,
+            )
+            db.add(tag)
+            db.flush()
+
+        inv = db.query(Inventory).filter(Inventory.epc == epc_clean).first()
+        if not inv:
+            inv = Inventory(
+                epc=epc_clean,
+                product_id=tag.product_id,
+                expected_location_id=s_obj.id,
+                observed_location_id=s_obj.id,
+                status="IN_PLACE",
+                confidence=0.98,
+                last_observed_at=now,
+                last_reconciled_at=now,
+            )
+            db.add(inv)
+        else:
+            inv.observed_location_id = s_obj.id
+            inv.last_observed_at = now
+            inv.last_reconciled_at = now
+            inv.status = "IN_PLACE" if inv.expected_location_id == s_obj.id else "MISPLACED"
+            inv.confidence = 0.98 if inv.status == "IN_PLACE" else 0.95
+
+        wms_item = db.query(WMSInventory).filter(WMSInventory.epc == epc_clean).first()
+        if not wms_item:
+            prod = db.query(Product).filter(Product.id == tag.product_id).first()
+            db.add(WMSInventory(
+                epc=epc_clean,
+                sku=prod.sku if prod else "SKU-UNASSIGNED",
+                product_id=tag.product_id,
+                expected_shelf_id=inv.expected_location_id,
+                quantity=1,
+                lot_number="LOT-HANDHELD-SYNC",
+                status="AVAILABLE",
+                updated_at=now,
+            ))
+
+        active_disc = db.query(Discrepancy).filter(
+            Discrepancy.epc == epc_clean,
+            Discrepancy.status.in_(["NEW", "AI_ANALYZED", "PENDING_VERIFICATION", "ASSIGNED"])
+        ).first()
+        if inv.status == "IN_PLACE" and active_disc:
+            active_disc.status = "RESOLVED"
+            active_disc.resolved_at = now
+            active_disc.resolution_action = "HANDHELD_SCAN_MATCHED"
+        elif inv.status == "MISPLACED":
+            if active_disc:
+                active_disc.discrepancy_type = "MISPLACED"
+                active_disc.observed_location_id = s_obj.id
+            else:
+                db.add(Discrepancy(
+                    epc=epc_clean,
+                    discrepancy_type="MISPLACED",
+                    expected_location_id=inv.expected_location_id,
+                    observed_location_id=s_obj.id,
+                    confidence=0.95,
+                    root_cause="MISPLACED_SHELF",
+                    status="AI_ANALYZED",
+                    predicted_state="likely_absent_or_misplaced",
+                    workflow_status="ai_analyzed",
+                    is_simulated=False,
+                    validation_status="experimental",
+                    verification_required=True,
+                    created_at=now,
+                ))
 
     db.commit()
 

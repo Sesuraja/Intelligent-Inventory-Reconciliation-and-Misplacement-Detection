@@ -1,19 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Menu,
-  Sliders,
-  CheckCircle2,
   Building2,
   RefreshCw,
-  Cpu,
-  Radio,
-  PowerOff,
   Boxes,
   ExternalLink
 } from 'lucide-react';
 import { NavigationTab } from '../../types';
 import { useAppSettings } from '../../context/SettingsContext';
-import { api } from '../../services/api';
+import { ProfileModal } from './ProfileModal';
 
 interface HeaderProps {
   currentTab: NavigationTab;
@@ -30,39 +25,11 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenMobileMenu,
   onOpenSettings,
   isLiveConnected,
-  readerOnline,
   accuracyPercentage,
   onRefresh
 }) => {
   const { settings } = useAppSettings();
-  const [operatingMode, setOperatingMode] = useState<string>('SIMULATION');
-  const [isSwitchingMode, setIsSwitchingMode] = useState(false);
-
-  useEffect(() => {
-    api.getOperatingMode()
-      .then((res) => {
-        if (res && res.mode) setOperatingMode(res.mode);
-      })
-      .catch(() => {});
-  }, []);
-
-  const handleToggleMode = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const modes = ['SIMULATION', 'PHYSICAL', 'OFFLINE'];
-    const nextIdx = (modes.indexOf(operatingMode) + 1) % modes.length;
-    const nextMode = modes[nextIdx];
-
-    setIsSwitchingMode(true);
-    try {
-      const res = await api.setOperatingMode(nextMode);
-      setOperatingMode(res.mode);
-      if (onRefresh) onRefresh();
-    } catch (err) {
-      console.error('Failed to change operating mode', err);
-    } finally {
-      setIsSwitchingMode(false);
-    }
-  };
+  const [showProfileModal, setShowProfileModal] = useState(false);
 
   const getTabTitle = () => {
     switch (currentTab) {
@@ -89,30 +56,6 @@ export const Header: React.FC<HeaderProps> = ({
 
   const { title, desc } = getTabTitle();
 
-  const getModeBadge = () => {
-    if (operatingMode === 'PHYSICAL') {
-      return {
-        bg: 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100',
-        icon: <Radio className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />,
-        label: 'PHYSICAL (Hardware)'
-      };
-    } else if (operatingMode === 'OFFLINE') {
-      return {
-        bg: 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100',
-        icon: <PowerOff className="w-3.5 h-3.5 text-amber-600" />,
-        label: 'OFFLINE (Standby)'
-      };
-    } else {
-      return {
-        bg: 'bg-indigo-50 text-indigo-800 border-indigo-300 hover:bg-indigo-100',
-        icon: <Cpu className="w-3.5 h-3.5 text-indigo-600" />,
-        label: 'SIMULATION (Physics)'
-      };
-    }
-  };
-
-  const modeBadge = getModeBadge();
-
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-slate-200/90 shadow-xs">
       <div className="px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
@@ -132,17 +75,6 @@ export const Header: React.FC<HeaderProps> = ({
               <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">
                 {title}
               </h1>
-              <div className="hidden 2xl:flex items-center space-x-1.5 ml-3">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                  Autonomous AIoT
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  UHF Gen2 Matrix
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                  Real-Time Reconciled
-                </span>
-              </div>
             </div>
             <p className="text-xs text-slate-500 hidden sm:block mt-0.5">{desc}</p>
           </div>
@@ -150,17 +82,6 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Right: Telemetry Badges & Quick Action Controls */}
         <div className="flex items-center space-x-2 sm:space-x-3">
-          
-          {/* Operating Mode Selector Button */}
-          <button
-            onClick={handleToggleMode}
-            disabled={isSwitchingMode}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition ${modeBadge.bg}`}
-            title="Click to cycle operating mode: SIMULATION -> PHYSICAL -> OFFLINE"
-          >
-            {modeBadge.icon}
-            <span className="font-mono text-[11px]">{modeBadge.label}</span>
-          </button>
 
           {/* Live WebSocket Status Pill */}
           <div className="hidden md:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs">
@@ -169,14 +90,6 @@ export const Header: React.FC<HeaderProps> = ({
               {isLiveConnected ? 'LIVE STREAM' : 'OFFLINE'}
             </span>
           </div>
-
-          {/* Accuracy Score Indicator */}
-          {accuracyPercentage !== undefined && (
-            <div className="hidden xl:flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Accuracy: <strong className="font-mono text-emerald-700">{accuracyPercentage}%</strong></span>
-            </div>
-          )}
 
           {/* Quick Refresh Button */}
           {onRefresh && (
@@ -189,17 +102,26 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          {/* Dynamic Facility & Active User Badge */}
-          <div
-            onClick={onOpenSettings}
+          {/* Dynamic Facility & Active User Profile Button */}
+          <button
+            type="button"
+            onClick={() => setShowProfileModal(true)}
             className="hidden lg:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs cursor-pointer transition"
-            title="Active Facility & Operator Profile"
+            title="Open Operator Profile (Edit Name, Password & Photo)"
           >
-            <Building2 className="w-3.5 h-3.5 text-blue-600" />
+            {settings.currentUser.avatarUrl ? (
+              <img
+                src={settings.currentUser.avatarUrl}
+                alt={settings.currentUser.name}
+                className="w-5 h-5 rounded-full object-cover border border-slate-300"
+              />
+            ) : (
+              <Building2 className="w-3.5 h-3.5 text-blue-600" />
+            )}
             <span className="font-semibold text-slate-700">{settings.facilityCode || 'FACILITY'}</span>
             <span className="text-slate-300">•</span>
             <span className="text-slate-600">{settings.currentUser.name}</span>
-          </div>
+          </button>
 
           {/* Open Basic WMS in New Tab */}
           <a
@@ -214,18 +136,14 @@ export const Header: React.FC<HeaderProps> = ({
             <ExternalLink className="w-3 h-3 opacity-80" />
           </a>
 
-          {/* Settings Trigger */}
-          <button
-            onClick={onOpenSettings}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition"
-          >
-            <Sliders className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Settings</span>
-          </button>
-
         </div>
 
       </div>
+
+      <ProfileModal
+        isOpen={showProfileModal}
+        onClose={() => setShowProfileModal(false)}
+      />
     </header>
   );
 };

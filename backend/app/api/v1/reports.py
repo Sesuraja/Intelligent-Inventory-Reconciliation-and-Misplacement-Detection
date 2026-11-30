@@ -1,14 +1,16 @@
 from fastapi import APIRouter, Depends, Query, Response
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload
 from typing import Dict, Any, List, Optional
+from datetime import datetime, timedelta, timezone
 import io
 import csv
 
 from app.core.database import get_db
-from app.models.inventory import Inventory
+from app.models.inventory import Inventory, InventoryMovement, ReconciliationHistory
 from app.models.discrepancy import Discrepancy, VerificationLog
 from app.models.product import Product
+from app.models.rfid_tag import TagAssignmentHistory
 from app.models.location import Shelf
 from app.models.reader import Reader, Antenna
 from app.models.audit import AuditLog
@@ -154,30 +156,385 @@ def get_audit_report(limit: int = 50, db: Session = Depends(get_db)):
         })
     return {"total_records": len(combined), "records": combined}
 
-@router.get("/reconciliation")
-def get_reconciliation_report(db: Session = Depends(get_db)):
+def _parse_iso_dt(value: Optional[str], end_of_day: bool = False) -> Optional[datetime]:
+    if not value:
+        return None
+    raw = value.strip()
+    if not raw:
+        return None
+    try:
+        if len(raw) == 10:  # YYYY-MM-DD
+            dt = datetime.strptime(raw, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            if end_of_day:
+                dt = dt + timedelta(days=1) - timedelta(microseconds=1)
+            return dt
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
+    except Exception:
+        return None
+
+
+def _query_reconciliation_rows(
+    db: Session,
+    mode: str = "live",
+    days: int = 7,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    shelf: Optional[str] = None,
+    status: Optional[str] = None,
+    search: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    now = datetime.now(timezone.utc)
+    retention_cutoff = now - timedelta(days=7)
+    start_dt = _parse_iso_dt(start_date) or (now - timedelta(days=max(1, min(days, 7))))
+    if start_dt < retention_cutoff:
+        start_dt = retention_cutoff
+    end_dt = _parse_iso_dt(end_date, end_of_day=True)
+
+    rows: List[Dict[str, Any]] = []
+
+    if mode == "history":
+        q = db.query(ReconciliationHistory).filter(ReconciliationHistory.recorded_at >= start_dt)
+        if end_dt:
+            q = q.filter(ReconciliationHistory.recorded_at <= end_dt)
+        if shelf and shelf != "ALL":
+            q = q.filter(
+                or_(
+                    ReconciliationHistory.expected_shelf == shelf,
+                    ReconciliationHistory.observed_shelf == shelf,
+                )
+            )
+        if status and status != "ALL":
+            q = q.filter(ReconciliationHistory.status == status)
+        if search and search.strip():
+            term = f"%{search.strip()}%"
+            q = q.filter(
+                or_(
+                    ReconciliationHistory.epc.ilike(term),
+                    ReconciliationHistory.box_id.ilike(term),
+                    ReconciliationHistory.sku.ilike(term),
+                    ReconciliationHistory.product_name.ilike(term),
+                )
+            )
+        history_items = q.order_by(ReconciliationHistory.recorded_at.desc()).limit(5000).all()
+        for h in history_items:
+            rows.append({
+                "epc": h.epc,
+                "box_id": h.box_id or "—",
+                "sku": h.sku or "—",
+                "product_name": h.product_name or "—",
+                "category": "—",
+                "expected_shelf": h.expected_shelf or "N/A",
+                "observed_shelf": h.observed_shelf or "N/A",
+                "status": h.status,
+                "confidence": h.confidence,
+                "source_action": h.source_action,
+                "last_reconciled": h.recorded_at.isoformat() if h.recorded_at else None,
+            })
+        return rows
+
     items = db.query(Inventory).options(
         joinedload(Inventory.product),
+        joinedload(Inventory.tag),
         joinedload(Inventory.expected_shelf),
         joinedload(Inventory.observed_shelf)
     ).all()
-    rows = []
+    search_low = search.strip().lower() if search and search.strip() else None
+
     for item in items:
         p = item.product
         if not p:
             continue
+        exp_code = item.expected_shelf.shelf_code if item.expected_shelf else "N/A"
+        obs_code = item.observed_shelf.shelf_code if item.observed_shelf else "N/A"
+        box_id = item.tag.carton_id if item.tag and item.tag.carton_id else "—"
+
+        if shelf and shelf != "ALL" and exp_code != shelf and obs_code != shelf:
+            continue
+        if status and status != "ALL" and item.status != status:
+            continue
+        if search_low:
+            haystack = f"{item.epc} {box_id} {p.sku} {p.name}".lower()
+            if search_low not in haystack:
+                continue
+        if start_date or end_date:
+            ts = item.last_reconciled_at
+            if ts:
+                ts_utc = ts.replace(tzinfo=timezone.utc) if ts.tzinfo is None else ts
+                if ts_utc < start_dt:
+                    continue
+                if end_dt and ts_utc > end_dt:
+                    continue
+
         rows.append({
             "epc": item.epc,
+            "box_id": box_id,
             "sku": p.sku,
             "product_name": p.name,
             "category": p.category,
-            "expected_shelf": item.expected_shelf.shelf_code if item.expected_shelf else "N/A",
-            "observed_shelf": item.observed_shelf.shelf_code if item.observed_shelf else "N/A",
+            "expected_shelf": exp_code,
+            "observed_shelf": obs_code,
             "status": item.status,
             "confidence": item.confidence,
-            "last_reconciled": item.last_reconciled_at.isoformat() if item.last_reconciled_at else None
+            "source_action": "LIVE",
+            "last_reconciled": item.last_reconciled_at.isoformat() if item.last_reconciled_at else None,
         })
-    return {"total": len(rows), "records": rows}
+    return rows
+
+
+@router.get("/reconciliation")
+def get_reconciliation_report(
+    mode: str = Query("live"),
+    days: int = Query(7),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
+    shelf: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    rows = _query_reconciliation_rows(
+        db=db,
+        mode=mode,
+        days=days,
+        start_date=start_date,
+        end_date=end_date,
+        shelf=shelf,
+        status=status,
+        search=search,
+    )
+    history_count = db.query(ReconciliationHistory).count()
+    return {
+        "total": len(rows),
+        "mode": mode,
+        "retention_days": 7,
+        "history_stored_count": history_count,
+        "records": rows,
+    }
+
+
+def _query_unified_history(
+    db: Session,
+    category: str = "all",
+    days: int = 7,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    search: Optional[str] = None,
+    limit: int = 1500,
+) -> tuple[List[Dict[str, Any]], Dict[str, int]]:
+    now = datetime.now(timezone.utc)
+    start_dt = _parse_iso_dt(start_date) or (now - timedelta(days=max(1, min(days, 90))))
+    end_dt = _parse_iso_dt(end_date, end_of_day=True)
+
+    shelves_map = {s.id: s.shelf_code for s in db.query(Shelf).all()}
+    products_map = {p.id: (p.sku, p.name) for p in db.query(Product).all()}
+
+    def _in_window(dt: Optional[datetime]) -> bool:
+        if not dt:
+            return False
+        dt_utc = dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+        if dt_utc < start_dt:
+            return False
+        if end_dt and dt_utc > end_dt:
+            return False
+        return True
+
+    records: List[Dict[str, Any]] = []
+    counts = {
+        "reconciliation": 0,
+        "movements": 0,
+        "tag_assignments": 0,
+        "verifications": 0,
+        "audit": 0,
+    }
+
+    # 1. Reconciliation Snapshots
+    recon_rows = (
+        db.query(ReconciliationHistory)
+        .filter(ReconciliationHistory.recorded_at >= start_dt)
+        .order_by(ReconciliationHistory.recorded_at.desc())
+        .limit(limit)
+        .all()
+    )
+    for r in recon_rows:
+        if not _in_window(r.recorded_at):
+            continue
+        counts["reconciliation"] += 1
+        if category not in ("all", "reconciliation"):
+            continue
+        records.append({
+            "id": f"recon-{r.id}",
+            "timestamp": r.recorded_at.isoformat() if r.recorded_at else "",
+            "category": "reconciliation",
+            "epc": r.epc,
+            "box_id": r.box_id or "—",
+            "sku": r.sku or "—",
+            "product_name": r.product_name or "—",
+            "from_location": r.expected_shelf or "N/A",
+            "to_location": r.observed_shelf or "Unread",
+            "status_or_action": r.status,
+            "actor": r.source_action or "RECONCILE",
+            "details": f"Confidence {round((r.confidence or 0) * 100)}%",
+        })
+
+    # 2. Inventory Movements
+    mov_rows = (
+        db.query(InventoryMovement)
+        .filter(InventoryMovement.timestamp >= start_dt)
+        .order_by(InventoryMovement.timestamp.desc())
+        .limit(limit)
+        .all()
+    )
+    for m in mov_rows:
+        if not _in_window(m.timestamp):
+            continue
+        counts["movements"] += 1
+        if category not in ("all", "movements"):
+            continue
+        records.append({
+            "id": f"mov-{m.id}",
+            "timestamp": m.timestamp.isoformat() if m.timestamp else "",
+            "category": "movements",
+            "epc": m.epc,
+            "box_id": "—",
+            "sku": "—",
+            "product_name": "—",
+            "from_location": shelves_map.get(m.from_shelf_id, "N/A") if m.from_shelf_id else "N/A",
+            "to_location": shelves_map.get(m.to_shelf_id, "N/A"),
+            "status_or_action": m.movement_type,
+            "actor": m.authorized_by or "SYSTEM",
+            "details": m.notes or ("Authorized move" if m.authorized else "Unauthorized move"),
+        })
+
+    # 3. Tag Assignment History
+    tag_rows = (
+        db.query(TagAssignmentHistory)
+        .filter(TagAssignmentHistory.timestamp >= start_dt)
+        .order_by(TagAssignmentHistory.timestamp.desc())
+        .limit(limit)
+        .all()
+    )
+    for t in tag_rows:
+        if not _in_window(t.timestamp):
+            continue
+        counts["tag_assignments"] += 1
+        if category not in ("all", "tag_assignments"):
+            continue
+        prev_prod = products_map.get(t.previous_product_id, ("—", "—")) if t.previous_product_id else ("—", "—")
+        new_prod = products_map.get(t.new_product_id, ("—", "—")) if t.new_product_id else ("—", "—")
+        records.append({
+            "id": f"tag-{t.id}",
+            "timestamp": t.timestamp.isoformat() if t.timestamp else "",
+            "category": "tag_assignments",
+            "epc": t.epc,
+            "box_id": t.carton_id or "—",
+            "sku": new_prod[0] if new_prod[0] != "—" else prev_prod[0],
+            "product_name": new_prod[1] if new_prod[1] != "—" else prev_prod[1],
+            "from_location": prev_prod[0],
+            "to_location": new_prod[0],
+            "status_or_action": t.reason or "ASSIGNED",
+            "actor": t.assigned_by or "SYSTEM",
+            "details": f"Pallet: {t.pallet_id or '—'} | Box: {t.carton_id or '—'}",
+        })
+
+    # 4. Verification Logs
+    ver_rows = (
+        db.query(VerificationLog)
+        .filter(VerificationLog.timestamp >= start_dt)
+        .order_by(VerificationLog.timestamp.desc())
+        .limit(limit)
+        .all()
+    )
+    for v in ver_rows:
+        if not _in_window(v.timestamp):
+            continue
+        counts["verifications"] += 1
+        if category not in ("all", "verifications"):
+            continue
+        records.append({
+            "id": f"ver-{v.id}",
+            "timestamp": v.timestamp.isoformat() if v.timestamp else "",
+            "category": "verifications",
+            "epc": v.epc or "—",
+            "box_id": "—",
+            "sku": "—",
+            "product_name": "—",
+            "from_location": shelves_map.get(v.before_location_id, "N/A") if v.before_location_id else "N/A",
+            "to_location": shelves_map.get(v.after_location_id or v.actual_location_id, "N/A") if (v.after_location_id or v.actual_location_id) else "N/A",
+            "status_or_action": v.verification_result,
+            "actor": v.verified_by_name or "Warehouse Operator",
+            "details": v.notes or "",
+        })
+
+    # 5. Audit Logs
+    audit_rows = (
+        db.query(AuditLog)
+        .filter(AuditLog.timestamp >= start_dt)
+        .order_by(AuditLog.timestamp.desc())
+        .limit(limit)
+        .all()
+    )
+    for a in audit_rows:
+        if not _in_window(a.timestamp):
+            continue
+        counts["audit"] += 1
+        if category not in ("all", "audit"):
+            continue
+        import json as _json
+        detail_str = _json.dumps(a.details) if isinstance(a.details, (dict, list)) else str(a.details or "")
+        records.append({
+            "id": f"audit-{a.id}",
+            "timestamp": a.timestamp.isoformat() if a.timestamp else "",
+            "category": "audit",
+            "epc": a.entity_id or "—",
+            "box_id": "—",
+            "sku": "—",
+            "product_name": a.entity or "—",
+            "from_location": "—",
+            "to_location": "—",
+            "status_or_action": a.action,
+            "actor": a.actor or "system",
+            "details": detail_str,
+        })
+
+    if search and search.strip():
+        q = search.strip().lower()
+        records = [
+            r for r in records
+            if q in f"{r['epc']} {r['box_id']} {r['sku']} {r['product_name']} {r['from_location']} {r['to_location']} {r['status_or_action']} {r['actor']} {r['details']} {r['category']}".lower()
+        ]
+
+    records.sort(key=lambda r: r["timestamp"] or "", reverse=True)
+    return records[:limit], counts
+
+
+@router.get("/history")
+def get_unified_history(
+    category: str = Query("all"),
+    days: int = Query(7),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    limit: int = Query(1500),
+    db: Session = Depends(get_db),
+):
+    records, counts = _query_unified_history(
+        db=db,
+        category=category,
+        days=days,
+        start_date=start_date,
+        end_date=end_date,
+        search=search,
+        limit=max(1, min(limit, 5000)),
+    )
+    return {
+        "total": len(records),
+        "category": category,
+        "counts": counts,
+        "records": records,
+    }
 
 def _wilson_score_interval(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
     """Computes the 95% Wilson score confidence interval for a binomial proportion."""
@@ -509,26 +866,99 @@ def _build_xlsx_bytes(headers: List[str], rows: List[List[Any]], sheet_name: str
     return buf.getvalue()
 
 
+_RECON_COL_MAP = [
+    ("epc", "EPC"),
+    ("box_id", "Box ID"),
+    ("sku", "SKU"),
+    ("product_name", "Product Name"),
+    ("category", "Category"),
+    ("expected_shelf", "Expected Shelf"),
+    ("observed_shelf", "Observed Shelf"),
+    ("status", "Status"),
+    ("confidence", "Confidence"),
+    ("source_action", "Source"),
+    ("last_reconciled", "Timestamp"),
+]
+
+
+_HISTORY_COL_MAP = [
+    ("timestamp", "Timestamp"),
+    ("category", "Category"),
+    ("epc", "Tag EPC"),
+    ("box_id", "Box ID"),
+    ("sku", "SKU"),
+    ("product_name", "Product / Entity"),
+    ("from_location", "From / Expected"),
+    ("to_location", "To / Observed"),
+    ("status_or_action", "Status / Action"),
+    ("actor", "Actor / Source"),
+    ("details", "Details"),
+]
+
+
 @router.get("/export/{report_type}")
-def export_report_csv(report_type: str, format: str = Query("csv"), db: Session = Depends(get_db)):
+def export_report_csv(
+    report_type: str,
+    format: str = Query("csv"),
+    mode: str = Query("live"),
+    category: str = Query("all"),
+    days: int = Query(7),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
+    shelf: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    columns: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
     import json as _json
     rows_dicts: List[Dict[str, Any]] = []
 
     if report_type == "reconciliation":
-        items = db.query(Inventory).all()
-        for item in items:
-            p = item.product
-            rows_dicts.append({
-                "EPC": item.epc,
-                "SKU": p.sku if p else "",
-                "Product Name": p.name if p else "",
-                "Category": p.category if p else "",
-                "Expected Shelf": item.expected_shelf.shelf_code if item.expected_shelf else "",
-                "Observed Shelf": item.observed_shelf.shelf_code if item.observed_shelf else "",
-                "Status": item.status,
-                "Confidence": item.confidence,
-                "Last Reconciled": item.last_reconciled_at.isoformat() if item.last_reconciled_at else "",
-            })
+        raw_rows = _query_reconciliation_rows(
+            db=db,
+            mode=mode,
+            days=days,
+            start_date=start_date,
+            end_date=end_date,
+            shelf=shelf,
+            status=status,
+            search=search,
+        )
+        selected_keys = [c.strip() for c in columns.split(",") if c.strip()] if columns else None
+        col_defs = [
+            (k, label) for k, label in _RECON_COL_MAP
+            if not selected_keys or k in selected_keys
+        ]
+        if not col_defs:
+            col_defs = _RECON_COL_MAP
+        for r in raw_rows:
+            row_out: Dict[str, Any] = {}
+            for k, label in col_defs:
+                val = r.get(k, "")
+                if k == "confidence" and isinstance(val, (int, float)):
+                    val = f"{round(val * 100)}%"
+                row_out[label] = "" if val is None else val
+            rows_dicts.append(row_out)
+    elif report_type == "history":
+        hist_rows, _ = _query_unified_history(
+            db=db,
+            category=category,
+            days=days,
+            start_date=start_date,
+            end_date=end_date,
+            search=search,
+            limit=5000,
+        )
+        selected_keys = [c.strip() for c in columns.split(",") if c.strip()] if columns else None
+        col_defs = [
+            (k, label) for k, label in _HISTORY_COL_MAP
+            if not selected_keys or k in selected_keys
+        ]
+        if not col_defs:
+            col_defs = _HISTORY_COL_MAP
+        for r in hist_rows:
+            rows_dicts.append({label: ("" if r.get(k) is None else r.get(k)) for k, label in col_defs})
     elif report_type == "exceptions":
         discs = db.query(Discrepancy).all()
         for d in discs:

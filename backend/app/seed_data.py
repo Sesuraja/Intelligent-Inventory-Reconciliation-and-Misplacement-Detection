@@ -1,33 +1,27 @@
 """
 Live UHF RFID Hardware and Telemetry Synchronization Engine.
-Populates physical warehouse infrastructure and synchronizes real observations directly
-from the live Aperture UHF RFID Gateway (https://gateway.apertureventurestudio.com).
-Does NOT use artificial synthetic seed data.
+Initializes database schema and synchronizes live observations from the
+configured Aperture UHF RFID Gateway without any hardcoded demo/test data.
 """
 
-import os
 import uuid
 import httpx
-from datetime import datetime, timezone, timedelta
-from typing import Dict, Any, List, Set, Tuple
+from datetime import datetime, timezone
+from typing import Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 from app.core.database import SessionLocal, Base, engine
 from app.core.config import settings
-from app.core.security import get_password_hash
-from app.models.user import User, Role
-from app.models.location import Warehouse, Zone, Shelf, Bin
+from app.models.user import Role
+from app.models.location import Warehouse, Zone, Shelf
 from app.models.product import Product
 from app.models.rfid_tag import RFIDTag
-from app.models.reader import Reader, Antenna, AntennaCalibration
+from app.models.reader import Reader, Antenna
 from app.models.inventory import Inventory, InventoryMovement
-from app.models.discrepancy import Discrepancy, LocationPrediction, VerificationLog
-from app.models.ai_model import AIPrediction, AIModel, ModelTrainingRun
-from app.models.audit import AuditLog
-from app.models.handheld import HandheldDevice, HandheldScanSession, HandheldScanEvent, GroundTruthVerification
-from app.models.wms import WMSInventory, WMSOrder, WMSOrderLine, WMSTransaction
-from app.models.rfid_event import RFIDEvent, ObservationWindow
+from app.models.discrepancy import Discrepancy
+from app.models.wms import WMSInventory
+from app.models.rfid_event import RFIDEvent
 from app.services.reconciliation_service import ReconciliationService
 
 
@@ -81,9 +75,8 @@ def _migrate_schema():
 
 def seed_database():
     """
-    Initializes hardware topology and synchronizes real observations directly
-    from the live Aperture Venture Studio UHF RFID Gateway.
-    No hardcoded fake discrepancy states or artificial seed items are used.
+    Initializes database schema, minimal infrastructure (only if empty),
+    and synchronizes live observations from the configured UHF RFID Gateway.
     """
     Base.metadata.create_all(bind=engine)
     _migrate_schema()
@@ -92,182 +85,79 @@ def seed_database():
     try:
         now = datetime.now(timezone.utc)
 
-        # 1. System Roles & Essential Administrator/Operator Accounts
+        # 1. System Roles (only if empty)
         if db.query(Role).count() == 0:
-            roles = {
-                "Admin": Role(role_name="Administrator", description="Full system access"),
-                "Manager": Role(role_name="Warehouse Manager", description="Inventory, exceptions, reports"),
-                "Operator": Role(role_name="Warehouse Operator", description="View, verify, resolve assigned exceptions"),
-                "Engineer": Role(role_name="Technical Engineer", description="Readers, antennas, calibration, models")
-            }
-            for r in roles.values():
-                db.add(r)
+            for rname, rdesc in [
+                ("Administrator", "Full system access"),
+                ("Warehouse Manager", "Inventory, exceptions, reports"),
+                ("Warehouse Operator", "View, verify, resolve assigned exceptions"),
+                ("Technical Engineer", "Readers, antennas, calibration, models"),
+            ]:
+                db.add(Role(role_name=rname, description=rdesc))
             db.flush()
 
-            admin_pass = os.getenv("SEED_ADMIN_PASSWORD", "admin123")
-            operator_pass = os.getenv("SEED_OPERATOR_PASSWORD", "operator123")
-
-            admin_user = User(
-                name="Sarah Jenkins",
-                email="admin@warehouse.io",
-                password_hash=get_password_hash(admin_pass),
-                role_id=roles["Admin"].id,
-                created_at=now
-            )
-            operator_user = User(
-                name="Alex Rivera",
-                email="operator@warehouse.io",
-                password_hash=get_password_hash(operator_pass),
-                role_id=roles["Operator"].id,
-                created_at=now
-            )
-            db.add_all([admin_user, operator_user])
-            db.flush()
-
-        # 2. Warehouse, Zones, Shelves
+        # 2. Minimal Warehouse / Zone / Shelves (only if completely empty)
         wh = db.query(Warehouse).first()
         if not wh:
-            wh = Warehouse(
-                name="Aperture Logistics & Testing Facility",
-                code="WH-APERTURE-01",
-                description="Live UHF RFID automated distribution and tracking facility"
-            )
+            wh = Warehouse(name="Primary Warehouse", code="WH-01", description="Live UHF RFID Facility")
             db.add(wh)
             db.flush()
 
-        zone_a = db.query(Zone).filter(Zone.code == "ZONE-A").first()
-        if not zone_a:
-            zone_a = Zone(warehouse_id=wh.id, name="Zone A (Bay A - Fast Pick)", code="ZONE-A")
-            db.add(zone_a)
-            db.flush()
-
-        zone_b = db.query(Zone).filter(Zone.code == "ZONE-B").first()
-        if not zone_b:
-            zone_b = Zone(warehouse_id=wh.id, name="Zone B (Bay B - Specialty Storage)", code="ZONE-B")
-            db.add(zone_b)
+        zone = db.query(Zone).first()
+        if not zone:
+            zone = Zone(warehouse_id=wh.id, name="Zone A", code="ZONE-A")
+            db.add(zone)
             db.flush()
 
         if db.query(Shelf).count() == 0:
-            shelves_data = [
-                ("SHELF_A", "Shelf A - Port 1", zone_a.id, 2.0, 1.0),
-                ("SHELF_B", "Shelf B - Port 2", zone_a.id, 5.0, 1.0),
-            ]
-            for code, name, zid, cx, cy in shelves_data:
-                s = Shelf(zone_id=zid, shelf_code=code, name=name, capacity=50, coord_x=cx, coord_y=cy)
-                db.add(s)
-                db.flush()
+            db.add(Shelf(zone_id=zone.id, shelf_code="SHELF_A", name="Shelf A", capacity=50, coord_x=2.0, coord_y=1.0))
+            db.add(Shelf(zone_id=zone.id, shelf_code="SHELF_B", name="Shelf B", capacity=50, coord_x=5.0, coord_y=1.0))
+            db.flush()
         shelf_objs: Dict[str, Shelf] = {s.shelf_code: s for s in db.query(Shelf).all()}
 
-        # 3. Fixed Aperture UHF Gateway Reader & Physical Antennas
+        # 3. Fixed Gateway Reader & Antennas (only if empty)
         reader = db.query(Reader).filter(Reader.reader_code == settings.RFID_READER_ID).first()
         if not reader:
             reader = Reader(
                 reader_code=settings.RFID_READER_ID,
-                name="Aperture UHF Fixed Gateway",
-                model="Aperture UHF Fixed Gateway (2-Port HTTP)",
-                ip_address="gateway.apertureventurestudio.com",
+                name="UHF Fixed Gateway",
+                model="HTTP Gateway (2-Port)",
+                ip_address=settings.RFID_GATEWAY_URL.replace("https://", "").replace("http://", "").split("/")[0],
                 port=443,
                 protocol="HTTP_GATEWAY",
                 status="ONLINE",
                 last_heartbeat=now,
-                location_desc="Aperture Studio Testing Bay - Shelf A / B Overhead Mount"
             )
             db.add(reader)
             db.flush()
 
         default_shelf_a = shelf_objs.get("SHELF_A") or next(iter(shelf_objs.values()), None)
         default_shelf_b = shelf_objs.get("SHELF_B") or default_shelf_a
-        antennas_data = []
-        if default_shelf_a:
-            antennas_data.append(("ANT-01", 1, default_shelf_a.id, "Primary detection Shelf A (Bay A)"))
-        if default_shelf_b:
-            antennas_data.append(("ANT-02", 2, default_shelf_b.id, "Primary detection Shelf B (Bay B)"))
-        for acode, port, sid, purpose in antennas_data:
+        for acode, port, shelf_obj in [("ANT-01", 1, default_shelf_a), ("ANT-02", 2, default_shelf_b)]:
+            if not shelf_obj:
+                continue
             ant = db.query(Antenna).filter(Antenna.reader_id == reader.id, Antenna.port_number == port).first()
             if not ant:
-                ant = Antenna(
+                db.add(Antenna(
                     reader_id=reader.id,
                     antenna_code=acode,
                     port_number=port,
-                    shelf_id=sid,
+                    shelf_id=shelf_obj.id,
                     tx_power_dbm=30.0,
                     gain_dbi=6.0,
                     beam_angle_deg=70.0,
                     is_active=True,
-                    purpose=purpose
-                )
-                db.add(ant)
+                ))
                 db.flush()
 
-                cal = AntennaCalibration(
-                    antenna_id=ant.id,
-                    median_rssi_baseline=-45.0,
-                    noise_floor_dbm=-85.0,
-                    cross_read_leakage_dbm=-68.0,
-                    calibration_date=now - timedelta(days=1)
-                )
-                db.add(cal)
-                db.flush()
-
-        # 4. Handheld devices are NOT pre-seeded in production (registered only via live API)
-
-        # 5. Ensure at least one active product exists if catalog is completely empty
-        if db.query(Product).count() == 0:
-            default_prod = Product(
-                sku="SKU-UHF-LIVE",
-                name="UHF Tagged Inventory Item",
-                category="Live RFID",
-                unit="piece",
-                min_stock=5
-            )
-            db.add(default_prod)
-            db.flush()
-        prod_map = {p.sku: p for p in db.query(Product).all()}
-
-        # 6. Clear any legacy pre-seeded / synthetic records
-        _clean_synthetic_seed_records(db, keep_skus=set(prod_map.keys()))
-
-        # 7. Synchronize Real Data Exclusively From Live Gateway API
-        sync_count = _sync_live_gateway_telemetry(db, shelf_objs, prod_map)
-        print(f"Synchronized {sync_count} real physical RFID tags from live Aperture Gateway API.")
+        # 4. Synchronize Live Data Exclusively From Gateway API
+        sync_count = _sync_live_gateway_telemetry(db, shelf_objs)
+        print(f"Synchronized {sync_count} live RFID tags from Gateway API.")
 
         db.commit()
 
     finally:
         db.close()
-
-
-def _clean_synthetic_seed_records(db: Session, keep_skus: Set[str] = None):
-    """Removes pre-fabricated legacy seed items, dummy handhelds, and synthetic records."""
-    try:
-        # Remove pre-seeded dummy handhelds (HH-01, HH-02) if no real scan events are attached
-        db.query(HandheldDevice).filter(HandheldDevice.device_code.in_(["HH-01", "HH-02"])).delete(synchronize_session=False)
-
-        # Delete artificial discrepancy records if empty/stale
-        db.query(VerificationLog).delete()
-        db.query(LocationPrediction).delete()
-        db.query(AIPrediction).delete()
-        db.query(Discrepancy).delete()
-
-        # Delete legacy demo products (SKU-10*, SKU-DYN-*, Offline Asset)
-        if keep_skus:
-            if settings.DATABASE_URL.startswith("sqlite"):
-                db.execute(text("PRAGMA foreign_keys = OFF;"))
-            db.query(Product).filter(
-                (Product.sku.like("SKU-10%")) |
-                (Product.sku.like("SKU-DYN-%")) |
-                (Product.name.like("Offline Asset%")) |
-                (Product.name.like("Physical Asset (%"))
-            ).delete(synchronize_session=False)
-            db.commit()
-            if settings.DATABASE_URL.startswith("sqlite"):
-                db.execute(text("PRAGMA foreign_keys = ON;"))
-                db.commit()
-
-        db.commit()
-    except Exception as e:
-        db.rollback()
-        print(f"Notice during synthetic record cleanup: {e}")
 
 
 def _sync_live_gateway_telemetry(db: Session, shelf_objs: Dict[str, Shelf], prod_map: Dict[str, Product] = None) -> int:
@@ -277,12 +167,13 @@ def _sync_live_gateway_telemetry(db: Session, shelf_objs: Dict[str, Shelf], prod
     Keeps only the tags actively present in the latest host API data.
     """
     now = datetime.now(timezone.utc)
-    shelf_a = shelf_objs.get("SHELF_A") or db.query(Shelf).filter(Shelf.shelf_code == "SHELF_A").first()
-    shelf_b = shelf_objs.get("SHELF_B") or db.query(Shelf).filter(Shelf.shelf_code == "SHELF_B").first()
+    default_shelf = next(iter(shelf_objs.values()), None) or db.query(Shelf).first()
     port_shelf_map = {
-        1: shelf_a.id if shelf_a else 1,
-        2: shelf_b.id if shelf_b else 2
+        a.port_number: a.shelf_id
+        for a in db.query(Antenna).all()
+        if a.shelf_id is not None
     }
+    fallback_shelf_id = default_shelf.id if default_shelf else 1
 
     if not prod_map:
         prod_map = {p.sku: p for p in db.query(Product).filter(Product.sku.in_(["SKU-UNASSIGNED", "SKU-UHF-LIVE"])).all()}
@@ -374,7 +265,7 @@ def _sync_live_gateway_telemetry(db: Session, shelf_objs: Dict[str, Shelf], prod
     registered_tags = 0
     for epc, meta in discovered_epcs.items():
         ant_port = meta["ant"]
-        shelf_id = port_shelf_map.get(ant_port, shelf_a.id if shelf_a else 1)
+        shelf_id = port_shelf_map.get(ant_port, fallback_shelf_id)
         prod = prod_unassigned
 
         # Serialized RFID Tag mapped to clean master SKU
@@ -443,37 +334,3 @@ def _sync_live_gateway_telemetry(db: Session, shelf_objs: Dict[str, Shelf], prod
         print(f"Initial reconciliation note: {e}")
 
     return registered_tags or db.query(Inventory).count()
-
-
-def _fallback_offline_tags(db: Session, port_shelf_map: Dict[int, int]):
-    """Fallback only when completely offline without network during headless unit testing."""
-    now = datetime.now(timezone.utc)
-    fallback_epcs = [
-        ("30341ADB10521280257A10A9", 1),
-        ("1A80B18C7809A71982647AC2", 1),
-        ("000000000000000000000977", 2),
-        ("E28011606000020788842D21", 2),
-    ]
-    for epc, port in fallback_epcs:
-        sid = port_shelf_map.get(port, 1)
-        sku = f"SKU-{epc[-6:]}"
-        prod = Product(sku=sku, name=f"Offline Asset {epc[-6:]}", category="Testing", unit="piece", min_stock=1)
-        db.add(prod)
-        db.flush()
-        tag = RFIDTag(epc=epc, product_id=prod.id, status="ACTIVE", assigned_at=now)
-        db.add(tag)
-        db.flush()
-        inv = Inventory(
-            epc=epc,
-            product_id=prod.id,
-            expected_location_id=sid,
-            observed_location_id=sid,
-            status="IN_PLACE",
-            confidence=1.0,
-            last_observed_at=now,
-            last_reconciled_at=now
-        )
-        db.add(inv)
-        wms = WMSInventory(epc=epc, sku=sku, product_id=prod.id, expected_shelf_id=sid, quantity=1, status="AVAILABLE", updated_at=now)
-        db.add(wms)
-    db.commit()

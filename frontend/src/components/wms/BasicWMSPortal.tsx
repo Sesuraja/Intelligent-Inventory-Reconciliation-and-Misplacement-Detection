@@ -1,18 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Boxes,
-  Tag,
-  Layers,
-  CheckCircle2,
   RefreshCw,
   Search,
-  Save,
-  ArrowLeft,
-  Package,
-  Sparkles,
+  ArrowUpRight,
   Plus,
-  Edit2,
-  Trash2
+  Pencil,
+  Trash2,
+  Check,
+  X
 } from 'lucide-react';
 import { api, subscribeRealtimeSync } from '../../services/api';
 import { InventoryItem, ProductItem, ShelfItem, RFIDTagItem } from '../../types';
@@ -28,13 +23,12 @@ interface RowDraft {
 }
 
 export const BasicWMSPortal: React.FC = () => {
-  const [activeView, setActiveView] = useState<'assign' | 'shelves' | 'cartons'>('assign');
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [tags, setTags] = useState<RFIDTagItem[]>([]);
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [shelves, setShelves] = useState<ShelfItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Quick Assign Form
   const [formEpc, setFormEpc] = useState('');
@@ -44,7 +38,7 @@ export const BasicWMSPortal: React.FC = () => {
   const [formShelfId, setFormShelfId] = useState<number>(0);
   const [savingForm, setSavingForm] = useState(false);
 
-  // Bulk Multi-Tag Assignment
+  // Multi-Tag Bulk Assign
   const [selectedEpcs, setSelectedEpcs] = useState<string[]>([]);
   const [bulkBoxId, setBulkBoxId] = useState('');
   const [bulkProductId, setBulkProductId] = useState<number>(0);
@@ -55,7 +49,7 @@ export const BasicWMSPortal: React.FC = () => {
   const [drafts, setDrafts] = useState<Record<string, RowDraft>>({});
   const [savingRowEpc, setSavingRowEpc] = useState<string | null>(null);
 
-  // Modals for Shelf & Carton (Product) Create / Edit
+  // Modals
   const [showCreateShelfModal, setShowCreateShelfModal] = useState(false);
   const [editingShelf, setEditingShelf] = useState<ShelfItem | null>(null);
   const [showCreateProductModal, setShowCreateProductModal] = useState(false);
@@ -68,11 +62,12 @@ export const BasicWMSPortal: React.FC = () => {
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setToast({ type, text });
-    setTimeout(() => setToast(null), 4000);
+    setTimeout(() => setToast(null), 3200);
   };
 
   const loadAll = async (silent: boolean = false) => {
     if (!silent) setLoading(true);
+    else setRefreshing(true);
     try {
       const [invRes, tagRes, prodRes, shelfRes] = await Promise.allSettled([
         api.getInventory(),
@@ -129,30 +124,29 @@ export const BasicWMSPortal: React.FC = () => {
     } catch (err: any) {
       if (!silent) showToast('error', err.message || 'Failed to load WMS data');
     } finally {
-      if (!silent) setLoading(false);
+      setLoading(false);
+      setRefreshing(false);
     }
   };
 
   useEffect(() => {
-    document.title = 'Basic WMS Portal | Tag-to-Shelf & Box Assignment';
+    document.title = 'WMS Console';
     loadAll(false);
     const unsubscribeSync = subscribeRealtimeSync(() => {
       loadAll(false);
     });
-    return () => {
-      unsubscribeSync();
-    };
+    return () => unsubscribeSync();
   }, []);
 
   const handleAssignSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEpc = formEpc.trim().toUpperCase();
     if (!cleanEpc) {
-      showToast('error', 'Please enter or select a Tag EPC.');
+      showToast('error', 'Select or enter a Tag EPC.');
       return;
     }
     if (!formProductId || !formShelfId) {
-      showToast('error', 'Please select both a Carton/Product type and a Shelf.');
+      showToast('error', 'Select both a Carton and a Shelf.');
       return;
     }
 
@@ -165,12 +159,12 @@ export const BasicWMSPortal: React.FC = () => {
         packaging_class: 'CARDBOARD',
         carton_id: formBoxId.trim() || undefined,
         assigned_by: 'WMS Portal',
-        reason: 'Basic WMS Shelf & Box Assignment'
+        reason: 'WMS Assignment'
       });
-      showToast('success', `Assigned ${cleanEpc}${formBoxId.trim() ? ` (${formBoxId.trim()})` : ''} and synced to main software.`);
+      showToast('success', `Assigned ${cleanEpc}`);
       setFormEpc('');
       setFormBoxId('');
-      await loadAll();
+      await loadAll(false);
     } catch (err: any) {
       showToast('error', err.message || 'Assignment failed');
     } finally {
@@ -181,7 +175,7 @@ export const BasicWMSPortal: React.FC = () => {
   const handleSaveRow = async (epc: string) => {
     const draft = drafts[epc];
     if (!draft || !draft.product_id || !draft.expected_shelf_id) {
-      showToast('error', 'Please select both a Carton/Product and an Expected Shelf before saving.');
+      showToast('error', 'Select both a Carton and a Shelf.');
       return;
     }
 
@@ -194,12 +188,12 @@ export const BasicWMSPortal: React.FC = () => {
         packaging_class: 'CARDBOARD',
         carton_id: draft.carton_id.trim(),
         assigned_by: 'WMS Portal',
-        reason: 'Inline WMS Shelf & Box Update'
+        reason: 'WMS Row Update'
       });
-      showToast('success', `Saved ${epc} → synced with main software.`);
-      await loadAll();
+      showToast('success', `Saved ${epc}`);
+      await loadAll(false);
     } catch (err: any) {
-      showToast('error', err.message || 'Failed to update tag');
+      showToast('error', err.message || 'Update failed');
     } finally {
       setSavingRowEpc(null);
     }
@@ -207,14 +201,7 @@ export const BasicWMSPortal: React.FC = () => {
 
   const handleBulkAssign = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedEpcs.length === 0) {
-      showToast('error', 'Select at least one tag checkbox from the table below.');
-      return;
-    }
-    if (!bulkProductId || !bulkShelfId) {
-      showToast('error', 'Please select both a Carton/Product and a Target Shelf.');
-      return;
-    }
+    if (selectedEpcs.length === 0 || !bulkProductId || !bulkShelfId) return;
 
     setSavingBulk(true);
     try {
@@ -227,11 +214,11 @@ export const BasicWMSPortal: React.FC = () => {
             packaging_class: 'CARDBOARD',
             carton_id: bulkBoxId.trim() || undefined,
             assigned_by: 'WMS Portal',
-            reason: 'Bulk WMS Tag-to-Carton & Shelf Assignment'
+            reason: 'Bulk WMS Assignment'
           })
         )
       );
-      showToast('success', `Assigned ${selectedEpcs.length} tag(s) to carton & shelf — synced with main software.`);
+      showToast('success', `Assigned ${selectedEpcs.length} tag(s)`);
       setSelectedEpcs([]);
       setBulkBoxId('');
       await loadAll(false);
@@ -246,43 +233,27 @@ export const BasicWMSPortal: React.FC = () => {
     if (!window.confirm(`Delete shelf ${shelf.shelf_code}?`)) return;
     try {
       await api.deleteShelf(shelf.id);
-      showToast('success', `Shelf ${shelf.shelf_code} deleted.`);
-      await loadAll();
+      if (shelfFilter === shelf.shelf_code) setShelfFilter('ALL');
+      showToast('success', `Deleted ${shelf.shelf_code}`);
+      await loadAll(false);
     } catch (err: any) {
-      showToast('error', err.message || 'Failed to delete shelf');
+      showToast('error', err.message || 'Delete failed');
     }
   };
 
   const handleDeleteProduct = async (prod: ProductItem) => {
-    if (!window.confirm(`Delete carton/product ${prod.sku} (${prod.name})?`)) return;
+    if (!window.confirm(`Delete ${prod.name}?`)) return;
     try {
       await api.deleteProduct(prod.id);
-      showToast('success', `Carton/Product ${prod.sku} deleted.`);
-      await loadAll();
+      showToast('success', `Deleted ${prod.sku}`);
+      await loadAll(false);
     } catch (err: any) {
-      showToast('error', err.message || 'Failed to delete carton/product');
-    }
-  };
-
-  const handleSyncMain = async () => {
-    setSyncing(true);
-    try {
-      await api.triggerReconciliation();
-      await loadAll();
-      showToast('success', 'Main software reconciliation synchronized.');
-    } catch (err: any) {
-      showToast('error', err.message || 'Sync failed');
-    } finally {
-      setSyncing(false);
+      showToast('error', err.message || 'Delete failed');
     }
   };
 
   const tagMap = new Map<string, RFIDTagItem>();
   tags.forEach((t) => tagMap.set(t.epc, t));
-
-  const assignedBoxesCount = new Set(
-    tags.map((t) => t.carton_id).filter((c): c is string => Boolean(c && c.trim()))
-  ).size;
 
   const filteredItems = inventory.filter((item) => {
     const tag = tagMap.get(item.epc);
@@ -299,657 +270,483 @@ export const BasicWMSPortal: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased">
-      {/* Clean Top Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-zinc-50 text-zinc-900 font-sans antialiased selection:bg-zinc-900 selection:text-white">
+      {/* Top Application Bar */}
+      <header className="bg-white border-b border-zinc-200 sticky top-0 z-30">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-13 flex items-center justify-between gap-4">
           <div className="flex items-center space-x-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs">
-              <Boxes className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="text-sm sm:text-base font-bold text-slate-900">Basic WMS Console</h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Connected to Main Software
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 hidden sm:block">
-                Manage Shelves, Cartons/Boxes &amp; RFID Tag Assignments — updates live in the main system
-              </p>
-            </div>
+            <span className="text-sm font-semibold tracking-tight text-zinc-950">WMS Console</span>
+            <span className="text-zinc-300">/</span>
+            <span className="text-xs text-zinc-500 font-mono tabular-nums">
+              {inventory.length} tags · {products.length} cartons · {shelves.length} shelves
+            </span>
           </div>
 
-          <div className="flex items-center space-x-2.5">
+          <div className="flex items-center space-x-2 text-xs">
             <button
-              onClick={handleSyncMain}
-              disabled={syncing}
-              className="flex items-center space-x-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-semibold transition cursor-pointer"
+              onClick={() => loadAll(false)}
+              className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 rounded-md transition cursor-pointer"
+              title="Refresh"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-              <span>{syncing ? 'Syncing...' : 'Sync Main Software'}</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing || loading ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline font-medium">Sync</span>
             </button>
             <a
               href="/inventory"
-              className="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition"
+              className="inline-flex items-center space-x-1 px-2.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md font-medium transition"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Main App</span>
+              <span>Main App</span>
+              <ArrowUpRight className="w-3.5 h-3.5 opacity-80" />
             </a>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 text-xs">
-        {/* Toast Feedback */}
-        {toast && (
+      {/* Toast */}
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50">
           <div
-            className={`px-4 py-3 rounded-xl border font-medium flex items-center justify-between shadow-xs ${
+            className={`px-3.5 py-2 rounded-md border text-xs font-medium flex items-center space-x-2 shadow-lg ${
               toast.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-rose-50 border-rose-200 text-rose-800'
+                ? 'bg-zinc-900 border-zinc-800 text-white'
+                : 'bg-rose-600 border-rose-700 text-white'
             }`}
           >
-            <div className="flex items-center space-x-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{toast.text}</span>
-            </div>
-          </div>
-        )}
-
-        {/* KPI Summary */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-            <span className="text-[11px] font-semibold text-slate-400 uppercase block">Total Tags</span>
-            <div className="mt-1 flex items-center justify-between">
-              <strong className="text-xl font-bold font-mono text-slate-900">{inventory.length}</strong>
-              <Tag className="w-4 h-4 text-blue-600" />
-            </div>
-          </div>
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-            <span className="text-[11px] font-semibold text-slate-400 uppercase block">Cartons / Boxes</span>
-            <div className="mt-1 flex items-center justify-between">
-              <strong className="text-xl font-bold font-mono text-indigo-600">
-                {products.length} <span className="text-xs font-normal text-slate-400">SKUs / {assignedBoxesCount} Box IDs</span>
-              </strong>
-              <Package className="w-4 h-4 text-indigo-600" />
-            </div>
-          </div>
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-            <span className="text-[11px] font-semibold text-slate-400 uppercase block">Shelves</span>
-            <div className="mt-1 flex items-center justify-between">
-              <strong className="text-xl font-bold font-mono text-emerald-600">{shelves.length}</strong>
-              <Layers className="w-4 h-4 text-emerald-600" />
-            </div>
-          </div>
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-            <span className="text-[11px] font-semibold text-slate-400 uppercase block">In-Place Verified</span>
-            <div className="mt-1 flex items-center justify-between">
-              <strong className="text-xl font-bold font-mono text-emerald-700">
-                {inventory.filter((i) => i.status === 'IN_PLACE').length}
-              </strong>
-              <Sparkles className="w-4 h-4 text-emerald-600" />
-            </div>
+            {toast.type === 'success' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <X className="w-3.5 h-3.5" />}
+            <span>{toast.text}</span>
           </div>
         </div>
+      )}
 
-        {/* Navigation Tabs */}
-        <div className="bg-white border border-slate-200/90 p-2 rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center space-x-1 bg-slate-100 p-1 rounded-xl">
-            <button
-              onClick={() => setActiveView('assign')}
-              className={`px-3.5 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-                activeView === 'assign' ? 'bg-white text-blue-700 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Tag → Box &amp; Shelf ({inventory.length})
-            </button>
-            <button
-              onClick={() => setActiveView('shelves')}
-              className={`px-3.5 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-                activeView === 'shelves' ? 'bg-white text-blue-700 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Shelves ({shelves.length})
-            </button>
-            <button
-              onClick={() => setActiveView('cartons')}
-              className={`px-3.5 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-                activeView === 'cartons' ? 'bg-white text-blue-700 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Cartons / Boxes ({products.length})
-            </button>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={() => setShowCreateShelfModal(true)}
-              className="flex items-center space-x-1 px-3 py-1.5 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 rounded-xl font-semibold transition cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Shelf</span>
-            </button>
-            <button
-              onClick={() => setShowCreateProductModal(true)}
-              className="flex items-center space-x-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-xs transition cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Carton / Box</span>
-            </button>
-          </div>
-        </div>
-
-        {/* VIEW 1: TAG -> BOX & SHELF ASSIGNMENT */}
-        {activeView === 'assign' && (
-          <>
-            {/* Quick Assign Card */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-4">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
-                  <Plus className="w-4 h-4 text-blue-600" />
-                  <span>Assign Tag to Box &amp; Shelf</span>
-                </h2>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Pick an existing EPC or scan/type a new tag, set its Box ID &amp; Carton Type, and assign its target Shelf.
-                </p>
-              </div>
-
-              <form onSubmit={handleAssignSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block font-semibold text-slate-700">Tag EPC *</label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCustomEpcMode((v) => !v);
-                        setFormEpc('');
-                      }}
-                      className="text-[10px] font-semibold text-blue-600 hover:underline cursor-pointer"
-                    >
-                      {customEpcMode ? 'Pick from live list' : 'Type custom EPC'}
-                    </button>
-                  </div>
-                  {customEpcMode ? (
-                    <input
-                      type="text"
-                      placeholder="Scan or enter EPC..."
-                      value={formEpc}
-                      onChange={(e) => setFormEpc(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-                      required
-                    />
-                  ) : (
-                    <select
-                      value={formEpc}
-                      onChange={(e) => setFormEpc(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-                      required
-                    >
-                      <option value="">-- Select Live Tag ({inventory.length}) --</option>
-                      {inventory.map((i) => {
-                        const tag = tagMap.get(i.epc);
-                        return (
-                          <option key={i.epc} value={i.epc}>
-                            {i.epc} ({tag?.carton_id ? `Box ${tag.carton_id}` : i.product_sku} @ {i.expected_shelf_code})
-                          </option>
-                        );
-                      })}
-                    </select>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Box / Carton ID</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. BOX-01"
-                    value={formBoxId}
-                    onChange={(e) => setFormBoxId(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Carton / Product *</label>
-                  <select
-                    value={formProductId}
-                    onChange={(e) => setFormProductId(Number(e.target.value))}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-                  >
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.sku} — {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Assign Shelf *</label>
-                  <select
-                    value={formShelfId}
-                    onChange={(e) => setFormShelfId(Number(e.target.value))}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-                  >
-                    {shelves.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.shelf_code} {s.name ? `(${s.name})` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={savingForm}
-                  className="w-full flex items-center justify-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-xs transition cursor-pointer"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>{savingForm ? 'Saving...' : 'Save Assignment'}</span>
-                </button>
-              </form>
-            </div>
-
-            {/* Tag-to-Box & Shelf Directory Table */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
-              <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="relative w-full sm:w-80">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search EPC, Box ID, or Carton..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    onClick={() => setShelfFilter('ALL')}
-                    className={`px-3 py-1 rounded-lg font-semibold transition cursor-pointer ${
-                      shelfFilter === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    All Shelves
-                  </button>
-                  {shelves.map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => setShelfFilter(s.shelf_code)}
-                      className={`px-3 py-1 rounded-lg font-mono font-semibold transition cursor-pointer ${
-                        shelfFilter === s.shelf_code ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      {s.shelf_code}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {selectedEpcs.length > 0 && (
-                <form
-                  onSubmit={handleBulkAssign}
-                  className="px-4 py-3 bg-blue-50/90 border-b border-blue-200 flex flex-wrap items-center gap-2.5"
-                >
-                  <span className="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold text-[11px]">
-                    {selectedEpcs.length} Tag(s) Selected
-                  </span>
-                  <input
-                    type="text"
-                    placeholder="Box / Carton ID (optional)"
-                    value={bulkBoxId}
-                    onChange={(e) => setBulkBoxId(e.target.value)}
-                    className="w-40 bg-white border border-blue-200 rounded-lg px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:outline-none focus:border-blue-500"
-                  />
-                  <select
-                    value={bulkProductId}
-                    onChange={(e) => setBulkProductId(Number(e.target.value))}
-                    className="bg-white border border-blue-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-500 max-w-[220px]"
-                  >
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.sku} — {p.name}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={bulkShelfId}
-                    onChange={(e) => setBulkShelfId(Number(e.target.value))}
-                    className="bg-white border border-blue-200 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold text-blue-700 focus:outline-none focus:border-blue-500"
-                  >
-                    {shelves.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.shelf_code} {s.name ? `(${s.name})` : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="submit"
-                    disabled={savingBulk}
-                    className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-50"
-                  >
-                    {savingBulk ? 'Assigning...' : `Assign ${selectedEpcs.length} Tag(s)`}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEpcs([])}
-                    className="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg font-semibold text-xs transition cursor-pointer"
-                  >
-                    Clear
-                  </button>
-                </form>
-              )}
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
-                      <th className="py-3 px-3 w-8">
-                        <input
-                          type="checkbox"
-                          checked={filteredItems.length > 0 && filteredItems.every((i) => selectedEpcs.includes(i.epc))}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedEpcs(filteredItems.map((i) => i.epc));
-                            } else {
-                              setSelectedEpcs([]);
-                            }
-                          }}
-                          className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                          title="Select all visible tags"
-                        />
-                      </th>
-                      <th className="py-3 px-4">Tag EPC</th>
-                      <th className="py-3 px-4">Box / Carton ID</th>
-                      <th className="py-3 px-4">Carton / Product</th>
-                      <th className="py-3 px-4">Expected Shelf</th>
-                      <th className="py-3 px-4">Live Status</th>
-                      <th className="py-3 px-4 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {loading ? (
-                      <tr>
-                        <td colSpan={7} className="py-10 text-center text-slate-400">
-                          Loading live WMS &amp; RFID records...
-                        </td>
-                      </tr>
-                    ) : filteredItems.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="py-10 text-center text-slate-400">
-                          No tags matched your filter. Use the form above to assign a tag to a box and shelf.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredItems.map((item) => {
-                        const draft = drafts[item.epc] || { carton_id: '', product_id: 0, expected_shelf_id: 0 };
-                        const isSaving = savingRowEpc === item.epc;
-                        const isChecked = selectedEpcs.includes(item.epc);
-                        return (
-                          <tr key={item.id} className={`hover:bg-slate-50/70 transition ${isChecked ? 'bg-blue-50/40' : ''}`}>
-                            <td className="py-2.5 px-3">
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    setSelectedEpcs((prev) => [...prev, item.epc]);
-                                  } else {
-                                    setSelectedEpcs((prev) => prev.filter((x) => x !== item.epc));
-                                  }
-                                }}
-                                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                              />
-                            </td>
-                            <td className="py-2.5 px-4 font-mono font-bold text-slate-900">
-                              {item.epc}
-                            </td>
-                            <td className="py-2.5 px-4">
-                              <input
-                                type="text"
-                                placeholder="Assign Box ID..."
-                                value={draft.carton_id}
-                                onChange={(e) =>
-                                  setDrafts((prev) => ({
-                                    ...prev,
-                                    [item.epc]: { ...draft, carton_id: e.target.value }
-                                  }))
-                                }
-                                className="w-32 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 font-mono text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-                              />
-                            </td>
-                            <td className="py-2.5 px-4">
-                              <select
-                                value={draft.product_id}
-                                onChange={(e) =>
-                                  setDrafts((prev) => ({
-                                    ...prev,
-                                    [item.epc]: { ...draft, product_id: Number(e.target.value) }
-                                  }))
-                                }
-                                className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 max-w-[200px]"
-                              >
-                                {products.map((p) => (
-                                  <option key={p.id} value={p.id}>
-                                    {p.sku} — {p.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>
-                            <td className="py-2.5 px-4">
-                              <select
-                                value={draft.expected_shelf_id}
-                                onChange={(e) =>
-                                  setDrafts((prev) => ({
-                                    ...prev,
-                                    [item.epc]: { ...draft, expected_shelf_id: Number(e.target.value) }
-                                  }))
-                                }
-                                className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-mono text-xs font-bold text-blue-700 focus:bg-white focus:outline-none focus:border-blue-500"
-                              >
-                                {shelves.map((s) => (
-                                  <option key={s.id} value={s.id}>
-                                    {s.shelf_code}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>
-                            <td className="py-2.5 px-4">
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                  item.status === 'IN_PLACE'
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                    : 'bg-amber-50 text-amber-700 border-amber-200'
-                                }`}
-                              >
-                                {item.status} {item.observed_shelf_code ? `(${item.observed_shelf_code})` : ''}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-4 text-right">
-                              <button
-                                onClick={() => handleSaveRow(item.epc)}
-                                disabled={isSaving}
-                                className="inline-flex items-center space-x-1 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-semibold transition cursor-pointer"
-                              >
-                                <Save className="w-3 h-3" />
-                                <span>{isSaving ? 'Saving...' : 'Update'}</span>
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* VIEW 2: SHELVES CRUD */}
-        {activeView === 'shelves' && (
-          <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">Warehouse Shelves</h2>
-                <p className="text-[11px] text-slate-500">Create, edit, or remove storage shelves synced with the main layout</p>
-              </div>
+      {/* Main Split Workspace */}
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs">
+        {/* Left Directory Rail: Shelves & Cartons */}
+        <aside className="lg:col-span-3 space-y-4">
+          {/* Shelves Section */}
+          <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+            <div className="px-3.5 py-2.5 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/60">
+              <span className="font-semibold text-zinc-800 text-[11px] uppercase tracking-wider">Shelves</span>
               <button
                 onClick={() => setShowCreateShelfModal(true)}
-                className="flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-xs transition cursor-pointer"
+                className="inline-flex items-center space-x-1 text-[11px] font-medium text-zinc-700 hover:text-zinc-950 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ Create Shelf</span>
+                <Plus className="w-3 h-3" />
+                <span>Add</span>
               </button>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
-                    <th className="py-3 px-4">Shelf Code</th>
-                    <th className="py-3 px-4">Shelf Name</th>
-                    <th className="py-3 px-4">Capacity</th>
-                    <th className="py-3 px-4">Assigned Tags</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {shelves.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-10 text-center text-slate-400">
-                        No shelves configured yet. Click "+ Create Shelf" to add one.
-                      </td>
-                    </tr>
-                  ) : (
-                    shelves.map((s) => {
-                      const count = inventory.filter((i) => i.expected_shelf_code === s.shelf_code).length;
-                      return (
-                        <tr key={s.id} className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-bold text-blue-700">{s.shelf_code}</td>
-                          <td className="py-3 px-4 font-semibold text-slate-900">{s.name || s.shelf_code}</td>
-                          <td className="py-3 px-4 font-mono text-slate-600">{s.capacity ?? 50}</td>
-                          <td className="py-3 px-4 font-mono">
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[11px]">
-                              {count} tags
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-right space-x-1.5">
-                            <button
-                              onClick={() => {
-                                setFormShelfId(s.id);
-                                setBulkShelfId(s.id);
-                                setActiveView('assign');
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              }}
-                              className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-[11px] font-semibold transition cursor-pointer"
-                              title="Assign Tags to this Shelf"
-                            >
-                              Assign Tags
-                            </button>
-                            <button
-                              onClick={() => setEditingShelf(s)}
-                              className="p-1.5 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-600 rounded-lg transition cursor-pointer"
-                              title="Edit Shelf"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteShelf(s)}
-                              className="p-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 rounded-lg transition cursor-pointer"
-                              title="Delete Shelf"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+            <div className="divide-y divide-zinc-100">
+              <button
+                onClick={() => setShelfFilter('ALL')}
+                className={`w-full px-3.5 py-2 flex items-center justify-between text-left transition cursor-pointer ${
+                  shelfFilter === 'ALL' ? 'bg-zinc-900 text-white font-medium' : 'hover:bg-zinc-50 text-zinc-700'
+                }`}
+              >
+                <span>All Shelves</span>
+                <span className={`font-mono text-[11px] tabular-nums ${shelfFilter === 'ALL' ? 'text-zinc-300' : 'text-zinc-400'}`}>
+                  {inventory.length}
+                </span>
+              </button>
+              {shelves.map((s) => {
+                const cnt = inventory.filter((i) => i.expected_shelf_code === s.shelf_code).length;
+                const active = shelfFilter === s.shelf_code;
+                return (
+                  <div
+                    key={s.id}
+                    className={`px-3.5 py-2 flex items-center justify-between group transition ${
+                      active ? 'bg-zinc-900 text-white' : 'hover:bg-zinc-50 text-zinc-800'
+                    }`}
+                  >
+                    <button
+                      onClick={() => setShelfFilter(s.shelf_code)}
+                      className="flex-1 text-left flex items-center justify-between pr-2 cursor-pointer"
+                    >
+                      <div className="truncate">
+                        <span className="font-mono font-semibold">{s.shelf_code}</span>
+                        {s.name && (
+                          <span className={`ml-1.5 text-[11px] ${active ? 'text-zinc-300' : 'text-zinc-400'}`}>
+                            {s.name}
+                          </span>
+                        )}
+                      </div>
+                      <span className={`font-mono text-[11px] tabular-nums ${active ? 'text-zinc-300' : 'text-zinc-400'}`}>
+                        {cnt}
+                      </span>
+                    </button>
+                    <div className="flex items-center space-x-1 opacity-70 group-hover:opacity-100">
+                      <button
+                        onClick={() => setEditingShelf(s)}
+                        className={`p-1 rounded cursor-pointer ${active ? 'hover:bg-zinc-800 text-zinc-300' : 'hover:bg-zinc-200 text-zinc-500'}`}
+                        title="Edit Shelf"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteShelf(s)}
+                        className={`p-1 rounded cursor-pointer ${active ? 'hover:bg-zinc-800 text-rose-300' : 'hover:bg-rose-50 text-zinc-400 hover:text-rose-600'}`}
+                        title="Delete Shelf"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
-        )}
 
-        {/* VIEW 3: CARTONS / BOXES CRUD */}
-        {activeView === 'cartons' && (
-          <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">Cartons &amp; Box Types (SKUs)</h2>
-                <p className="text-[11px] text-slate-500">Create, rename, or remove carton/box SKUs synced with the main catalog</p>
-              </div>
+          {/* Cartons Section */}
+          <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+            <div className="px-3.5 py-2.5 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/60">
+              <span className="font-semibold text-zinc-800 text-[11px] uppercase tracking-wider">Cartons</span>
               <button
                 onClick={() => setShowCreateProductModal(true)}
-                className="flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-xs transition cursor-pointer"
+                className="inline-flex items-center space-x-1 text-[11px] font-medium text-zinc-700 hover:text-zinc-950 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ Create Carton / Box</span>
+                <Plus className="w-3 h-3" />
+                <span>Add</span>
               </button>
             </div>
+            <div className="divide-y divide-zinc-100 max-h-[340px] overflow-y-auto">
+              {products.map((p) => {
+                const cnt = inventory.filter((i) => i.product_sku === p.sku).length;
+                return (
+                  <div
+                    key={p.id}
+                    className="px-3.5 py-2 flex items-center justify-between hover:bg-zinc-50 group transition"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setFormProductId(p.id)}
+                      className="flex-1 text-left pr-2 truncate cursor-pointer"
+                      title="Select in assignment bar"
+                    >
+                      <div className="font-medium text-zinc-900 truncate">{p.name}</div>
+                      <div className="font-mono text-[10px] text-zinc-400">{p.sku} · {cnt} tags</div>
+                    </button>
+                    <div className="flex items-center space-x-1 opacity-70 group-hover:opacity-100">
+                      <button
+                        onClick={() => setEditingProduct(p)}
+                        className="p-1 rounded hover:bg-zinc-200 text-zinc-500 cursor-pointer"
+                        title="Edit Carton"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteProduct(p)}
+                        className="p-1 rounded hover:bg-rose-50 text-zinc-400 hover:text-rose-600 cursor-pointer"
+                        title="Delete Carton"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Main Workspace */}
+        <section className="lg:col-span-9 space-y-4">
+          {/* Quick Assign Bar */}
+          <form
+            onSubmit={handleAssignSubmit}
+            className="bg-white border border-zinc-200 rounded-lg p-3.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-2.5 items-end"
+          >
+            <div className="xl:col-span-4">
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-medium text-zinc-600">Tag EPC</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomEpcMode((v) => !v);
+                    setFormEpc('');
+                  }}
+                  className="text-[10px] font-medium text-zinc-500 hover:text-zinc-900 underline cursor-pointer"
+                >
+                  {customEpcMode ? 'Use live list' : 'Manual EPC'}
+                </button>
+              </div>
+              {customEpcMode ? (
+                <input
+                  type="text"
+                  placeholder="Enter EPC..."
+                  value={formEpc}
+                  onChange={(e) => setFormEpc(e.target.value)}
+                  className="w-full bg-zinc-50 border border-zinc-200 rounded-md px-2.5 py-1.5 font-mono text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-zinc-900"
+                  required
+                />
+              ) : (
+                <select
+                  value={formEpc}
+                  onChange={(e) => setFormEpc(e.target.value)}
+                  className="w-full bg-zinc-50 border border-zinc-200 rounded-md px-2.5 py-1.5 font-mono text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-zinc-900"
+                  required
+                >
+                  <option value="">Select tag ({inventory.length})</option>
+                  {inventory.map((i) => (
+                    <option key={i.epc} value={i.epc}>
+                      {i.epc} — {i.expected_shelf_code}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <div className="xl:col-span-2">
+              <label className="block text-[11px] font-medium text-zinc-600 mb-1">Box ID</label>
+              <input
+                type="text"
+                placeholder="BOX-01"
+                value={formBoxId}
+                onChange={(e) => setFormBoxId(e.target.value)}
+                className="w-full bg-zinc-50 border border-zinc-200 rounded-md px-2.5 py-1.5 font-mono text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-zinc-900"
+              />
+            </div>
+
+            <div className="xl:col-span-3">
+              <label className="block text-[11px] font-medium text-zinc-600 mb-1">Carton</label>
+              <select
+                value={formProductId}
+                onChange={(e) => setFormProductId(Number(e.target.value))}
+                className="w-full bg-zinc-50 border border-zinc-200 rounded-md px-2.5 py-1.5 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-zinc-900"
+              >
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.sku})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="xl:col-span-2">
+              <label className="block text-[11px] font-medium text-zinc-600 mb-1">Shelf</label>
+              <select
+                value={formShelfId}
+                onChange={(e) => setFormShelfId(Number(e.target.value))}
+                className="w-full bg-zinc-50 border border-zinc-200 rounded-md px-2.5 py-1.5 font-mono text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-zinc-900"
+              >
+                {shelves.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.shelf_code}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="xl:col-span-1">
+              <button
+                type="submit"
+                disabled={savingForm}
+                className="w-full px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md font-medium text-xs transition cursor-pointer disabled:opacity-50"
+              >
+                {savingForm ? '...' : 'Assign'}
+              </button>
+            </div>
+          </form>
+
+          {/* Tag Directory Table */}
+          <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+            <div className="px-3.5 py-2.5 border-b border-zinc-200 flex items-center justify-between gap-3">
+              <div className="relative w-full sm:w-72">
+                <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Filter by EPC, Box ID, or Carton..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-zinc-50 border border-zinc-200 rounded-md pl-8 pr-2.5 py-1 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-zinc-900"
+                />
+              </div>
+              <span className="text-[11px] font-mono text-zinc-400 tabular-nums shrink-0">
+                {filteredItems.length} of {inventory.length}
+              </span>
+            </div>
+
+            {selectedEpcs.length > 0 && (
+              <form
+                onSubmit={handleBulkAssign}
+                className="px-3.5 py-2 bg-zinc-100 border-b border-zinc-200 flex flex-wrap items-center gap-2"
+              >
+                <span className="text-[11px] font-semibold text-zinc-800 font-mono">
+                  {selectedEpcs.length} selected
+                </span>
+                <input
+                  type="text"
+                  placeholder="Box ID"
+                  value={bulkBoxId}
+                  onChange={(e) => setBulkBoxId(e.target.value)}
+                  className="w-28 bg-white border border-zinc-300 rounded px-2 py-1 font-mono text-xs text-zinc-900"
+                />
+                <select
+                  value={bulkProductId}
+                  onChange={(e) => setBulkProductId(Number(e.target.value))}
+                  className="bg-white border border-zinc-300 rounded px-2 py-1 text-xs text-zinc-900"
+                >
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.sku})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={bulkShelfId}
+                  onChange={(e) => setBulkShelfId(Number(e.target.value))}
+                  className="bg-white border border-zinc-300 rounded px-2 py-1 font-mono text-xs text-zinc-900"
+                >
+                  {shelves.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.shelf_code}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  disabled={savingBulk}
+                  className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-white rounded text-xs font-medium cursor-pointer"
+                >
+                  {savingBulk ? 'Saving...' : 'Apply'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedEpcs([])}
+                  className="px-2 py-1 text-zinc-600 hover:text-zinc-900 text-xs cursor-pointer"
+                >
+                  Clear
+                </button>
+              </form>
+            )}
+
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
-                    <th className="py-3 px-4">SKU Code</th>
-                    <th className="py-3 px-4">Carton / Product Name</th>
-                    <th className="py-3 px-4">Category</th>
-                    <th className="py-3 px-4">Assigned Tags</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                  <tr className="bg-zinc-50/80 border-b border-zinc-200 text-zinc-500 font-medium text-[11px]">
+                    <th className="py-2 px-3 w-8">
+                      <input
+                        type="checkbox"
+                        checked={filteredItems.length > 0 && filteredItems.every((i) => selectedEpcs.includes(i.epc))}
+                        onChange={(e) => {
+                          if (e.target.checked) setSelectedEpcs(filteredItems.map((i) => i.epc));
+                          else setSelectedEpcs([]);
+                        }}
+                        className="rounded border-zinc-300 text-zinc-900 cursor-pointer"
+                      />
+                    </th>
+                    <th className="py-2 px-3">EPC</th>
+                    <th className="py-2 px-3">Box ID</th>
+                    <th className="py-2 px-3">Carton</th>
+                    <th className="py-2 px-3">Expected Shelf</th>
+                    <th className="py-2 px-3">State</th>
+                    <th className="py-2 px-3 text-right"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {products.length === 0 ? (
+                <tbody className="divide-y divide-zinc-100">
+                  {loading ? (
                     <tr>
-                      <td colSpan={5} className="py-10 text-center text-slate-400">
-                        No carton/box SKUs found. Click "+ Create Carton / Box" to add one.
+                      <td colSpan={7} className="py-10 text-center text-zinc-400">
+                        Loading...
+                      </td>
+                    </tr>
+                  ) : filteredItems.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 text-center text-zinc-400">
+                        No matching tags.
                       </td>
                     </tr>
                   ) : (
-                    products.map((p) => {
-                      const count = inventory.filter((i) => i.product_sku === p.sku).length;
+                    filteredItems.map((item) => {
+                      const draft = drafts[item.epc] || { carton_id: '', product_id: 0, expected_shelf_id: 0 };
+                      const isSaving = savingRowEpc === item.epc;
+                      const isChecked = selectedEpcs.includes(item.epc);
+                      const dotColor =
+                        item.status === 'IN_PLACE'
+                          ? 'bg-emerald-500'
+                          : item.status === 'MISPLACED'
+                          ? 'bg-amber-500'
+                          : 'bg-rose-500';
+
                       return (
-                        <tr key={p.id} className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-mono font-bold text-slate-900">{p.sku}</td>
-                          <td className="py-3 px-4 font-semibold text-slate-900">{p.name}</td>
-                          <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[11px]">
-                              {p.category}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 font-mono">
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px]">
-                              {count} tags
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-right space-x-1.5">
-                            <button
-                              onClick={() => {
-                                setFormProductId(p.id);
-                                setBulkProductId(p.id);
-                                setActiveView('assign');
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                        <tr key={item.id} className={`hover:bg-zinc-50/80 transition ${isChecked ? 'bg-zinc-100/70' : ''}`}>
+                          <td className="py-1.5 px-3">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) => {
+                                if (e.target.checked) setSelectedEpcs((prev) => [...prev, item.epc]);
+                                else setSelectedEpcs((prev) => prev.filter((x) => x !== item.epc));
                               }}
-                              className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-[11px] font-semibold transition cursor-pointer"
-                              title="Assign Tags to this Carton"
+                              className="rounded border-zinc-300 text-zinc-900 cursor-pointer"
+                            />
+                          </td>
+                          <td className="py-1.5 px-3 font-mono text-[11px] font-medium text-zinc-900">
+                            {item.epc}
+                          </td>
+                          <td className="py-1.5 px-3">
+                            <input
+                              type="text"
+                              placeholder="—"
+                              value={draft.carton_id}
+                              onChange={(e) =>
+                                setDrafts((prev) => ({
+                                  ...prev,
+                                  [item.epc]: { ...draft, carton_id: e.target.value }
+                                }))
+                              }
+                              className="w-24 bg-transparent hover:bg-zinc-50 focus:bg-white border border-transparent hover:border-zinc-200 focus:border-zinc-900 rounded px-1.5 py-1 font-mono text-xs text-zinc-900 focus:outline-none"
+                            />
+                          </td>
+                          <td className="py-1.5 px-3">
+                            <select
+                              value={draft.product_id}
+                              onChange={(e) =>
+                                setDrafts((prev) => ({
+                                  ...prev,
+                                  [item.epc]: { ...draft, product_id: Number(e.target.value) }
+                                }))
+                              }
+                              className="bg-transparent hover:bg-zinc-50 focus:bg-white border border-transparent hover:border-zinc-200 focus:border-zinc-900 rounded px-1.5 py-1 text-xs text-zinc-900 focus:outline-none max-w-[180px]"
                             >
-                              Assign Tags
-                            </button>
+                              {products.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.name} ({p.sku})
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-1.5 px-3">
+                            <select
+                              value={draft.expected_shelf_id}
+                              onChange={(e) =>
+                                setDrafts((prev) => ({
+                                  ...prev,
+                                  [item.epc]: { ...draft, expected_shelf_id: Number(e.target.value) }
+                                }))
+                              }
+                              className="bg-transparent hover:bg-zinc-50 focus:bg-white border border-transparent hover:border-zinc-200 focus:border-zinc-900 rounded px-1.5 py-1 font-mono text-xs font-medium text-zinc-900 focus:outline-none"
+                            >
+                              {shelves.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                  {s.shelf_code}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-1.5 px-3">
+                            <span className="inline-flex items-center space-x-1.5 text-[11px] font-mono text-zinc-600">
+                              <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+                              <span>{item.status}</span>
+                              {item.observed_shelf_code && (
+                                <span className="text-zinc-400">({item.observed_shelf_code})</span>
+                              )}
+                            </span>
+                          </td>
+                          <td className="py-1.5 px-3 text-right">
                             <button
-                              onClick={() => setEditingProduct(p)}
-                              className="p-1.5 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-600 rounded-lg transition cursor-pointer"
-                              title="Edit / Rename Carton"
+                              onClick={() => handleSaveRow(item.epc)}
+                              disabled={isSaving}
+                              className="px-2.5 py-1 bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white rounded text-[11px] font-medium transition cursor-pointer"
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteProduct(p)}
-                              className="p-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 rounded-lg transition cursor-pointer"
-                              title="Delete Carton"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              {isSaving ? '...' : 'Save'}
                             </button>
                           </td>
                         </tr>
@@ -960,24 +757,24 @@ export const BasicWMSPortal: React.FC = () => {
               </table>
             </div>
           </div>
-        )}
-      </main>
+        </section>
+      </div>
 
-      {/* Modals for Shelf & Carton Create / Edit */}
+      {/* Modals */}
       <CreateShelfModal
         isOpen={showCreateShelfModal}
         onClose={() => setShowCreateShelfModal(false)}
         onSuccess={() => {
-          showToast('success', 'Shelf created and synced to main software.');
-          loadAll();
+          showToast('success', 'Shelf created');
+          loadAll(false);
         }}
       />
       <EditShelfModal
         isOpen={!!editingShelf}
         onClose={() => setEditingShelf(null)}
         onSuccess={() => {
-          showToast('success', 'Shelf updated and synced to main software.');
-          loadAll();
+          showToast('success', 'Shelf updated');
+          loadAll(false);
         }}
         shelf={editingShelf}
       />
@@ -987,7 +784,7 @@ export const BasicWMSPortal: React.FC = () => {
         shelves={shelves}
         tags={tags}
         onSuccess={() => {
-          showToast('success', 'Carton / Product created and synced to main software.');
+          showToast('success', 'Carton created');
           loadAll(false);
         }}
       />
@@ -995,8 +792,8 @@ export const BasicWMSPortal: React.FC = () => {
         isOpen={!!editingProduct}
         onClose={() => setEditingProduct(null)}
         onSuccess={() => {
-          showToast('success', 'Carton / Product updated and synced to main software.');
-          loadAll();
+          showToast('success', 'Carton updated');
+          loadAll(false);
         }}
         product={editingProduct}
       />

@@ -4,7 +4,7 @@ from app.models.location import Warehouse, Zone, Shelf, Bin
 from app.models.product import Product
 from app.models.rfid_tag import RFIDTag, TagAssignmentHistory
 from app.models.reader import Reader, Antenna, AntennaCalibration
-from app.models.inventory import Inventory, InventoryMovement
+from app.models.inventory import Inventory, InventoryMovement, ReconciliationHistory
 from app.models.rfid_event import RFIDEvent, ObservationWindow
 from app.models.discrepancy import LocationPrediction, Discrepancy, VerificationLog
 from app.models.ai_model import AIPrediction, AIModel, ModelTrainingRun
@@ -49,6 +49,7 @@ __all__ = [
     "AntennaCalibration",
     "Inventory",
     "InventoryMovement",
+    "ReconciliationHistory",
     "RFIDEvent",
     "ObservationWindow",
     "LocationPrediction",

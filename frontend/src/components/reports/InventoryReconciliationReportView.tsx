@@ -5,14 +5,45 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
-  RotateCw
+  FileJson,
+  RotateCw,
+  SlidersHorizontal,
+  Calendar,
+  Columns3
 } from 'lucide-react';
 import { StatusBadge } from '../common/StatusBadge';
 import { useAppSettings } from '../../context/SettingsContext';
 
+export interface ReportFilterParams {
+  mode: 'live' | 'history';
+  days: number;
+  startDate: string;
+  endDate: string;
+  shelf: string;
+  status: string;
+}
+
+const REPORT_COLUMNS = [
+  { key: 'epc', label: 'Tag EPC', defaultOn: true },
+  { key: 'box_id', label: 'Box ID', defaultOn: true },
+  { key: 'sku', label: 'Master SKU', defaultOn: true },
+  { key: 'product_name', label: 'Product Name', defaultOn: true },
+  { key: 'expected_shelf', label: 'Expected Shelf', defaultOn: true },
+  { key: 'observed_shelf', label: 'Observed Shelf', defaultOn: true },
+  { key: 'status', label: 'Status', defaultOn: true },
+  { key: 'confidence', label: 'Confidence', defaultOn: true },
+  { key: 'source_action', label: 'Source', defaultOn: false },
+  { key: 'last_reconciled', label: 'Timestamp', defaultOn: true },
+] as const;
+
+type ReportColumnKey = (typeof REPORT_COLUMNS)[number]['key'];
+
 interface InventoryReconciliationReportViewProps {
   reconciliationRows: any[];
   accuracyStats: any;
+  historyStoredCount?: number;
+  filterParams: ReportFilterParams;
+  onChangeFilterParams: (next: ReportFilterParams) => void;
   loading: boolean;
   onRefresh: () => void;
 }
@@ -20,6 +51,9 @@ interface InventoryReconciliationReportViewProps {
 export const InventoryReconciliationReportView: React.FC<InventoryReconciliationReportViewProps> = ({
   reconciliationRows,
   accuracyStats,
+  historyStoredCount = 0,
+  filterParams,
+  onChangeFilterParams,
   loading,
   onRefresh
 }) => {
@@ -27,9 +61,25 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
   const [searchTerm, setSearchTerm] = useState('');
   const [exportDataset, setExportDataset] = useState<'reconciliation' | 'exceptions'>('reconciliation');
   const [exporting, setExporting] = useState(false);
+  const [showColumnPicker, setShowColumnPicker] = useState(false);
+  const [selectedColumns, setSelectedColumns] = useState<ReportColumnKey[]>(
+    REPORT_COLUMNS.filter((c) => c.defaultOn).map((c) => c.key)
+  );
+
+  const toggleColumn = (key: ReportColumnKey) => {
+    setSelectedColumns((prev) => {
+      if (prev.includes(key)) {
+        return prev.length > 1 ? prev.filter((k) => k !== key) : prev;
+      }
+      return REPORT_COLUMNS.map((c) => c.key).filter((k) => k === key || prev.includes(k));
+    });
+  };
+
+  const activeColumnDefs = REPORT_COLUMNS.filter((c) => selectedColumns.includes(c.key));
 
   const filteredRows = reconciliationRows.filter((r) =>
     r.epc?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    r.box_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     r.sku?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     r.product_name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -56,15 +106,31 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
   }));
   const maxShelfCount = Math.max(1, ...shelfStats.flatMap((s) => [s.expected, s.observed]));
 
-  const handleDownloadFile = async (fmt: 'csv' | 'xlsx') => {
+  const buildExportQuery = (fmt: string) => {
+    const qs = new URLSearchParams();
+    qs.set('format', fmt);
+    qs.set('mode', filterParams.mode);
+    qs.set('days', String(filterParams.days));
+    if (filterParams.startDate) qs.set('start_date', filterParams.startDate);
+    if (filterParams.endDate) qs.set('end_date', filterParams.endDate);
+    if (filterParams.shelf && filterParams.shelf !== 'ALL') qs.set('shelf', filterParams.shelf);
+    if (filterParams.status && filterParams.status !== 'ALL') qs.set('status', filterParams.status);
+    if (searchTerm.trim()) qs.set('search', searchTerm.trim());
+    if (exportDataset === 'reconciliation' && selectedColumns.length > 0) {
+      qs.set('columns', selectedColumns.join(','));
+    }
+    return qs.toString();
+  };
+
+  const handleDownloadFile = async (fmt: 'csv' | 'xlsx' | 'json') => {
     setExporting(true);
     try {
-      const res = await fetch(`/api/v1/reports/export/${exportDataset}?format=${fmt}`);
+      const res = await fetch(`/api/v1/reports/export/${exportDataset}?${buildExportQuery(fmt)}`);
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `rfid_report_${exportDataset}_${new Date().toISOString().slice(0, 10)}.${fmt}`;
+      a.download = `rfid_report_${exportDataset}_${filterParams.mode}_${new Date().toISOString().slice(0, 10)}.${fmt}`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -118,19 +184,30 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
         )
         .join('');
 
+      const formatPdfCell = (r: any, key: ReportColumnKey) => {
+        if (key === 'epc') return `<td class="mono">${escapeHtml(r.epc)}</td>`;
+        if (key === 'box_id') return `<td class="mono">${escapeHtml(r.box_id || '—')}</td>`;
+        if (key === 'sku') return `<td class="mono">${escapeHtml(r.sku || '—')}</td>`;
+        if (key === 'product_name') return `<td>${escapeHtml(r.product_name || '—')}</td>`;
+        if (key === 'expected_shelf') return `<td class="mono">${escapeHtml(r.expected_shelf || 'N/A')}</td>`;
+        if (key === 'observed_shelf') return `<td class="mono">${escapeHtml(r.observed_shelf && r.observed_shelf !== 'N/A' ? r.observed_shelf : 'Unread')}</td>`;
+        if (key === 'status') return `<td><span class="badge ${r.status === 'IN_PLACE' ? 'ok' : r.status === 'MISPLACED' ? 'warn' : 'muted'}">${escapeHtml(r.status)}</span></td>`;
+        if (key === 'confidence') return `<td class="mono right">${Math.round((Number(r.confidence) || 0.95) * 100)}%</td>`;
+        if (key === 'source_action') return `<td class="mono">${escapeHtml(r.source_action || 'LIVE')}</td>`;
+        if (key === 'last_reconciled') return `<td class="mono">${escapeHtml(r.last_reconciled ? new Date(r.last_reconciled).toLocaleString() : '—')}</td>`;
+        return `<td></td>`;
+      };
+
+      const pdfCols = exportDataset === 'exceptions'
+        ? activeColumnDefs.filter((c) => c.key !== 'box_id' && c.key !== 'source_action' && c.key !== 'last_reconciled')
+        : activeColumnDefs;
+
+      const tableHeadersHtml = pdfCols
+        .map((c) => `<th${c.key === 'confidence' ? ' class="right"' : ''}>${escapeHtml(c.label)}</th>`)
+        .join('');
+
       const tableRowsHtml = rows
-        .map(
-          (r) => `
-          <tr>
-            <td class="mono">${escapeHtml(r.epc)}</td>
-            <td class="mono">${escapeHtml(r.sku)}</td>
-            <td>${escapeHtml(r.product_name)}</td>
-            <td class="mono">${escapeHtml(r.expected_shelf || 'N/A')}</td>
-            <td class="mono">${escapeHtml(r.observed_shelf && r.observed_shelf !== 'N/A' ? r.observed_shelf : 'Unread')}</td>
-            <td><span class="badge ${r.status === 'IN_PLACE' ? 'ok' : r.status === 'MISPLACED' ? 'warn' : 'muted'}">${escapeHtml(r.status)}</span></td>
-            <td class="mono right">${Math.round((Number(r.confidence) || 0.95) * 100)}%</td>
-          </tr>`
-        )
+        .map((r) => `<tr>${pdfCols.map((c) => formatPdfCell(r, c.key)).join('')}</tr>`)
         .join('');
 
       const html = `<!DOCTYPE html>
@@ -213,13 +290,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
   <table>
     <thead>
       <tr>
-        <th>Tag EPC</th>
-        <th>SKU / Type</th>
-        <th>Product / Carton</th>
-        <th>Expected Shelf</th>
-        <th>Observed Shelf</th>
-        <th>Status</th>
-        <th class="right">Confidence</th>
+        ${tableHeadersHtml}
       </tr>
     </thead>
     <tbody>${tableRowsHtml}</tbody>
@@ -305,6 +376,16 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
           </button>
 
           <button
+            onClick={() => handleDownloadFile('json')}
+            disabled={exporting}
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
+            title="Download JSON"
+          >
+            <FileJson className="w-3.5 h-3.5" />
+            <span>JSON</span>
+          </button>
+
+          <button
             onClick={onRefresh}
             className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl transition cursor-pointer"
             title="Refresh"
@@ -312,6 +393,133 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
             <RotateCw className="w-4 h-4" />
           </button>
         </div>
+      </div>
+
+      {/* Customize Report Controls (7-Day Real-Time History + Filters + Columns) */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-700 uppercase tracking-wider mr-1">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-blue-600" />
+              <span>Customize Data</span>
+            </span>
+
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+              <button
+                onClick={() => onChangeFilterParams({ ...filterParams, mode: 'live', startDate: '', endDate: '' })}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                  filterParams.mode === 'live' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Live State
+              </button>
+              <button
+                onClick={() => onChangeFilterParams({ ...filterParams, mode: 'history', days: 1, startDate: '', endDate: '' })}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                  filterParams.mode === 'history' && filterParams.days === 1 && !filterParams.startDate
+                    ? 'bg-white text-blue-700 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Last 24h
+              </button>
+              <button
+                onClick={() => onChangeFilterParams({ ...filterParams, mode: 'history', days: 7, startDate: '', endDate: '' })}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                  filterParams.mode === 'history' && filterParams.days === 7 && !filterParams.startDate
+                    ? 'bg-white text-blue-700 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Last 7 Days ({historyStoredCount} stored)
+              </button>
+            </div>
+
+            <div className="flex items-center space-x-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
+              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              <input
+                type="date"
+                value={filterParams.startDate}
+                onChange={(e) => onChangeFilterParams({ ...filterParams, mode: 'history', startDate: e.target.value })}
+                className="bg-transparent text-[11px] text-slate-700 focus:outline-none"
+                title="Start Date (within 7-day store)"
+              />
+              <span className="text-slate-400">→</span>
+              <input
+                type="date"
+                value={filterParams.endDate}
+                onChange={(e) => onChangeFilterParams({ ...filterParams, mode: 'history', endDate: e.target.value })}
+                className="bg-transparent text-[11px] text-slate-700 focus:outline-none"
+                title="End Date"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={filterParams.shelf}
+              onChange={(e) => onChangeFilterParams({ ...filterParams, shelf: e.target.value })}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none"
+            >
+              <option value="ALL">All Shelves</option>
+              {shelfCodes.map((code) => (
+                <option key={code} value={code}>{code}</option>
+              ))}
+            </select>
+
+            <select
+              value={filterParams.status}
+              onChange={(e) => onChangeFilterParams({ ...filterParams, status: e.target.value })}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="IN_PLACE">IN_PLACE</option>
+              <option value="MISPLACED">MISPLACED</option>
+              <option value="LIKELY_MISSING">LIKELY_MISSING</option>
+              <option value="POSSIBLE_UNREAD">POSSIBLE_UNREAD</option>
+              <option value="AMBIGUOUS">AMBIGUOUS</option>
+            </select>
+
+            <button
+              onClick={() => setShowColumnPicker((v) => !v)}
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
+                showColumnPicker
+                  ? 'bg-blue-50 border-blue-300 text-blue-700'
+                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <Columns3 className="w-3.5 h-3.5" />
+              <span>Columns ({selectedColumns.length}/{REPORT_COLUMNS.length})</span>
+            </button>
+          </div>
+        </div>
+
+        {showColumnPicker && (
+          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+            <span className="text-[11px] text-slate-500 font-medium mr-1">Include in table &amp; exports:</span>
+            {REPORT_COLUMNS.map((col) => {
+              const checked = selectedColumns.includes(col.key);
+              return (
+                <label
+                  key={col.key}
+                  className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition ${
+                    checked
+                      ? 'bg-blue-50 border-blue-200 text-blue-800'
+                      : 'bg-slate-50 border-slate-200 text-slate-500'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleColumn(col.key)}
+                    className="rounded border-slate-300 text-blue-600 focus:ring-0"
+                  />
+                  <span>{col.label}</span>
+                </label>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* KPI Stats Row (Live DB Metrics) */}
@@ -414,42 +622,42 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
-                <th className="py-3 px-4">Tag EPC</th>
-                <th className="py-3 px-4">Master SKU</th>
-                <th className="py-3 px-4">Product Name</th>
-                <th className="py-3 px-4">Expected Shelf</th>
-                <th className="py-3 px-4">Observed Shelf</th>
-                <th className="py-3 px-4">Reconciliation Status</th>
-                <th className="py-3 px-4 text-right">Confidence</th>
+                {activeColumnDefs.map((col) => (
+                  <th key={col.key} className={`py-3 px-4${col.key === 'confidence' ? ' text-right' : ''}`}>
+                    {col.label}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {loading && filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
+                  <td colSpan={activeColumnDefs.length} className="py-8 text-center text-slate-400">
                     Loading live reconciliation records...
                   </td>
                 </tr>
               ) : filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
-                    No reconciliation records matched your search.
+                  <td colSpan={activeColumnDefs.length} className="py-8 text-center text-slate-400">
+                    No reconciliation records matched your filters.
                   </td>
                 </tr>
               ) : (
                 filteredRows.map((row, idx) => (
-                  <tr key={row.epc || idx} className="hover:bg-slate-50/80 transition">
-                    <td className="py-2.5 px-4 font-mono font-bold text-slate-900">{row.epc}</td>
-                    <td className="py-2.5 px-4 font-mono text-slate-600">{row.sku}</td>
-                    <td className="py-2.5 px-4 font-medium text-slate-900">{row.product_name}</td>
-                    <td className="py-2.5 px-4 font-mono font-bold text-blue-600">{row.expected_shelf || 'N/A'}</td>
-                    <td className="py-2.5 px-4 font-mono font-bold text-slate-800">{row.observed_shelf && row.observed_shelf !== 'N/A' ? row.observed_shelf : 'Unread'}</td>
-                    <td className="py-2.5 px-4">
-                      <StatusBadge status={row.status} />
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">
-                      {Math.round((row.confidence || 0.95) * 100)}%
-                    </td>
+                  <tr key={`${row.epc}-${row.last_reconciled || idx}`} className="hover:bg-slate-50/80 transition">
+                    {activeColumnDefs.map((col) => {
+                      if (col.key === 'epc') return <td key={col.key} className="py-2.5 px-4 font-mono font-bold text-slate-900">{row.epc}</td>;
+                      if (col.key === 'box_id') return <td key={col.key} className="py-2.5 px-4 font-mono text-slate-600">{row.box_id || '—'}</td>;
+                      if (col.key === 'sku') return <td key={col.key} className="py-2.5 px-4 font-mono text-slate-600">{row.sku || '—'}</td>;
+                      if (col.key === 'product_name') return <td key={col.key} className="py-2.5 px-4 font-medium text-slate-900">{row.product_name || '—'}</td>;
+                      if (col.key === 'expected_shelf') return <td key={col.key} className="py-2.5 px-4 font-mono font-bold text-blue-600">{row.expected_shelf || 'N/A'}</td>;
+                      if (col.key === 'observed_shelf') return <td key={col.key} className="py-2.5 px-4 font-mono font-bold text-slate-800">{row.observed_shelf && row.observed_shelf !== 'N/A' ? row.observed_shelf : 'Unread'}</td>;
+                      if (col.key === 'status') return <td key={col.key} className="py-2.5 px-4"><StatusBadge status={row.status} /></td>;
+                      if (col.key === 'confidence') return <td key={col.key} className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">{Math.round((row.confidence || 0.95) * 100)}%</td>;
+                      if (col.key === 'source_action') return <td key={col.key} className="py-2.5 px-4 font-mono text-[11px] text-slate-500">{row.source_action || 'LIVE'}</td>;
+                      if (col.key === 'last_reconciled') return <td key={col.key} className="py-2.5 px-4 font-mono text-[11px] text-slate-500">{row.last_reconciled ? new Date(row.last_reconciled).toLocaleString() : '—'}</td>;
+                      return null;
+                    })}
                   </tr>
                 ))
               )}

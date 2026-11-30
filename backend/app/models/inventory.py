@@ -38,3 +38,20 @@ class InventoryMovement(Base):
     from_shelf = relationship("Shelf", foreign_keys=[from_shelf_id])
     to_shelf = relationship("Shelf", foreign_keys=[to_shelf_id])
 
+
+class ReconciliationHistory(Base):
+    __tablename__ = "reconciliation_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    epc = Column(String(64), index=True, nullable=False)
+    box_id = Column(String(64), nullable=True)
+    sku = Column(String(100), nullable=True)
+    product_name = Column(String(255), nullable=True)
+    expected_shelf = Column(String(50), nullable=False)
+    observed_shelf = Column(String(50), nullable=True)
+    status = Column(String(50), nullable=False)
+    confidence = Column(Float, default=1.0)
+    source_action = Column(String(50), default="RECONCILE")
+    recorded_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
+

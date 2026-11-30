@@ -4,15 +4,17 @@ import {
   CheckCircle2,
   Layers,
   Plus,
-  RefreshCw
+  RefreshCw,
+  Upload
 } from 'lucide-react';
 import { api, subscribeRealtimeSync } from '../../services/api';
 
 interface SessionGroundTruthViewProps {
   onRefresh?: () => void;
+  onOpenBatchModal?: () => void;
 }
 
-export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ onRefresh }) => {
+export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ onRefresh, onOpenBatchModal }) => {
   const [sessions, setSessions] = useState<any[]>([]);
   const [verifications, setVerifications] = useState<any[]>([]);
   const [exceptions, setExceptions] = useState<any[]>([]);
@@ -109,6 +111,15 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
         </div>
 
         <div className="flex items-center space-x-2 font-mono text-xs">
+          {onOpenBatchModal && (
+            <button
+              onClick={onOpenBatchModal}
+              className="flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-sans font-semibold shadow-xs transition cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Upload / Paste / API Handheld</span>
+            </button>
+          )}
           <button
             onClick={loadData}
             className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600 transition cursor-pointer"

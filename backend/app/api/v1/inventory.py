@@ -599,21 +599,46 @@ def assign_tag_to_product(req: AssignTagRequest, db: Session = Depends(get_db)):
     # Create or update Inventory stock record
     inv = db.query(Inventory).filter(Inventory.epc == epc).first()
     if not inv:
+        from app.models.rfid_event import RFIDEvent
+        from app.models.reader import Antenna
+        latest_evt = db.query(RFIDEvent).filter(RFIDEvent.epc == epc).order_by(RFIDEvent.observed_at.desc()).first()
+        obs_shelf_id = None
+        obs_at = None
+        if latest_evt:
+            ant = db.query(Antenna).filter(
+                (Antenna.id == latest_evt.antenna_id) | (Antenna.port_number == latest_evt.antenna_id)
+            ).first()
+            obs_shelf_id = ant.shelf_id if ant and ant.shelf_id else None
+            obs_at = latest_evt.observed_at
+
+        if obs_shelf_id is None:
+            initial_status = "LIKELY_MISSING"
+            initial_conf = 0.85
+        elif obs_shelf_id != shelf.id:
+            initial_status = "MISPLACED"
+            initial_conf = 0.95
+        else:
+            initial_status = "IN_PLACE"
+            initial_conf = 0.98
+
         inv = Inventory(
             epc=epc,
             product_id=product.id,
             expected_location_id=shelf.id,
-            observed_location_id=shelf.id,
-            status="IN_PLACE",
-            confidence=0.98,
+            observed_location_id=obs_shelf_id,
+            status=initial_status,
+            confidence=initial_conf,
             last_reconciled_at=datetime.now(timezone.utc),
-            last_observed_at=datetime.now(timezone.utc)
+            last_observed_at=obs_at
         )
         db.add(inv)
     else:
         inv.product_id = product.id
         inv.expected_location_id = shelf.id
-        if inv.observed_location_id is not None and inv.observed_location_id != shelf.id:
+        if inv.observed_location_id is None:
+            inv.status = "LIKELY_MISSING"
+            inv.confidence = 0.85
+        elif inv.observed_location_id != shelf.id:
             inv.status = "MISPLACED"
             inv.confidence = 0.95
         else:
@@ -648,20 +673,22 @@ def assign_tag_to_product(req: AssignTagRequest, db: Session = Depends(get_db)):
         Discrepancy.epc == epc,
         Discrepancy.status.in_(["NEW", "AI_ANALYZED", "PENDING_VERIFICATION", "ASSIGNED"])
     ).first()
-    if inv.status == "MISPLACED":
+    if inv.status in ("MISPLACED", "LIKELY_MISSING"):
+        root_cause_val = "MISPLACED_SHELF" if inv.status == "MISPLACED" else "NO_RF_READS_ON_EXPECTED_SHELF"
         if active_disc:
-            active_disc.discrepancy_type = "MISPLACED"
+            active_disc.discrepancy_type = inv.status
             active_disc.expected_location_id = shelf.id
             active_disc.observed_location_id = inv.observed_location_id
+            active_disc.root_cause = root_cause_val
             active_disc.predicted_state = "likely_absent_or_misplaced"
         else:
             db.add(Discrepancy(
                 epc=epc,
-                discrepancy_type="MISPLACED",
+                discrepancy_type=inv.status,
                 expected_location_id=shelf.id,
                 observed_location_id=inv.observed_location_id,
                 confidence=inv.confidence,
-                root_cause="MISPLACED_SHELF",
+                root_cause=root_cause_val,
                 status="AI_ANALYZED",
                 predicted_state="likely_absent_or_misplaced",
                 workflow_status="ai_analyzed",
@@ -674,6 +701,22 @@ def assign_tag_to_product(req: AssignTagRequest, db: Session = Depends(get_db)):
         active_disc.status = "RESOLVED"
         active_disc.resolved_at = datetime.now(timezone.utc)
         active_disc.resolution_action = "MATCHES_WMS_SHELF"
+
+    from app.services.reconciliation_service import ReconciliationService
+    obs_shelf_obj = db.query(Shelf).filter(Shelf.id == inv.observed_location_id).first() if inv.observed_location_id else None
+    ReconciliationService.record_snapshot(
+        db=db,
+        epc=epc,
+        box_id=tag.carton_id,
+        sku=product.sku,
+        product_name=product.name,
+        expected_shelf=shelf.shelf_code,
+        observed_shelf=obs_shelf_obj.shelf_code if obs_shelf_obj else None,
+        status=inv.status,
+        confidence=inv.confidence,
+        source_action="TAG_ASSIGNED",
+        force=True,
+    )
 
     db.commit()
     db.refresh(inv)

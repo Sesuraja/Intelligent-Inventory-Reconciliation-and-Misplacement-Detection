@@ -141,18 +141,16 @@ class RFIDEventCollector:
                     if epc not in existing_inv:
                         tag = db.query(RFIDTag).filter(RFIDTag.epc == epc).first()
                         if not tag:
-                            # Map tag cleanly to Master Product Catalog (no demo dummy SKU per tag)
-                            target_sku = "SKU-UHF-ASSET" if port == 2 else "SKU-UHF-CARTON"
+                            # Map newly discovered live tags to Unassigned so operators manually assign cartons & shelves
+                            target_sku = "SKU-UNASSIGNED"
                             prod = db.query(Product).filter(Product.sku == target_sku).first()
-                            if not prod:
-                                prod = db.query(Product).first()
                             if not prod:
                                 prod = Product(
                                     sku=target_sku,
-                                    name="UHF Tagged Standard Carton" if target_sku == "SKU-UHF-CARTON" else "High-Value Serialized Asset",
-                                    category="Cartons & Packaging" if target_sku == "SKU-UHF-CARTON" else "Electronics",
-                                    unit="carton" if target_sku == "SKU-UHF-CARTON" else "piece",
-                                    min_stock=5
+                                    name="Unassigned Live Tag",
+                                    category="Unassigned",
+                                    unit="piece",
+                                    min_stock=1
                                 )
                                 db.add(prod)
                                 db.flush()
@@ -160,7 +158,7 @@ class RFIDEventCollector:
                                 epc=epc,
                                 product_id=prod.id,
                                 status="ACTIVE",
-                                packaging_class="CARDBOARD" if target_sku == "SKU-UHF-CARTON" else "PLASTIC",
+                                packaging_class="CARDBOARD",
                                 assigned_at=now
                             )
                             db.add(tag)

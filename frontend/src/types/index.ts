@@ -3,6 +3,7 @@ export type NavigationTab =
   | 'inventory'
   | 'monitoring'
   | 'exceptions'
+  | 'history'
   | 'reports'
   | 'settings'
   | 'users'
@@ -25,12 +26,10 @@ export type SubPageId =
   | 'monitoring-calibration'
   | 'monitoring-stream'
   | 'monitoring-alerts'
-  // 4. AI Exceptions (5 Pages)
+  // 4. AI Exceptions (3 Pages)
   | 'exceptions-discrepancies'
-  | 'exceptions-root-cause'
   | 'exceptions-actions'
   | 'exceptions-ground-truth'
-  | 'exceptions-insights'
   // 5. Reports (2 Pages)
   | 'reports-reconciliation'
   | 'reports-exports'
@@ -285,6 +284,7 @@ export interface AuthUser {
   name: string;
   email: string;
   role: string;
+  avatarUrl?: string;
   token?: string;
   created_at?: string;
 }
