@@ -45,6 +45,17 @@ DEFAULT_SETTINGS = {
         "enable_shadow_mode": True,
         "strict_wms_tolerance": False,
         "require_operator_override_reason": True
+    },
+    "branding": {
+        "company_name": "Main Logistics Distribution Facility #4",
+        "brand_name": "Inventory AIoT",
+        "brand_subtitle": "UHF RFID • AI • Reconciliation",
+        "facility_code": "FAC-04",
+        "logo_data_url": "",
+        "gateway_host": "https://gateway.apertureventurestudio.com",
+        "gateway_latest_endpoint": "/api/v1/gateway/uhfrfid/telemetry/latest",
+        "gateway_history_endpoint": "/api/v1/gateway/uhfrfid/telemetry/history",
+        "polling_interval_ms": 5000
     }
 }
 

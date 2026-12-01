@@ -1,5 +1,5 @@
 from app.core.database import Base
-from app.models.user import User, Role
+from app.models.user import User, Role, RolePermission
 from app.models.location import Warehouse, Zone, Shelf, Bin
 from app.models.product import Product
 from app.models.rfid_tag import RFIDTag, TagAssignmentHistory
@@ -38,6 +38,7 @@ __all__ = [
     "Base",
     "User",
     "Role",
+    "RolePermission",
     "Warehouse",
     "Zone",
     "Shelf",

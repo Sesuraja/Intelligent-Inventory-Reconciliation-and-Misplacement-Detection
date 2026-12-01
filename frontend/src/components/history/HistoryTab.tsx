@@ -215,9 +215,11 @@ export const HistoryTab: React.FC = () => {
   <div class="header">
     <div class="brand">
       <div class="logo">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        ${settings.logoUrl
+          ? `<img src="${settings.logoUrl}" alt="Logo" style="width:40px;height:40px;object-fit:cover;border-radius:10px;" />`
+          : `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>
-        </svg>
+        </svg>`}
       </div>
       <div>
         <div class="company">${companyName}</div>

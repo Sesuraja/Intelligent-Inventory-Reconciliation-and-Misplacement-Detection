@@ -32,7 +32,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isMobileOpen = false,
   onCloseMobile
 }) => {
-  const { settings } = useAppSettings();
+  const { settings, hasModuleAccess } = useAppSettings();
 
   const navItems = [
     {
@@ -104,14 +104,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="flex items-center space-x-3 cursor-pointer"
               onClick={() => handleNavClick('dashboard')}
             >
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/20 flex-shrink-0">
-                <Radio className="w-5 h-5 text-white" />
-              </div>
+              {settings.logoUrl ? (
+                <img
+                  src={settings.logoUrl}
+                  alt={settings.companyName || settings.brandName}
+                  className="w-9 h-9 rounded-xl object-cover bg-white/10 border border-slate-700 shadow-lg flex-shrink-0"
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/20 flex-shrink-0">
+                  <Radio className="w-5 h-5 text-white" />
+                </div>
+              )}
               <div className="overflow-hidden">
                 <div className="flex items-center space-x-1.5">
-                  <span className="font-bold text-white text-base tracking-tight truncate">Inventory AIoT</span>
+                  <span className="font-bold text-white text-sm tracking-tight truncate">
+                    {settings.companyName || settings.brandName}
+                  </span>
                 </div>
-                <p className="text-[10px] text-blue-400 font-medium truncate">UHF RFID • AI • Reconciliation</p>
+                <p className="text-[10px] text-blue-400 font-medium truncate">
+                  {settings.brandName}{settings.brandSubtitle ? ` • ${settings.brandSubtitle}` : ''}
+                </p>
               </div>
             </div>
           </div>
@@ -125,7 +137,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Primary Navigation Menu */}
           <nav className="px-2.5 py-1 space-y-1">
-            {navItems.map((item) => {
+            {navItems.filter((item) => hasModuleAccess(item.id)).map((item) => {
               const Icon = item.icon;
               const isTabActive = currentTab === item.id;
 
@@ -164,17 +176,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
               Supporting Pages
             </span>
 
-            <button
-              onClick={() => handleNavClick('settings')}
-              className={`w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition ${
-                currentTab === 'settings'
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-              }`}
-            >
-              <Settings className="w-4 h-4 text-slate-400" />
-              <span>Settings</span>
-            </button>
+            {hasModuleAccess('settings') && (
+              <button
+                onClick={() => handleNavClick('settings')}
+                className={`w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition ${
+                  currentTab === 'settings'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                }`}
+              >
+                <Settings className="w-4 h-4 text-slate-400" />
+                <span>Settings</span>
+              </button>
+            )}
 
             <button
               onClick={() => handleNavClick('users')}
@@ -188,17 +202,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span>User & Roles</span>
             </button>
 
-            <button
-              onClick={() => handleNavClick('help')}
-              className={`w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition ${
-                currentTab === 'help'
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-              }`}
-            >
-              <BookOpen className="w-4 h-4 text-emerald-400" />
-              <span>Help & Documentation</span>
-            </button>
+            {hasModuleAccess('help') && (
+              <button
+                onClick={() => handleNavClick('help')}
+                className={`w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition ${
+                  currentTab === 'help'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                }`}
+              >
+                <BookOpen className="w-4 h-4 text-emerald-400" />
+                <span>Help & Documentation</span>
+              </button>
+            )}
           </div>
 
         </div>

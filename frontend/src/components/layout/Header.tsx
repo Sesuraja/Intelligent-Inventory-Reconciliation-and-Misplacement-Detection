@@ -41,6 +41,8 @@ export const Header: React.FC<HeaderProps> = ({
         return { title: 'Live RFID Hardware Monitoring', desc: '2-Port live antenna sweeps, raw UHF telemetry observations, signal meters and gateway status' };
       case 'exceptions':
         return { title: 'AI Discrepancy & Root-Cause Exceptions', desc: 'Automated misplacement detection, empirical evidence analysis and operator ground-truth audit' };
+      case 'history':
+        return { title: 'Real-Time System & Inventory History', desc: 'Unified chronological audit trail of reconciliation snapshots, movements, tag assignments and logs' };
       case 'reports':
         return { title: 'Inventory Audits, Demand & Cycle Counting', desc: 'Full reconciliation logs, accuracy trends, P1 demand forecasting and risk prioritizer' };
       case 'users':

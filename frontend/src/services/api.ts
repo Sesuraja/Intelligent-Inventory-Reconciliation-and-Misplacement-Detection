@@ -358,6 +358,16 @@ export const api = {
     invalidateApiCache();
     return fetchJSON<any>(`/auth/users/${id}`, { method: 'DELETE' });
   },
+  getRoles: () => fetchJSON<any[]>('/auth/roles'),
+  createRole: (data: { role_name: string; description?: string }) => {
+    invalidateApiCache();
+    return fetchJSON<any>('/auth/roles', { method: 'POST', body: JSON.stringify(data) });
+  },
+  getPermissions: () => fetchJSON<any>('/auth/permissions'),
+  updatePermission: (data: { role_name: string; module_key: string; allowed: boolean }) => {
+    invalidateApiCache();
+    return fetchJSON<any>('/auth/permissions', { method: 'PUT', body: JSON.stringify(data) });
+  },
   getMe: () => fetchJSON<any>('/auth/me'),
   login: async (email: string, pass: string) => {
     const formData = new URLSearchParams();

@@ -295,6 +295,7 @@ export interface AppSettings {
   companyName: string;
   facilityCode: string;
   systemTitle: string;
+  logoUrl?: string;
   apiHost: string;
   wsHost: string;
   gatewayHost?: string;

@@ -7,7 +7,9 @@ from typing import Dict, Any, List
 from app.core.database import get_db
 from app.core.security import verify_password, create_access_token, decode_access_token
 from app.core.config import settings
-from app.models.user import User
+from app.models.user import User, Role, RolePermission
+from app.models.discrepancy import VerificationLog
+from app.models.audit import AuditLog
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login", auto_error=False)
@@ -122,17 +124,100 @@ def get_me(current_user: User = Depends(get_current_user)):
         "created_at": current_user.created_at
     }
 
+NAV_MODULES: List[Dict[str, str]] = [
+    {"key": "dashboard", "label": "Dashboard (KPIs & Live Overview)", "group": "Application Navigation"},
+    {"key": "inventory", "label": "Inventory (Products, Tags, Layout, Cycle Counts)", "group": "Application Navigation"},
+    {"key": "wms_portal", "label": "WMS Portal (/wms-portal Master Stock)", "group": "Application Navigation"},
+    {"key": "monitoring", "label": "Live Monitoring (Readers, Antennas, Stream, Alerts)", "group": "Application Navigation"},
+    {"key": "exceptions", "label": "AI Exceptions (Discrepancies, Verifications, Ground Truth)", "group": "Application Navigation"},
+    {"key": "history", "label": "History (7-Day Real-Time Audit & Activity Log)", "group": "Application Navigation"},
+    {"key": "reports", "label": "Reports (Reconciliation & PDF/Excel/CSV/JSON Exports)", "group": "Application Navigation"},
+    {"key": "settings", "label": "Settings (System, Gateway & API Config)", "group": "Supporting Pages"},
+    {"key": "users", "label": "User & Roles (RBAC & Accounts)", "group": "Supporting Pages"},
+    {"key": "help", "label": "Help & Documentation", "group": "Supporting Pages"},
+]
+
+
+def _default_allowed(role_name: str, module_key: str) -> bool:
+    r = (role_name or "").lower()
+    if "admin" in r:
+        return True
+    if "manager" in r or "supervisor" in r:
+        return module_key not in ("settings", "users")
+    if "engineer" in r or "analyst" in r or "tech" in r:
+        return module_key in ("dashboard", "inventory", "monitoring", "exceptions", "history", "reports", "settings", "help")
+    if "viewer" in r or "auditor" in r:
+        return module_key in ("dashboard", "history", "reports", "help")
+    # Default Operator
+    return module_key in ("dashboard", "inventory", "wms_portal", "monitoring", "exceptions", "history", "help")
+
+
+def _ensure_rbac_seeded(db: Session) -> List[Role]:
+    RolePermission.__table__.create(bind=db.get_bind(), checkfirst=True)
+    roles = db.query(Role).order_by(Role.id.asc()).all()
+    if not roles:
+        default_roles = [
+            ("Administrator", "Full system access across all navigation menus and security controls"),
+            ("Warehouse Manager", "Operational oversight, discrepancy approval, reports, and history"),
+            ("Warehouse Operator", "Floor operations, tag scanning, WMS portal, and exception verification"),
+            ("Technical Engineer", "Hardware calibration, reader diagnostics, and system settings"),
+        ]
+        for r_name, r_desc in default_roles:
+            db.add(Role(role_name=r_name, description=r_desc))
+        db.commit()
+        roles = db.query(Role).order_by(Role.id.asc()).all()
+
+    valid_keys = {m["key"] for m in NAV_MODULES}
+    changed = False
+    for role in roles:
+        existing_map = {p.module_key: p for p in role.permissions}
+        for mod in NAV_MODULES:
+            if mod["key"] not in existing_map:
+                db.add(RolePermission(
+                    role_id=role.id,
+                    module_key=mod["key"],
+                    allowed=_default_allowed(role.role_name, mod["key"]),
+                ))
+                changed = True
+        for key, perm in existing_map.items():
+            if key not in valid_keys:
+                db.delete(perm)
+                changed = True
+    if changed:
+        db.commit()
+        db.expire_all()
+        roles = db.query(Role).order_by(Role.id.asc()).all()
+    return roles
+
+
 @router.get("/users")
 def get_users(db: Session = Depends(get_db)):
-    """Returns all registered users and roles for operator selection."""
-    users = db.query(User).all()
+    """Returns all registered users and roles with live database activity counts."""
+    _ensure_rbac_seeded(db)
+    users = db.query(User).order_by(User.id.asc()).all()
+    from sqlalchemy import func
+    ver_counts = dict(
+        db.query(VerificationLog.verified_by_user_id, func.count(VerificationLog.id))
+        .filter(VerificationLog.verified_by_user_id.isnot(None))
+        .group_by(VerificationLog.verified_by_user_id)
+        .all()
+    )
+    audit_counts = dict(
+        db.query(AuditLog.actor, func.count(AuditLog.id))
+        .group_by(AuditLog.actor)
+        .all()
+    )
     return [
         {
             "id": u.id,
             "name": u.name,
             "email": u.email,
             "role": u.role.role_name if u.role else "Warehouse Operator",
-            "created_at": u.created_at.isoformat() if u.created_at else None
+            "role_id": u.role_id,
+            "role_description": u.role.description if u.role else "",
+            "verifications_count": ver_counts.get(u.id, 0),
+            "audit_count": audit_counts.get(u.name, 0) + audit_counts.get(u.email, 0),
+            "created_at": u.created_at.isoformat() if u.created_at else None,
         }
         for u in users
     ]
@@ -210,7 +295,102 @@ def delete_user(id: int, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.id == id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    if db.query(User).count() <= 1:
+        raise HTTPException(status_code=400, detail="Cannot delete the last remaining user account")
     db.delete(user)
     db.commit()
     return {"success": True, "message": f"User {id} deleted successfully"}
+
+
+@router.get("/roles")
+def get_roles(db: Session = Depends(get_db)):
+    """Returns all database roles with user counts."""
+    roles = _ensure_rbac_seeded(db)
+    return [
+        {
+            "id": r.id,
+            "role_name": r.role_name,
+            "description": r.description or "",
+            "user_count": len(r.users),
+        }
+        for r in roles
+    ]
+
+
+@router.post("/roles")
+def create_role(data: Dict[str, Any], db: Session = Depends(get_db)):
+    """Creates a new database role and seeds default nav permissions."""
+    role_name = (data.get("role_name") or "").strip()
+    if not role_name:
+        raise HTTPException(status_code=400, detail="Role name is required")
+    existing = db.query(Role).filter(Role.role_name == role_name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Role already exists")
+    role = Role(role_name=role_name, description=(data.get("description") or "").strip() or f"{role_name} Access")
+    db.add(role)
+    db.commit()
+    db.refresh(role)
+    _ensure_rbac_seeded(db)
+    return {
+        "id": role.id,
+        "role_name": role.role_name,
+        "description": role.description or "",
+        "user_count": 0,
+    }
+
+
+@router.get("/permissions")
+def get_permissions(db: Session = Depends(get_db)):
+    """Returns the database-backed RBAC matrix for all roles and latest navigation modules."""
+    roles = _ensure_rbac_seeded(db)
+    role_list = [
+        {"id": r.id, "role_name": r.role_name, "description": r.description or ""}
+        for r in roles
+    ]
+    matrix: Dict[str, Dict[str, bool]] = {}
+    for r in roles:
+        matrix[r.role_name] = {p.module_key: bool(p.allowed) for p in r.permissions}
+
+    return {
+        "modules": NAV_MODULES,
+        "roles": role_list,
+        "matrix": matrix,
+    }
+
+
+@router.put("/permissions")
+def update_permission(data: Dict[str, Any], db: Session = Depends(get_db)):
+    """Persists a role's permission toggle for a navigation module into the database."""
+    _ensure_rbac_seeded(db)
+    role_name = data.get("role_name")
+    module_key = data.get("module_key")
+    allowed = data.get("allowed")
+
+    if not role_name or not module_key or allowed is None:
+        raise HTTPException(status_code=400, detail="role_name, module_key, and allowed are required")
+
+    role = db.query(Role).filter(Role.role_name == role_name).first()
+    if not role:
+        raise HTTPException(status_code=404, detail=f"Role '{role_name}' not found")
+
+    perm = (
+        db.query(RolePermission)
+        .filter(RolePermission.role_id == role.id, RolePermission.module_key == module_key)
+        .first()
+    )
+    if not perm:
+        perm = RolePermission(role_id=role.id, module_key=module_key, allowed=bool(allowed))
+        db.add(perm)
+    else:
+        perm.allowed = bool(allowed)
+
+    db.add(AuditLog(
+        action="RBAC_PERMISSION_UPDATED",
+        entity="RolePermission",
+        entity_id=f"{role.role_name}:{module_key}",
+        details={"role": role.role_name, "module_key": module_key, "allowed": bool(allowed)},
+        actor="admin",
+    ))
+    db.commit()
+    return {"success": True, "role_name": role.role_name, "module_key": module_key, "allowed": bool(allowed)}
 

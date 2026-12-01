@@ -16,7 +16,10 @@ import {
   ExternalLink,
   Cpu,
   Key,
-  Layers
+  Layers,
+  Upload,
+  Trash2,
+  Building2
 } from 'lucide-react';
 import { useAppSettings } from '../../context/SettingsContext';
 import { api } from '../../services/api';
@@ -44,11 +47,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
     settings.pollingIntervalMs || 5000
   );
 
-  // Facility Settings
+  // Company & Brand Settings
   const [brandName, setBrandName] = useState(settings.brandName);
   const [brandSubtitle, setBrandSubtitle] = useState(settings.brandSubtitle);
   const [companyName, setCompanyName] = useState(settings.companyName);
   const [facilityCode, setFacilityCode] = useState(settings.facilityCode);
+  const [logoUrl, setLogoUrl] = useState(settings.logoUrl || '');
 
   // Hardware Parameters
   const [readerSerial, setReaderSerial] = useState('100EHH5323020053');
@@ -90,7 +94,41 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
     setBrandSubtitle(settings.brandSubtitle);
     setCompanyName(settings.companyName);
     setFacilityCode(settings.facilityCode);
+    setLogoUrl(settings.logoUrl || '');
   }, [settings]);
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 160;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const resized = canvas.toDataURL('image/png');
+          setLogoUrl(resized);
+          updateSettings({ logoUrl: resized });
+        } else {
+          setLogoUrl(result);
+          updateSettings({ logoUrl: result });
+        }
+      };
+      img.onerror = () => {
+        setLogoUrl(result);
+        updateSettings({ logoUrl: result });
+      };
+      img.src = result;
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleTestGateway = async () => {
     setTestingGateway(true);
@@ -162,17 +200,35 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
         brandName: brandName.trim(),
         brandSubtitle: brandSubtitle.trim(),
         companyName: companyName.trim(),
-        facilityCode: facilityCode.trim()
+        facilityCode: facilityCode.trim(),
+        logoUrl
       });
 
-      // Update backend system settings
-      await api.updateSystemSettings({
-        facility_name: companyName.trim(),
-        facility_code: facilityCode.trim(),
-        rssi_threshold: parseFloat(rssiThreshold),
-        noise_floor: parseFloat(noiseFloor),
-        reader_serial: readerSerial.trim()
-      });
+      // Persist branding & gateway config to database
+      await Promise.allSettled([
+        api.updateSettingsCategory('branding', {
+          category: 'branding',
+          value: {
+            company_name: companyName.trim(),
+            brand_name: brandName.trim(),
+            brand_subtitle: brandSubtitle.trim(),
+            facility_code: facilityCode.trim(),
+            logo_data_url: logoUrl,
+            gateway_host: gatewayHost.trim(),
+            gateway_latest_endpoint: latestEndpoint.trim(),
+            gateway_history_endpoint: historyEndpoint.trim(),
+            polling_interval_ms: Number(pollingIntervalMs) || 5000
+          },
+          admin_user: settings.currentUser?.name || 'admin'
+        }),
+        api.updateSystemSettings({
+          facility_name: companyName.trim(),
+          facility_code: facilityCode.trim(),
+          rssi_threshold: parseFloat(rssiThreshold),
+          noise_floor: parseFloat(noiseFloor),
+          reader_serial: readerSerial.trim()
+        })
+      ]);
 
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3500);
@@ -353,43 +409,115 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
         {/* Right Column: Facility Defaults & Session (5 Cols) */}
         <div className="lg:col-span-5 space-y-6">
 
-          {/* Section 4: Facility & Branding Profile */}
+          {/* Section 4: Company & Brand Profile */}
           <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
             <div className="flex items-center space-x-2.5 pb-3 border-b border-slate-100">
-              <Sliders className="w-4 h-4 text-blue-600" />
-              <h3 className="font-bold text-sm text-slate-900">Facility & Facility Profile</h3>
+              <Building2 className="w-4 h-4 text-blue-600" />
+              <h3 className="font-bold text-sm text-slate-900">Company &amp; Brand Profile</h3>
+            </div>
+
+            {/* Logo Upload */}
+            <div className="flex items-center justify-between gap-4 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+              <div className="flex items-center space-x-3">
+                {logoUrl ? (
+                  <img
+                    src={logoUrl}
+                    alt="Company Logo"
+                    className="w-11 h-11 rounded-xl object-cover border border-slate-300 bg-white"
+                  />
+                ) : (
+                  <div className="w-11 h-11 rounded-xl bg-blue-600/10 border border-blue-200 flex items-center justify-center text-blue-600">
+                    <Radio className="w-5 h-5" />
+                  </div>
+                )}
+                <div>
+                  <span className="font-semibold text-slate-800 block">Company Logo</span>
+                  <span className="text-[11px] text-slate-500">Shown in side menu top &amp; PDF reports</span>
+                </div>
+              </div>
+              <div className="flex items-center space-x-2">
+                <label className="flex items-center space-x-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-[11px] font-semibold cursor-pointer transition">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLogoUpload}
+                    className="hidden"
+                  />
+                </label>
+                {logoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLogoUrl('');
+                      updateSettings({ logoUrl: '' });
+                    }}
+                    className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                    title="Remove Logo"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Facility Name</label>
+                <label className="block font-semibold text-slate-700 mb-1">Company Name</label>
                 <input
                   type="text"
                   value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900"
+                  onChange={(e) => {
+                    setCompanyName(e.target.value);
+                    updateSettings({ companyName: e.target.value });
+                  }}
+                  placeholder="Enter company name"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Brand Name</label>
+                  <input
+                    type="text"
+                    value={brandName}
+                    onChange={(e) => {
+                      setBrandName(e.target.value);
+                      updateSettings({ brandName: e.target.value });
+                    }}
+                    placeholder="Enter brand name"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
                   <label className="block font-semibold text-slate-700 mb-1">Facility Code</label>
                   <input
                     type="text"
                     value={facilityCode}
-                    onChange={(e) => setFacilityCode(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900"
+                    onChange={(e) => {
+                      setFacilityCode(e.target.value);
+                      updateSettings({ facilityCode: e.target.value });
+                    }}
+                    placeholder="FAC-04"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
                   />
                 </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">System Brand</label>
-                  <input
-                    type="text"
-                    value={brandName}
-                    onChange={(e) => setBrandName(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900"
-                  />
-                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Brand Subtitle</label>
+                <input
+                  type="text"
+                  value={brandSubtitle}
+                  onChange={(e) => {
+                    setBrandSubtitle(e.target.value);
+                    updateSettings({ brandSubtitle: e.target.value });
+                  }}
+                  placeholder="e.g. UHF RFID • AI • Reconciliation"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500"
+                />
               </div>
             </div>
           </div>
