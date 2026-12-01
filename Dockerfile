@@ -51,6 +51,8 @@ COPY run_server.py /app/run_server.py
 ENV PYTHONPATH=/app/backend \
     PYTHONUNBUFFERED=1 \
     DATABASE_URL="sqlite:////app/inventory_rfid.db" \
+    OPERATING_MODE="PHYSICAL" \
+    ENABLE_SIMULATOR="false" \
     PORT=8000 \
     HOST="0.0.0.0"
 
