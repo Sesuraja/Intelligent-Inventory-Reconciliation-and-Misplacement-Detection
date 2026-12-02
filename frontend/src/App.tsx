@@ -308,7 +308,7 @@ export function App() {
               </span>
             </div>
             <button
-              onClick={() => handleNavigateTab('monitoring', 'monitoring-readers')}
+              onClick={() => handleNavigateTab('inventory', 'inventory-readers')}
               className="font-bold underline text-rose-700 hover:text-rose-900"
             >
               Hardware Console
@@ -329,6 +329,10 @@ export function App() {
 
           {currentTab === 'inventory' && (
             <InventoryTab
+              liveEvents={liveEvents}
+              isLiveConnected={isLiveConnected}
+              onRefreshData={refreshRealtimeData}
+              onDeleteAntenna={handleDeleteAntenna}
               subPage={currentSubPage}
               onNavigateSubPage={(subId) => handleNavigateTab('inventory', subId as SubPageId)}
             />

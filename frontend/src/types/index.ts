@@ -12,15 +12,14 @@ export type NavigationTab =
 export type SubPageId =
   // 1. Dashboard (1 Page)
   | 'dashboard-home'
-  // 2. Inventory (3 Pages)
+  // 2. Inventory (5 Pages)
   | 'inventory-products'
   | 'inventory-tags'
-  | 'inventory-layout'
-  // 3. Live Monitoring (6 Pages)
-  | 'monitoring-readers'
-  | 'monitoring-reads'
-  | 'monitoring-handheld'
-  | 'monitoring-calibration'
+  | 'inventory-readers'
+  | 'inventory-antennas'
+  | 'inventory-handheld'
+  // 3. Live Monitoring (3 Pages)
+  | 'monitoring-3d'
   | 'monitoring-stream'
   | 'monitoring-alerts'
   // 4. AI Exceptions (3 Pages)

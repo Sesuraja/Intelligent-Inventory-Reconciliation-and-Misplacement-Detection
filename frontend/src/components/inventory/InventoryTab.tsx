@@ -16,7 +16,7 @@ import {
   Package,
   Check
 } from 'lucide-react';
-import { InventoryItem, ProductItem, ShelfItem, AntennaItem, RFIDTagItem } from '../../types';
+import { InventoryItem, ProductItem, ShelfItem, AntennaItem, RFIDTagItem, RFIDEvent } from '../../types';
 import { api, subscribeRealtimeSync } from '../../services/api';
 import { StatusBadge } from '../common/StatusBadge';
 import { LoadingState } from '../common/LoadingState';
@@ -27,17 +27,30 @@ import { CreateProductModal } from './CreateProductModal';
 import { EditProductModal } from './EditProductModal';
 import { EditShelfModal } from './EditShelfModal';
 import { WarehouseConfigModal } from './WarehouseConfigModal';
-import { WarehouseLayoutView } from './WarehouseLayoutView';
 import { AssignAntennaModal } from '../monitoring/AssignAntennaModal';
+import { ReaderStatusView } from '../monitoring/ReaderStatusView';
+import { AntennaStatusView } from '../monitoring/AntennaStatusView';
+import { HandheldScansView } from '../monitoring/HandheldScansView';
 import { useAppSettings } from '../../context/SettingsContext';
 import { Edit2, Trash2, RefreshCw, ExternalLink } from 'lucide-react';
 
 interface InventoryTabProps {
+  liveEvents?: RFIDEvent[];
+  isLiveConnected?: boolean;
+  onRefreshData?: () => void;
+  onDeleteAntenna?: (antennaId: number) => void;
   subPage?: string;
   onNavigateSubPage?: (subPageId: string) => void;
 }
 
-export const InventoryTab: React.FC<InventoryTabProps> = ({ subPage, onNavigateSubPage }) => {
+export const InventoryTab: React.FC<InventoryTabProps> = ({
+  liveEvents = [],
+  isLiveConnected = false,
+  onRefreshData,
+  onDeleteAntenna,
+  subPage,
+  onNavigateSubPage
+}) => {
   const { settings } = useAppSettings();
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [rfidTags, setRfidTags] = useState<RFIDTagItem[]>([]);
@@ -52,11 +65,14 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({ subPage, onNavigateS
   const [productSearchQuery, setProductSearchQuery] = useState('');
   const [selectedShelf, setSelectedShelf] = useState<string>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
-  const [activeSubView, setActiveSubView] = useState<'products' | 'tags' | 'layout'>('products');
+  const [activeSubView, setActiveSubView] = useState<'products' | 'tags' | 'readers' | 'antennas' | 'handheld'>('products');
+  const [selectedPortForAntenna, setSelectedPortForAntenna] = useState(1);
 
   useEffect(() => {
     if (subPage === 'inventory-tags') setActiveSubView('tags');
-    else if (subPage === 'inventory-layout') setActiveSubView('layout');
+    else if (subPage === 'inventory-readers') setActiveSubView('readers');
+    else if (subPage === 'inventory-antennas') setActiveSubView('antennas');
+    else if (subPage === 'inventory-handheld') setActiveSubView('handheld');
     else if (subPage === 'inventory-products') setActiveSubView('products');
   }, [subPage]);
 
@@ -225,14 +241,34 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({ subPage, onNavigateS
             EPC / Tags ({items.length})
           </button>
           <button
-            onClick={() => { setActiveSubView('layout'); onNavigateSubPage?.('inventory-layout'); }}
+            onClick={() => { setActiveSubView('readers'); onNavigateSubPage?.('inventory-readers'); }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'layout'
-                ? 'bg-white text-slate-900 shadow-xs font-bold'
+              activeSubView === 'readers'
+                ? 'bg-white text-blue-900 shadow-xs font-bold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Warehouse Layout
+            Readers
+          </button>
+          <button
+            onClick={() => { setActiveSubView('antennas'); onNavigateSubPage?.('inventory-antennas'); }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              activeSubView === 'antennas'
+                ? 'bg-white text-emerald-900 shadow-xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Antennas
+          </button>
+          <button
+            onClick={() => { setActiveSubView('handheld'); onNavigateSubPage?.('inventory-handheld'); }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              activeSubView === 'handheld'
+                ? 'bg-white text-purple-900 shadow-xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Handheld Scans
           </button>
         </div>
 
@@ -561,14 +597,43 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({ subPage, onNavigateS
         </div>
       )}
 
-      {/* View: Warehouse Layout */}
-      {activeSubView === 'layout' && (
-        <WarehouseLayoutView
-          shelves={shelves}
-          items={items}
+      {/* View: Readers */}
+      {activeSubView === 'readers' && (
+        <ReaderStatusView
+          readers={readers}
+          onRefresh={() => {
+            loadData(false);
+            onRefreshData?.();
+          }}
+        />
+      )}
+
+      {/* View: Antennas */}
+      {activeSubView === 'antennas' && (
+        <AntennaStatusView
           antennas={antennas}
-          onEditShelf={(s) => setEditingShelf(s)}
-          onConfigureWarehouse={() => setShowWarehouseConfigModal(true)}
+          shelves={shelves}
+          liveEvents={liveEvents}
+          onConfigureAntenna={(port) => {
+            setSelectedPortForAntenna(port);
+            setShowAssignAntennaModal(true);
+          }}
+          onDeleteAntenna={onDeleteAntenna}
+          onRefresh={() => {
+            loadData(false);
+            onRefreshData?.();
+          }}
+        />
+      )}
+
+      {/* View: Handheld Scans */}
+      {activeSubView === 'handheld' && (
+        <HandheldScansView
+          shelves={shelves}
+          onRefresh={() => {
+            loadData(false);
+            onRefreshData?.();
+          }}
         />
       )}
 
@@ -702,6 +767,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({ subPage, onNavigateS
         onSuccess={loadData}
         shelves={shelves}
         readers={readers}
+        initialPort={selectedPortForAntenna}
       />
 
     </div>

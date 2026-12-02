@@ -1,22 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Radio,
-  Server,
-  Activity,
-  Smartphone,
-  Sliders,
   Terminal,
-  Bell
+  Bell,
+  Box
 } from 'lucide-react';
 import { ReaderItem, AntennaItem, RFIDEvent, ShelfItem } from '../../types';
 import { api } from '../../services/api';
-import { ReaderStatusView } from './ReaderStatusView';
-import { AntennaStatusView } from './AntennaStatusView';
-import { LiveTagsView } from './LiveTagsView';
-import { HandheldScansView } from './HandheldScansView';
 import { EventStreamRawView } from './EventStreamRawView';
 import { AlertsManagementView } from './AlertsManagementView';
-import { AssignAntennaModal } from './AssignAntennaModal';
+import { Warehouse3DView } from './Warehouse3DView';
 
 interface LiveMonitoringTabProps {
   readers: ReaderItem[];
@@ -30,36 +22,26 @@ interface LiveMonitoringTabProps {
 }
 
 export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
-  readers,
   antennas,
   liveEvents,
   isLiveConnected,
-  onRefreshData,
-  onDeleteAntenna,
   subPage,
   onNavigateSubPage
 }) => {
   const [shelves, setShelves] = useState<ShelfItem[]>([]);
-  const [activeSubView, setActiveSubView] = useState<'readers' | 'antennas' | 'tags' | 'handheld' | 'stream' | 'alerts'>('readers');
-
-  // Antenna Modal
-  const [showAssignAntennaModal, setShowAssignAntennaModal] = useState(false);
-  const [selectedPortForAntenna, setSelectedPortForAntenna] = useState(1);
+  const [activeSubView, setActiveSubView] = useState<'3d' | 'stream' | 'alerts'>('3d');
 
   useEffect(() => {
     api.getShelves().then(setShelves).catch(console.error);
   }, []);
 
   useEffect(() => {
-    if (subPage === 'monitoring-readers') setActiveSubView('readers');
-    else if (subPage === 'monitoring-antennas') setActiveSubView('antennas');
-    else if (subPage === 'monitoring-tags' || subPage === 'monitoring-reads') setActiveSubView('tags');
-    else if (subPage === 'monitoring-handheld') setActiveSubView('handheld');
-    else if (subPage === 'monitoring-stream') setActiveSubView('stream');
+    if (subPage === 'monitoring-stream') setActiveSubView('stream');
     else if (subPage === 'monitoring-alerts') setActiveSubView('alerts');
+    else if (subPage === 'monitoring-3d') setActiveSubView('3d');
   }, [subPage]);
 
-  const handleSubNav = (view: 'readers' | 'antennas' | 'tags' | 'handheld' | 'stream' | 'alerts', id: string) => {
+  const handleSubNav = (view: '3d' | 'stream' | 'alerts', id: string) => {
     setActiveSubView(view);
     onNavigateSubPage?.(id);
   };
@@ -67,55 +49,19 @@ export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
   return (
     <div className="space-y-6">
       
-      {/* 6-View Dedicated Subnavigation Tabs */}
+      {/* Dedicated Subnavigation Tabs */}
       <div className="bg-white border border-slate-200/90 p-3 rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
           <button
-            onClick={() => handleSubNav('readers', 'monitoring-readers')}
+            onClick={() => handleSubNav('3d', 'monitoring-3d')}
             className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'readers'
-                ? 'bg-white text-blue-900 shadow-xs font-bold'
+              activeSubView === '3d'
+                ? 'bg-white text-cyan-900 shadow-xs font-bold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Server className="w-3.5 h-3.5 text-blue-600" />
-            <span>Readers</span>
-          </button>
-
-          <button
-            onClick={() => handleSubNav('antennas', 'monitoring-antennas')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'antennas'
-                ? 'bg-white text-emerald-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Radio className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Antennas</span>
-          </button>
-
-          <button
-            onClick={() => handleSubNav('tags', 'monitoring-tags')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'tags'
-                ? 'bg-white text-indigo-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Activity className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Tags</span>
-          </button>
-
-          <button
-            onClick={() => handleSubNav('handheld', 'monitoring-handheld')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'handheld'
-                ? 'bg-white text-purple-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Smartphone className="w-3.5 h-3.5 text-purple-600" />
-            <span>Handheld Scans</span>
+            <Box className="w-3.5 h-3.5 text-cyan-600" />
+            <span>3D Warehouse</span>
           </button>
 
           <button
@@ -139,7 +85,7 @@ export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
             }`}
           >
             <Bell className="w-3.5 h-3.5 text-rose-600" />
-            <span>Alerts & Faults</span>
+            <span>Alerts &amp; Faults</span>
           </button>
         </div>
 
@@ -150,39 +96,12 @@ export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
       </div>
 
       {/* Render Active Sub-Page */}
-      {activeSubView === 'readers' && (
-        <ReaderStatusView
-          readers={readers}
-          onRefresh={onRefreshData}
-        />
-      )}
-
-      {activeSubView === 'antennas' && (
-        <AntennaStatusView
-          antennas={antennas}
+      {activeSubView === '3d' && (
+        <Warehouse3DView
           shelves={shelves}
-          liveEvents={liveEvents}
-          onConfigureAntenna={(port) => {
-            setSelectedPortForAntenna(port);
-            setShowAssignAntennaModal(true);
-          }}
-          onDeleteAntenna={onDeleteAntenna}
-          onRefresh={onRefreshData}
-        />
-      )}
-
-      {activeSubView === 'tags' && (
-        <LiveTagsView
+          antennas={antennas}
           liveEvents={liveEvents}
           isLiveConnected={isLiveConnected}
-          onRefresh={onRefreshData}
-        />
-      )}
-
-      {activeSubView === 'handheld' && (
-        <HandheldScansView
-          shelves={shelves}
-          onRefresh={onRefreshData}
         />
       )}
 
@@ -196,20 +115,6 @@ export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
       {activeSubView === 'alerts' && (
         <AlertsManagementView />
       )}
-
-      {/* Assign Antenna Modal */}
-      <AssignAntennaModal
-        isOpen={showAssignAntennaModal}
-        onClose={() => setShowAssignAntennaModal(false)}
-        onSuccess={() => {
-          onRefreshData();
-          api.getShelves().then(setShelves).catch(console.error);
-        }}
-        shelves={shelves}
-        readers={readers}
-        initialPort={selectedPortForAntenna}
-      />
-
     </div>
   );
 };
