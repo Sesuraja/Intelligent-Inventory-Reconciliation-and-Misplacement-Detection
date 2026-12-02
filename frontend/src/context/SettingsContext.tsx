@@ -3,23 +3,23 @@ import { AppSettings, AuthUser } from '../types';
 import { api } from '../services/api';
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  brandName: 'Inventory AIoT',
-  brandSubtitle: 'Reconciliation & Diagnostics',
-  companyName: 'Main Logistics Distribution Facility #4',
-  facilityCode: 'FAC-04',
-  systemTitle: 'Intelligent Inventory Reconciliation & Misplacement Detection System',
+  brandName: '',
+  brandSubtitle: '',
+  companyName: '',
+  facilityCode: '',
+  systemTitle: '',
   logoUrl: '',
   apiHost: '',
   wsHost: '',
-  gatewayHost: 'https://gateway.apertureventurestudio.com',
-  gatewayLatestEndpoint: '/api/v1/gateway/uhfrfid/telemetry/latest',
-  gatewayHistoryEndpoint: '/api/v1/gateway/uhfrfid/telemetry/history',
+  gatewayHost: '',
+  gatewayLatestEndpoint: '',
+  gatewayHistoryEndpoint: '',
   pollingIntervalMs: 5000,
   currentUser: {
-    id: 1,
-    name: 'Sarah Jenkins',
-    email: 'admin@warehouse.io',
-    role: 'Administrator',
+    id: 0,
+    name: '',
+    email: '',
+    role: '',
     token: ''
   }
 };
@@ -98,28 +98,50 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const refreshRbac = useCallback(async () => {
     try {
-      const [permRes, catRes] = await Promise.allSettled([
+      const [permRes, catRes, usersRes] = await Promise.allSettled([
         api.getPermissions(),
-        api.getSettingsCategories()
+        api.getSettingsCategories(),
+        api.getUsers()
       ]);
       if (permRes.status === 'fulfilled' && permRes.value?.matrix) {
         setRbacMatrix(permRes.value.matrix);
       }
-      if (catRes.status === 'fulfilled' && catRes.value?.branding) {
-        const b = catRes.value.branding;
-        setSettings((prev) => ({
-          ...prev,
-          companyName: b.company_name ?? prev.companyName,
-          brandName: b.brand_name ?? prev.brandName,
-          brandSubtitle: b.brand_subtitle ?? prev.brandSubtitle,
-          facilityCode: b.facility_code ?? prev.facilityCode,
-          logoUrl: b.logo_data_url ?? prev.logoUrl,
-          gatewayHost: b.gateway_host ?? prev.gatewayHost,
-          gatewayLatestEndpoint: b.gateway_latest_endpoint ?? prev.gatewayLatestEndpoint,
-          gatewayHistoryEndpoint: b.gateway_history_endpoint ?? prev.gatewayHistoryEndpoint,
-          pollingIntervalMs: b.polling_interval_ms ?? prev.pollingIntervalMs,
-        }));
-      }
+      setSettings((prev) => {
+        let next = { ...prev };
+        if (catRes.status === 'fulfilled' && catRes.value?.branding) {
+          const b = catRes.value.branding;
+          next = {
+            ...next,
+            companyName: b.company_name ?? next.companyName,
+            brandName: b.brand_name ?? next.brandName,
+            brandSubtitle: b.brand_subtitle ?? next.brandSubtitle,
+            facilityCode: b.facility_code ?? next.facilityCode,
+            logoUrl: b.logo_data_url ?? next.logoUrl,
+            gatewayHost: b.gateway_host ?? next.gatewayHost,
+            gatewayLatestEndpoint: b.gateway_latest_endpoint ?? next.gatewayLatestEndpoint,
+            gatewayHistoryEndpoint: b.gateway_history_endpoint ?? next.gatewayHistoryEndpoint,
+            pollingIntervalMs: b.polling_interval_ms ?? next.pollingIntervalMs,
+          };
+        }
+        if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value) && usersRes.value.length > 0) {
+          const dbUsers = usersRes.value;
+          const matched = dbUsers.find(
+            (u: any) =>
+              (next.currentUser?.email && u.email?.toLowerCase() === next.currentUser.email.toLowerCase()) ||
+              (next.currentUser?.id && u.id === next.currentUser.id)
+          ) || dbUsers[0];
+          if (matched) {
+            next.currentUser = {
+              ...next.currentUser,
+              id: matched.id,
+              name: matched.name,
+              email: matched.email,
+              role: matched.role || next.currentUser.role,
+            };
+          }
+        }
+        return next;
+      });
     } catch (e) {
       console.warn('Could not load RBAC/branding settings:', e);
     }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, User, Camera, KeyRound, CheckCircle2, Trash2 } from 'lucide-react';
 import { useAppSettings } from '../../context/SettingsContext';
+import { api } from '../../services/api';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -57,7 +58,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
     reader.readAsDataURL(file);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSavedMsg(null);
@@ -82,21 +83,44 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
       }
     }
 
-    setCurrentUser({
-      ...settings.currentUser,
-      name: name.trim(),
-      email: email.trim() || settings.currentUser.email,
-      avatarUrl
-    });
+    try {
+      let updatedUser = {
+        id: settings.currentUser.id,
+        name: name.trim(),
+        email: email.trim() || settings.currentUser.email,
+        role: settings.currentUser.role,
+      };
+      if (settings.currentUser.id && settings.currentUser.id > 0) {
+        const res = await api.updateUser(settings.currentUser.id, {
+          name: updatedUser.name,
+          email: updatedUser.email,
+          ...(newPassword ? { current_password: currentPassword, password: newPassword } : {}),
+        });
+        updatedUser = {
+          id: res.id,
+          name: res.name,
+          email: res.email,
+          role: res.role,
+        };
+      }
 
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setSavedMsg(newPassword ? 'Profile and password updated successfully.' : 'Profile updated successfully.');
-    setTimeout(() => {
-      setSavedMsg(null);
-      onClose();
-    }, 900);
+      setCurrentUser({
+        ...settings.currentUser,
+        ...updatedUser,
+        avatarUrl
+      });
+
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setSavedMsg(newPassword ? 'Profile and password saved to database.' : 'Profile saved to database.');
+      setTimeout(() => {
+        setSavedMsg(null);
+        onClose();
+      }, 900);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to save profile changes to database.');
+    }
   };
 
   const initials = (name || settings.currentUser.name || 'U')

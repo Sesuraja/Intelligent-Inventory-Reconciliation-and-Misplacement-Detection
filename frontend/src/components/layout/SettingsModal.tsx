@@ -135,16 +135,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
-  const handleSaveUser = (e: React.FormEvent) => {
+  const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    setCurrentUser({
-      id: settings.currentUser.id || 1,
-      name: userName.trim() || 'Warehouse Admin',
-      email: userEmail.trim() || 'admin@warehouse.io',
-      role: userRole,
-      token: userToken.trim()
-    });
-    showSavedNotice('User authentication profile saved!');
+    try {
+      let updated = {
+        id: settings.currentUser.id || 0,
+        name: userName.trim(),
+        email: userEmail.trim(),
+        role: userRole,
+      };
+      if (settings.currentUser.id && settings.currentUser.id > 0) {
+        const res = await api.updateUser(settings.currentUser.id, {
+          name: updated.name,
+          email: updated.email,
+          role: updated.role,
+        });
+        updated = { id: res.id, name: res.name, email: res.email, role: res.role };
+      }
+      setCurrentUser({
+        ...updated,
+        token: userToken.trim()
+      });
+      showSavedNotice('User profile saved to database!');
+    } catch (err: any) {
+      showSavedNotice(err?.message || 'Failed to save user to database');
+    }
   };
 
   const handleSwitchUser = (u: any) => {

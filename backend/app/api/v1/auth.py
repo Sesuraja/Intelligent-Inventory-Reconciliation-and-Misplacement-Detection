@@ -262,17 +262,27 @@ def create_user(data: Dict[str, Any], db: Session = Depends(get_db)):
 
 @router.patch("/users/{id}")
 def update_user(id: int, updates: Dict[str, Any], db: Session = Depends(get_db)):
-    """Updates user properties and permissions."""
+    """Updates user properties, role, and password in the database."""
+    from app.core.security import get_password_hash
     user = db.query(User).filter(User.id == id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    if "name" in updates:
-        user.name = updates["name"]
-    if "email" in updates:
-        user.email = updates["email"]
-    if "role" in updates:
-        from app.models.user import Role
-        role_name = updates["role"]
+    if "name" in updates and updates["name"]:
+        user.name = str(updates["name"]).strip()
+    if "email" in updates and updates["email"]:
+        new_email = str(updates["email"]).strip()
+        dup = db.query(User).filter(User.email == new_email, User.id != id).first()
+        if dup:
+            raise HTTPException(status_code=400, detail="Email is already in use by another account")
+        user.email = new_email
+    new_pwd = updates.get("password") or updates.get("new_password")
+    if new_pwd:
+        curr_pwd = updates.get("current_password")
+        if curr_pwd is not None and not verify_password(curr_pwd, user.password_hash):
+            raise HTTPException(status_code=400, detail="Current password is incorrect")
+        user.password_hash = get_password_hash(str(new_pwd))
+    if "role" in updates and updates["role"]:
+        role_name = str(updates["role"]).strip()
         role = db.query(Role).filter(Role.role_name == role_name).first()
         if not role:
             role = Role(role_name=role_name, description=f"{role_name} Access")
@@ -280,6 +290,13 @@ def update_user(id: int, updates: Dict[str, Any], db: Session = Depends(get_db))
             db.commit()
             db.refresh(role)
         user.role_id = role.id
+    db.add(AuditLog(
+        action="USER_UPDATED",
+        entity="User",
+        entity_id=str(user.id),
+        details={"name": user.name, "email": user.email, "password_changed": bool(new_pwd)},
+        actor=user.name,
+    ))
     db.commit()
     db.refresh(user)
     return {

@@ -32,15 +32,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
   const { settings, updateSettings, resetToDefaults } = useAppSettings();
 
   // Local Form State
-  const [gatewayHost, setGatewayHost] = useState(
-    settings.gatewayHost || 'https://gateway.apertureventurestudio.com'
-  );
-  const [latestEndpoint, setLatestEndpoint] = useState(
-    settings.gatewayLatestEndpoint || '/api/v1/gateway/uhfrfid/telemetry/latest'
-  );
-  const [historyEndpoint, setHistoryEndpoint] = useState(
-    settings.gatewayHistoryEndpoint || '/api/v1/gateway/uhfrfid/telemetry/history'
-  );
+  const [gatewayHost, setGatewayHost] = useState(settings.gatewayHost || '');
+  const [latestEndpoint, setLatestEndpoint] = useState(settings.gatewayLatestEndpoint || '');
+  const [historyEndpoint, setHistoryEndpoint] = useState(settings.gatewayHistoryEndpoint || '');
   const [apiHost, setApiHost] = useState(settings.apiHost || '');
   const [wsHost, setWsHost] = useState(settings.wsHost || '');
   const [pollingIntervalMs, setPollingIntervalMs] = useState(
@@ -55,7 +49,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
   const [logoUrl, setLogoUrl] = useState(settings.logoUrl || '');
 
   // Hardware Parameters
-  const [readerSerial, setReaderSerial] = useState('100EHH5323020053');
+  const [readerSerial, setReaderSerial] = useState('');
   const [rssiThreshold, setRssiThreshold] = useState('-68.0');
   const [noiseFloor, setNoiseFloor] = useState('-85.0');
   const [abstainBandLow, setAbstainBandLow] = useState('0.45');
@@ -84,9 +78,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setGatewayHost(settings.gatewayHost || 'https://gateway.apertureventurestudio.com');
-    setLatestEndpoint(settings.gatewayLatestEndpoint || '/api/v1/gateway/uhfrfid/telemetry/latest');
-    setHistoryEndpoint(settings.gatewayHistoryEndpoint || '/api/v1/gateway/uhfrfid/telemetry/history');
+    setGatewayHost(settings.gatewayHost || '');
+    setLatestEndpoint(settings.gatewayLatestEndpoint || '');
+    setHistoryEndpoint(settings.gatewayHistoryEndpoint || '');
     setApiHost(settings.apiHost || '');
     setWsHost(settings.wsHost || '');
     setPollingIntervalMs(settings.pollingIntervalMs || 5000);

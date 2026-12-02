@@ -11,6 +11,7 @@ import {
   Activity
 } from 'lucide-react';
 import { NavigationTab } from '../../types';
+import { useAppSettings } from '../../context/SettingsContext';
 
 interface NavbarProps {
   currentTab: NavigationTab;
@@ -29,6 +30,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   isLiveConnected,
   readerOnline
 }) => {
+  const { settings } = useAppSettings();
+  const displayName = settings.currentUser?.name || 'Operator';
+  const displayRole = settings.currentUser?.role || 'User';
+  const initials = displayName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'OP';
   const navItems = [
     { id: 'dashboard' as NavigationTab, label: '1. Dashboard', icon: LayoutDashboard },
     { id: 'inventory' as NavigationTab, label: '2. Inventory', icon: Boxes },
@@ -113,11 +118,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="flex items-center space-x-2 pl-2 border-l border-slate-800 cursor-pointer hover:opacity-90"
             >
               <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-blue-400 text-xs font-bold">
-                SJ
+                {initials}
               </div>
               <div className="hidden xl:block text-left">
-                <p className="text-xs font-semibold text-slate-200 leading-none">Sarah Jenkins</p>
-                <p className="text-[10px] text-slate-500 uppercase mt-0.5">Admin</p>
+                <p className="text-xs font-semibold text-slate-200 leading-none">{displayName}</p>
+                <p className="text-[10px] text-slate-500 uppercase mt-0.5">{displayRole}</p>
               </div>
             </div>
 
