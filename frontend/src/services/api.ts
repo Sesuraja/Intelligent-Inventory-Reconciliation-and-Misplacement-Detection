@@ -448,12 +448,24 @@ export const api = {
   // Alerts Management Module
   getAlerts: (status?: string) =>
     fetchJSON<any[]>(`/alerts${status ? `?status=${encodeURIComponent(status)}` : ''}`),
-  acknowledgeAlert: (id: string, user: string = 'operator') =>
-    fetchJSON<any>(`/alerts/${id}/acknowledge?user=${encodeURIComponent(user)}`, { method: 'POST' }),
-  snoozeAlert: (id: string, minutes: number = 30) =>
-    fetchJSON<any>(`/alerts/${id}/snooze?snooze_minutes=${minutes}`, { method: 'POST' }),
-  resolveAlert: (id: string, user: string = 'operator') =>
-    fetchJSON<any>(`/alerts/${id}/resolve?user=${encodeURIComponent(user)}`, { method: 'POST' }),
+  acknowledgeAlert: (id: string, user: string = 'operator') => {
+    invalidateApiCache();
+    return fetchJSON<any>(`/alerts/${id}/acknowledge`, {
+      method: 'POST',
+      body: JSON.stringify({ actor: user })
+    });
+  },
+  snoozeAlert: (id: string, minutes: number = 30) => {
+    invalidateApiCache();
+    return fetchJSON<any>(`/alerts/${id}/snooze`, {
+      method: 'POST',
+      body: JSON.stringify({ snooze_minutes: minutes })
+    });
+  },
+  resolveAlert: (id: string, user: string = 'operator') => {
+    invalidateApiCache();
+    return fetchJSON<any>(`/alerts/${id}/resolve?actor=${encodeURIComponent(user)}`, { method: 'POST' });
+  },
 
   // Prioritized Cycle Counting Workflow
   generateCycleCount: (payload: { time_budget_minutes: number; created_by: string; min_risk_threshold?: number }) =>

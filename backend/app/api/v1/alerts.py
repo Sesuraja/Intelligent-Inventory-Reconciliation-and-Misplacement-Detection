@@ -45,6 +45,114 @@ class AlertResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+def _sync_live_alerts(db: Session) -> None:
+    """Synchronizes real-time hardware, telemetry, and discrepancy faults into the alerts table."""
+    from app.models.reader import Reader, Antenna
+    from app.models.discrepancy import Discrepancy
+    from app.models.rfid_event import RFIDEvent
+    from app.models.inventory import Inventory
+
+    now = datetime.now(timezone.utc)
+    active_sources = set()
+
+    def _ensure_alert(source: str, alert_type: str, severity: str, title: str, description: str, meta: Dict[str, Any]):
+        active_sources.add(source)
+        existing = (
+            db.query(Alert)
+            .filter(Alert.source == source, Alert.status.in_(["active", "acknowledged", "snoozed"]))
+            .first()
+        )
+        if not existing:
+            db.add(Alert(
+                alert_type=alert_type,
+                severity=severity,
+                title=title,
+                description=description,
+                source=source,
+                channels=["ui", "websocket"],
+                metadata_json=meta,
+                status="active",
+            ))
+
+    # 1. Reader Outages
+    for r in db.query(Reader).all():
+        src = f"reader:{r.reader_code}"
+        if (r.status or "").upper() != "ONLINE":
+            _ensure_alert(
+                source=src,
+                alert_type="reader_outage",
+                severity="critical",
+                title=f"RFID Reader Offline: {r.reader_code}",
+                description=f"Reader {r.reader_code} ({r.ip_address or 'N/A'}) is reporting status '{r.status}'.",
+                meta={"reader_id": r.id, "reader_code": r.reader_code, "status": r.status},
+            )
+
+    # 2. Inactive / Faulted Antennas
+    for a in db.query(Antenna).all():
+        src = f"antenna:{a.id}"
+        if not a.is_active:
+            _ensure_alert(
+                source=src,
+                alert_type="antenna_fault",
+                severity="high",
+                title=f"Antenna Port {a.port_number} Disabled / Faulted",
+                description=f"Antenna port {a.port_number} is inactive and not capturing shelf telemetry.",
+                meta={"antenna_id": a.id, "port_number": a.port_number},
+            )
+
+    # 3. Open Inventory Discrepancies
+    open_discs = (
+        db.query(Discrepancy)
+        .filter(Discrepancy.status.in_(["NEW", "AI_ANALYZED", "PENDING_VERIFICATION", "ASSIGNED"]))
+        .all()
+    )
+    for d in open_discs:
+        src = f"disc:{d.epc}"
+        sev = "high" if d.discrepancy_type in ("MISPLACED", "LIKELY_MISSING") else "medium"
+        _ensure_alert(
+            source=src,
+            alert_type="high_confidence_discrepancy",
+            severity=sev,
+            title=f"{d.discrepancy_type} Detected: {d.epc}",
+            description=f"Tag {d.epc} flagged as {d.discrepancy_type} (confidence {round((d.confidence or 0) * 100)}%, cause: {d.root_cause or 'N/A'}).",
+            meta={"epc": d.epc, "discrepancy_id": d.id, "discrepancy_type": d.discrepancy_type},
+        )
+
+    # 4. Telemetry Staleness Check
+    inv_count = db.query(Inventory).count()
+    if inv_count > 0:
+        latest_evt = db.query(RFIDEvent).order_by(RFIDEvent.observed_at.desc()).first()
+        stale = False
+        if not latest_evt or not latest_evt.observed_at:
+            stale = True
+        else:
+            evt_dt = latest_evt.observed_at.replace(tzinfo=timezone.utc) if latest_evt.observed_at.tzinfo is None else latest_evt.observed_at
+            if (now - evt_dt) > timedelta(minutes=10):
+                stale = True
+        if stale:
+            _ensure_alert(
+                source="telemetry:gateway",
+                alert_type="stale_data",
+                severity="medium",
+                title="UHF RFID Telemetry Feed Stale",
+                description="No new gateway RFID observations recorded in the last 10 minutes.",
+                meta={"inventory_count": inv_count},
+            )
+
+    # Auto-resolve system-generated alerts whose fault condition cleared
+    auto_prefixes = ("reader:", "antenna:", "disc:", "telemetry:")
+    open_auto = (
+        db.query(Alert)
+        .filter(Alert.status.in_(["active", "acknowledged", "snoozed"]))
+        .all()
+    )
+    for al in open_auto:
+        if al.source and al.source.startswith(auto_prefixes) and al.source not in active_sources:
+            al.status = "resolved"
+
+    db.commit()
+
+
 @router.get("", response_model=List[AlertResponse])
 def list_alerts(
     status: Optional[str] = None,
@@ -54,6 +162,7 @@ def list_alerts(
     db: Session = Depends(get_db)
 ):
     """Lists alerts with optional filtering by status, severity, and type."""
+    _sync_live_alerts(db)
     query = db.query(Alert)
     if status:
         query = query.filter(Alert.status == status)

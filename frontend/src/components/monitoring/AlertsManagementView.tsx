@@ -13,35 +13,43 @@ import {
   Moon,
   ShieldAlert
 } from 'lucide-react';
-import { api } from '../../services/api';
+import { api, subscribeRealtimeSync } from '../../services/api';
+import { useAppSettings } from '../../context/SettingsContext';
 
 export const AlertsManagementView: React.FC = () => {
+  const { settings } = useAppSettings();
   const [alerts, setAlerts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [actingId, setActingId] = useState<string | null>(null);
 
   useEffect(() => {
-    loadAlerts();
+    loadAlerts(false);
+    const timer = setInterval(() => loadAlerts(true), 5000);
+    const unsubscribe = subscribeRealtimeSync(() => loadAlerts(true));
+    return () => {
+      clearInterval(timer);
+      unsubscribe();
+    };
   }, [statusFilter]);
 
-  const loadAlerts = async () => {
-    setLoading(true);
+  const loadAlerts = async (silent: boolean = false) => {
+    if (!silent) setLoading(true);
     try {
       const data = await api.getAlerts(statusFilter || undefined);
       setAlerts(data || []);
     } catch (err) {
       console.warn('Failed to load alerts', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   const handleAcknowledge = async (id: string) => {
     setActingId(id);
     try {
-      await api.acknowledgeAlert(id, 'Warehouse Supervisor');
-      await loadAlerts();
+      await api.acknowledgeAlert(id, settings.currentUser?.name || 'Warehouse Supervisor');
+      await loadAlerts(true);
     } catch (err: any) {
       alert(`Acknowledge failed: ${err.message}`);
     } finally {
@@ -53,7 +61,7 @@ export const AlertsManagementView: React.FC = () => {
     setActingId(id);
     try {
       await api.snoozeAlert(id, minutes);
-      await loadAlerts();
+      await loadAlerts(true);
     } catch (err: any) {
       alert(`Snooze failed: ${err.message}`);
     } finally {
@@ -64,8 +72,8 @@ export const AlertsManagementView: React.FC = () => {
   const handleResolve = async (id: string) => {
     setActingId(id);
     try {
-      await api.resolveAlert(id, 'Warehouse Supervisor');
-      await loadAlerts();
+      await api.resolveAlert(id, settings.currentUser?.name || 'Warehouse Supervisor');
+      await loadAlerts(true);
     } catch (err: any) {
       alert(`Resolve failed: ${err.message}`);
     } finally {
@@ -104,8 +112,8 @@ export const AlertsManagementView: React.FC = () => {
             <option value="resolved">Resolved</option>
           </select>
           <button
-            onClick={loadAlerts}
-            className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600"
+            onClick={() => loadAlerts(false)}
+            className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>

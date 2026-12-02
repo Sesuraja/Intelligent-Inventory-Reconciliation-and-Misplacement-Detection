@@ -27,10 +27,7 @@ import { CreateProductModal } from './CreateProductModal';
 import { EditProductModal } from './EditProductModal';
 import { EditShelfModal } from './EditShelfModal';
 import { WarehouseConfigModal } from './WarehouseConfigModal';
-import { WMSSandboxView } from './WMSSandboxView';
 import { WarehouseLayoutView } from './WarehouseLayoutView';
-import { InventoryHistoryView } from './InventoryHistoryView';
-import { CycleCountWorkflowView } from './CycleCountWorkflowView';
 import { AssignAntennaModal } from '../monitoring/AssignAntennaModal';
 import { useAppSettings } from '../../context/SettingsContext';
 import { Edit2, Trash2, RefreshCw, ExternalLink } from 'lucide-react';
@@ -55,14 +52,11 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({ subPage, onNavigateS
   const [productSearchQuery, setProductSearchQuery] = useState('');
   const [selectedShelf, setSelectedShelf] = useState<string>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
-  const [activeSubView, setActiveSubView] = useState<'products' | 'tags' | 'layout' | 'wms' | 'history' | 'cycle-counts'>('products');
+  const [activeSubView, setActiveSubView] = useState<'products' | 'tags' | 'layout'>('products');
 
   useEffect(() => {
     if (subPage === 'inventory-tags') setActiveSubView('tags');
     else if (subPage === 'inventory-layout') setActiveSubView('layout');
-    else if (subPage === 'inventory-wms') setActiveSubView('wms');
-    else if (subPage === 'inventory-history') setActiveSubView('history');
-    else if (subPage === 'inventory-cycle-counts') setActiveSubView('cycle-counts');
     else if (subPage === 'inventory-products') setActiveSubView('products');
   }, [subPage]);
 
@@ -240,55 +234,10 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({ subPage, onNavigateS
           >
             Warehouse Layout
           </button>
-          <button
-            onClick={() => { setActiveSubView('wms'); onNavigateSubPage?.('inventory-wms'); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'wms'
-                ? 'bg-white text-blue-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            WMS & Sync
-          </button>
-          <button
-            onClick={() => { setActiveSubView('history'); onNavigateSubPage?.('inventory-history'); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'history'
-                ? 'bg-white text-purple-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Inventory History
-          </button>
-          <button
-            onClick={() => { setActiveSubView('cycle-counts'); onNavigateSubPage?.('inventory-cycle-counts'); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'cycle-counts'
-                ? 'bg-white text-indigo-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Cycle Counts
-          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {activeSubView === 'tags' && (
-            <button
-              onClick={() => {
-                if (filteredItems.length > 0) {
-                  setMoveEpc(filteredItems[0].epc);
-                }
-                setShowMoveModal(true);
-              }}
-              className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition"
-            >
-              <ArrowRightLeft className="w-3.5 h-3.5" />
-              <span>Log Movement</span>
-            </button>
-          )}
-
-          {(activeSubView === 'wms' || activeSubView === 'history') && (
             <button
               onClick={() => {
                 if (filteredItems.length > 0) {
@@ -621,21 +570,6 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({ subPage, onNavigateS
           onEditShelf={(s) => setEditingShelf(s)}
           onConfigureWarehouse={() => setShowWarehouseConfigModal(true)}
         />
-      )}
-
-      {/* View: 2.4 WMS & Sync */}
-      {activeSubView === 'wms' && (
-        <WMSSandboxView shelves={shelves} onDataChanged={loadData} />
-      )}
-
-      {/* View: 2.5 Inventory History */}
-      {activeSubView === 'history' && (
-        <InventoryHistoryView shelves={shelves} />
-      )}
-
-      {/* View: Cycle Count Tasks Workflow */}
-      {activeSubView === 'cycle-counts' && (
-        <CycleCountWorkflowView />
       )}
 
       {/* Movement Modal */}
