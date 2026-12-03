@@ -28,7 +28,6 @@ const HISTORY_COLUMNS = [
   { key: 'to_location', label: 'To / Observed', defaultOn: true },
   { key: 'status_or_action', label: 'Status / Action', defaultOn: true },
   { key: 'actor', label: 'Actor / Source', defaultOn: true },
-  { key: 'details', label: 'Details', defaultOn: true },
 ] as const;
 
 type HistoryColumnKey = (typeof HISTORY_COLUMNS)[number]['key'];
@@ -118,8 +117,7 @@ export const HistoryTab: React.FC = () => {
       String(r.from_location || '').toLowerCase().includes(q) ||
       String(r.to_location || '').toLowerCase().includes(q) ||
       String(r.status_or_action || '').toLowerCase().includes(q) ||
-      String(r.actor || '').toLowerCase().includes(q) ||
-      String(r.details || '').toLowerCase().includes(q)
+      String(r.actor || '').toLowerCase().includes(q)
     );
   });
 
@@ -458,9 +456,6 @@ export const HistoryTab: React.FC = () => {
                       }
                       if (col.key === 'actor') {
                         return <td key={col.key} className="py-2.5 px-4 font-mono text-[11px] text-slate-600">{row.actor || '—'}</td>;
-                      }
-                      if (col.key === 'details') {
-                        return <td key={col.key} className="py-2.5 px-4 text-[11px] text-slate-500 max-w-xs truncate" title={row.details}>{row.details || '—'}</td>;
                       }
                       return null;
                     })}

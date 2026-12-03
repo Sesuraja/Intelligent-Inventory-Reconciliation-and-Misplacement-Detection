@@ -32,7 +32,6 @@ const REPORT_COLUMNS = [
   { key: 'expected_shelf', label: 'Expected Shelf', defaultOn: true },
   { key: 'observed_shelf', label: 'Observed Shelf', defaultOn: true },
   { key: 'status', label: 'Status', defaultOn: true },
-  { key: 'confidence', label: 'Confidence', defaultOn: true },
   { key: 'source_action', label: 'Source', defaultOn: false },
   { key: 'last_reconciled', label: 'Timestamp', defaultOn: true },
 ] as const;
@@ -165,7 +164,6 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
         if (key === 'expected_shelf') return `<td class="mono">${escapeHtml(r.expected_shelf || 'N/A')}</td>`;
         if (key === 'observed_shelf') return `<td class="mono">${escapeHtml(r.observed_shelf && r.observed_shelf !== 'N/A' ? r.observed_shelf : 'Unread')}</td>`;
         if (key === 'status') return `<td><span class="badge ${r.status === 'IN_PLACE' ? 'ok' : r.status === 'MISPLACED' ? 'warn' : 'muted'}">${escapeHtml(r.status)}</span></td>`;
-        if (key === 'confidence') return `<td class="mono right">${Math.round((Number(r.confidence) || 0.95) * 100)}%</td>`;
         if (key === 'source_action') return `<td class="mono">${escapeHtml(r.source_action || 'LIVE')}</td>`;
         if (key === 'last_reconciled') return `<td class="mono">${escapeHtml(r.last_reconciled ? new Date(r.last_reconciled).toLocaleString() : '—')}</td>`;
         return `<td></td>`;
@@ -174,7 +172,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
       const pdfCols = activeColumnDefs;
 
       const tableHeadersHtml = pdfCols
-        .map((c) => `<th${c.key === 'confidence' ? ' class="right"' : ''}>${escapeHtml(c.label)}</th>`)
+        .map((c) => `<th>${escapeHtml(c.label)}</th>`)
         .join('');
 
       const tableRowsHtml = rows
@@ -511,7 +509,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
                 {activeColumnDefs.map((col) => (
-                  <th key={col.key} className={`py-3 px-4${col.key === 'confidence' ? ' text-right' : ''}`}>
+                  <th key={col.key} className="py-3 px-4">
                     {col.label}
                   </th>
                 ))}
@@ -541,7 +539,6 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
                       if (col.key === 'expected_shelf') return <td key={col.key} className="py-2.5 px-4 font-mono font-bold text-blue-600">{row.expected_shelf || 'N/A'}</td>;
                       if (col.key === 'observed_shelf') return <td key={col.key} className="py-2.5 px-4 font-mono font-bold text-slate-800">{row.observed_shelf && row.observed_shelf !== 'N/A' ? row.observed_shelf : 'Unread'}</td>;
                       if (col.key === 'status') return <td key={col.key} className="py-2.5 px-4"><StatusBadge status={row.status} /></td>;
-                      if (col.key === 'confidence') return <td key={col.key} className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">{Math.round((row.confidence || 0.95) * 100)}%</td>;
                       if (col.key === 'source_action') return <td key={col.key} className="py-2.5 px-4 font-mono text-[11px] text-slate-500">{row.source_action || 'LIVE'}</td>;
                       if (col.key === 'last_reconciled') return <td key={col.key} className="py-2.5 px-4 font-mono text-[11px] text-slate-500">{row.last_reconciled ? new Date(row.last_reconciled).toLocaleString() : '—'}</td>;
                       return null;

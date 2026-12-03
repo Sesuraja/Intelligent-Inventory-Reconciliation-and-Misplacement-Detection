@@ -5,6 +5,7 @@ from typing import Dict, Any, Optional
 from app.models.discrepancy import Discrepancy, VerificationLog
 from app.models.inventory import Inventory, InventoryMovement
 from app.models.location import Shelf
+from app.models.wms import WMSInventory
 from app.models.audit import AuditLog
 from app.realtime.websocket_manager import ws_manager
 
@@ -69,6 +70,10 @@ class VerificationService:
                 item.expected_location_id = actual_shelf_id
                 item.observed_location_id = actual_shelf_id
                 item.status = "VERIFIED"
+                wms_item = db.query(WMSInventory).filter(WMSInventory.epc == item.epc).first()
+                if wms_item:
+                    wms_item.expected_shelf_id = actual_shelf_id
+                    wms_item.updated_at = now
                 discrepancy.status = "RESOLVED"
                 discrepancy.resolved_at = now
 
@@ -145,6 +150,10 @@ class VerificationService:
         if item and resolution_action == "UPDATE_WMS_LOCATION" and discrepancy.observed_location_id:
             item.expected_location_id = discrepancy.observed_location_id
             item.status = "IN_PLACE"
+            wms_item = db.query(WMSInventory).filter(WMSInventory.epc == item.epc).first()
+            if wms_item:
+                wms_item.expected_shelf_id = discrepancy.observed_location_id
+                wms_item.updated_at = now
 
         db.commit()
 

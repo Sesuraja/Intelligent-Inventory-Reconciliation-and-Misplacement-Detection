@@ -143,20 +143,19 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                 <th className="py-3 px-4">Antenna</th>
                 <th className="py-3 px-4">Expected</th>
                 <th className="py-3 px-4">Observed</th>
-                <th className="py-3 px-4">AI Confidence</th>
                 <th className="py-3 px-4 text-right">Inspect</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-12">
+                  <td colSpan={7} className="py-12">
                     <LoadingState message="Fetching active inventory discrepancies..." />
                   </td>
                 </tr>
               ) : filteredExceptions.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400 font-sans">
+                  <td colSpan={7} className="py-12 text-center text-slate-400 font-sans">
                     No exceptions match the selected filter. Inventory state is fully reconciled.
                   </td>
                 </tr>
@@ -205,9 +204,6 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                         ) : (
                           <span className="text-slate-400 italic">Unread</span>
                         )}
-                      </td>
-                      <td className="py-3 px-4 font-mono font-bold text-slate-800">
-                        {Math.round(exc.confidence * 100)}%
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button

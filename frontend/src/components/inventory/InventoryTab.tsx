@@ -452,20 +452,19 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                     <th className="py-3 px-4">Expected Shelf</th>
                     <th className="py-3 px-4">Observed Shelf</th>
                     <th className="py-3 px-4">Reconciliation Status</th>
-                    <th className="py-3 px-4">Confidence</th>
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
                   {loading ? (
                     <tr>
-                      <td colSpan={9} className="py-12">
+                      <td colSpan={8} className="py-12">
                         <LoadingState message="Fetching registered EPC items from database..." />
                       </td>
                     </tr>
                   ) : filteredItems.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-12">
+                      <td colSpan={8} className="py-12">
                         <EmptyState
                           title="No Inventory Found"
                           description="No tracked inventory items matched your active search or shelf filters."
@@ -514,9 +513,6 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                         </td>
                         <td className="py-3 px-4">
                           <StatusBadge status={item.status} />
-                        </td>
-                        <td className="py-3 px-4 font-mono font-semibold text-slate-800">
-                          {Math.round(item.confidence * 100)}%
                         </td>
                         <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
                           <button
