@@ -4,7 +4,12 @@ from typing import List, Optional
 import os
 
 class Settings(BaseSettings):
-    model_config = ConfigDict(case_sensitive=True, extra="ignore")
+    model_config = ConfigDict(
+        case_sensitive=True,
+        extra="ignore",
+        env_file=(".env", "backend/.env", "../.env"),
+        env_file_encoding="utf-8",
+    )
 
     PROJECT_NAME: str = "Intelligent Inventory Reconciliation & Misplacement Detection"
     VERSION: str = "1.2.0"
