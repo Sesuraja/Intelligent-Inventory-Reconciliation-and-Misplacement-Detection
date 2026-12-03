@@ -16,7 +16,6 @@ import {
   RotateCcw,
   CheckCircle2,
   AlertTriangle,
-  HelpCircle,
   Filter
 } from 'lucide-react';
 import { api, subscribeRealtimeSync } from '../../services/api';
@@ -25,15 +24,12 @@ import { CreateShelfModal } from '../inventory/CreateShelfModal';
 import { EditShelfModal } from '../inventory/EditShelfModal';
 import { CreateProductModal } from '../inventory/CreateProductModal';
 import { EditProductModal } from '../inventory/EditProductModal';
-import { StatusBadge } from '../common/StatusBadge';
 
 interface RowDraft {
   carton_id: string;
   product_id: number;
   expected_shelf_id: number;
 }
-
-type StatusFilter = 'ALL' | 'IN_PLACE' | 'ATTENTION' | 'UNASSIGNED';
 
 export const BasicWMSPortal: React.FC = () => {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
@@ -79,7 +75,6 @@ export const BasicWMSPortal: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [shelfFilter, setShelfFilter] = useState('ALL');
   const [productFilter, setProductFilter] = useState<string>('ALL');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const showToast = (type: 'success' | 'error', text: string) => {
@@ -177,23 +172,6 @@ export const BasicWMSPortal: React.FC = () => {
     tags.forEach((t) => m.set(t.epc, t));
     return m;
   }, [tags]);
-
-  const metrics = useMemo(() => {
-    let inPlace = 0;
-    let attention = 0;
-    let unassigned = 0;
-    inventory.forEach((item) => {
-      if (item.status === 'IN_PLACE') inPlace += 1;
-      else attention += 1;
-      if (!item.product_sku || item.product_sku === 'SKU-UNASSIGNED') unassigned += 1;
-    });
-    return {
-      total: inventory.length,
-      inPlace,
-      attention,
-      unassigned
-    };
-  }, [inventory]);
 
   const handleAssignSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -330,24 +308,18 @@ export const BasicWMSPortal: React.FC = () => {
         boxId.includes(q);
       const matchesShelf = shelfFilter === 'ALL' || item.expected_shelf_code === shelfFilter;
       const matchesProduct = productFilter === 'ALL' || item.product_sku === productFilter;
-      const matchesStatus =
-        statusFilter === 'ALL' ||
-        (statusFilter === 'IN_PLACE' && item.status === 'IN_PLACE') ||
-        (statusFilter === 'ATTENTION' && item.status !== 'IN_PLACE') ||
-        (statusFilter === 'UNASSIGNED' && (!item.product_sku || item.product_sku === 'SKU-UNASSIGNED'));
 
-      return matchesSearch && matchesShelf && matchesProduct && matchesStatus;
+      return matchesSearch && matchesShelf && matchesProduct;
     });
-  }, [inventory, tagMap, drafts, searchQuery, shelfFilter, productFilter, statusFilter]);
+  }, [inventory, tagMap, drafts, searchQuery, shelfFilter, productFilter]);
 
   const hasActiveFilters =
-    searchQuery.trim() !== '' || shelfFilter !== 'ALL' || productFilter !== 'ALL' || statusFilter !== 'ALL';
+    searchQuery.trim() !== '' || shelfFilter !== 'ALL' || productFilter !== 'ALL';
 
   const clearAllFilters = () => {
     setSearchQuery('');
     setShelfFilter('ALL');
     setProductFilter('ALL');
-    setStatusFilter('ALL');
   };
 
   return (
@@ -417,83 +389,40 @@ export const BasicWMSPortal: React.FC = () => {
 
       {/* Main Content */}
       <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-5">
-        {/* Summary KPI Filter Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <button
-            type="button"
-            onClick={() => setStatusFilter('ALL')}
-            className={`text-left p-4 rounded-xl border transition cursor-pointer ${
-              statusFilter === 'ALL'
-                ? 'bg-white border-blue-500 ring-2 ring-blue-500/15 shadow-xs'
-                : 'bg-white border-slate-200 hover:border-slate-300'
-            }`}
-          >
+        {/* Summary KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="p-4 rounded-xl border bg-white border-slate-200 shadow-2xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Tracked Tags
               </span>
               <Tag className="w-4 h-4 text-blue-600" />
             </div>
-            <div className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">{metrics.total}</div>
+            <div className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">{inventory.length}</div>
             <div className="text-[11px] text-slate-500 mt-0.5">All serialized EPCs</div>
-          </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setStatusFilter(statusFilter === 'IN_PLACE' ? 'ALL' : 'IN_PLACE')}
-            className={`text-left p-4 rounded-xl border transition cursor-pointer ${
-              statusFilter === 'IN_PLACE'
-                ? 'bg-white border-emerald-500 ring-2 ring-emerald-500/15 shadow-xs'
-                : 'bg-white border-slate-200 hover:border-slate-300'
-            }`}
-          >
+          <div className="p-4 rounded-xl border bg-white border-slate-200 shadow-2xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Present OK
+                Products &amp; Cartons
               </span>
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <Package className="w-4 h-4 text-emerald-600" />
             </div>
-            <div className="mt-1.5 text-2xl font-bold text-emerald-700 tabular-nums">{metrics.inPlace}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Verified on expected shelf</div>
-          </button>
+            <div className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">{products.length}</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">Master SKU definitions</div>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setStatusFilter(statusFilter === 'ATTENTION' ? 'ALL' : 'ATTENTION')}
-            className={`text-left p-4 rounded-xl border transition cursor-pointer ${
-              statusFilter === 'ATTENTION'
-                ? 'bg-white border-amber-500 ring-2 ring-amber-500/15 shadow-xs'
-                : 'bg-white border-slate-200 hover:border-slate-300'
-            }`}
-          >
+          <div className="p-4 rounded-xl border bg-white border-slate-200 shadow-2xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Needs Attention
+                Shelves
               </span>
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <Layers className="w-4 h-4 text-indigo-600" />
             </div>
-            <div className="mt-1.5 text-2xl font-bold text-amber-700 tabular-nums">{metrics.attention}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Misplaced, unread, or missing</div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter(statusFilter === 'UNASSIGNED' ? 'ALL' : 'UNASSIGNED')}
-            className={`text-left p-4 rounded-xl border transition cursor-pointer ${
-              statusFilter === 'UNASSIGNED'
-                ? 'bg-white border-indigo-500 ring-2 ring-indigo-500/15 shadow-xs'
-                : 'bg-white border-slate-200 hover:border-slate-300'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Unassigned
-              </span>
-              <HelpCircle className="w-4 h-4 text-indigo-600" />
-            </div>
-            <div className="mt-1.5 text-2xl font-bold text-indigo-700 tabular-nums">{metrics.unassigned}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Pending SKU mapping</div>
-          </button>
+            <div className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">{shelves.length}</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">Configured storage locations</div>
+          </div>
         </div>
 
         {/* Split Workspace */}
@@ -942,21 +871,20 @@ export const BasicWMSPortal: React.FC = () => {
                       <th className="py-2.5 px-3">Product / SKU</th>
                       <th className="py-2.5 px-3">Expected Shelf</th>
                       <th className="py-2.5 px-3">Observed</th>
-                      <th className="py-2.5 px-3">Status</th>
                       <th className="py-2.5 px-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {loading ? (
                       <tr>
-                        <td colSpan={8} className="py-12 text-center text-slate-400">
+                        <td colSpan={7} className="py-12 text-center text-slate-400">
                           <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-600" />
                           Loading WMS inventory...
                         </td>
                       </tr>
                     ) : filteredItems.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="py-12 text-center text-slate-400">
+                        <td colSpan={7} className="py-12 text-center text-slate-400">
                           <p className="font-medium text-slate-600">No matching inventory records</p>
                           <p className="text-[11px] mt-1">
                             {hasActiveFilters
@@ -1068,9 +996,6 @@ export const BasicWMSPortal: React.FC = () => {
                               ) : (
                                 <span className="text-slate-400 font-mono text-[11px]">—</span>
                               )}
-                            </td>
-                            <td className="py-2 px-3 whitespace-nowrap">
-                              <StatusBadge status={item.status} />
                             </td>
                             <td className="py-2 px-3 text-right whitespace-nowrap">
                               {isDirty ? (
