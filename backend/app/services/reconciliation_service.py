@@ -17,7 +17,7 @@ from app.ai.feature_engineering import FeatureEngine
 from app.ai.location_inference import location_engine
 from app.ai.read_reliability import read_reliability_model
 from app.ai.root_cause import root_cause_model
-from app.rfid.operating_mode import mode_manager
+from app.rfid.operating_mode import mode_manager, OperatingMode
 from app.realtime.websocket_manager import ws_manager
 
 def _ensure_utc(dt: Optional[datetime]) -> Optional[datetime]:

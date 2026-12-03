@@ -45,6 +45,13 @@ async def lifespan(app: FastAPI):
     # Shutdown
     logger.info("Stopping RFID Event Collector...")
     await event_collector.stop()
+    if settings.DATABASE_URL.startswith("sqlite"):
+        try:
+            with engine.connect() as conn:
+                conn.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
+        except Exception:
+            pass
+    engine.dispose()
 
 app = FastAPI(
     title=settings.PROJECT_NAME,

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   EyeOff,
+  HelpCircle,
   TrendingUp,
   Layers,
   ArrowRight,
@@ -54,8 +55,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* KPI Summary Cards Grid (4 Core WMS Metrics) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI Summary Cards Grid (5 Core WMS Metrics) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         
         {/* Total Registered */}
         <div className="bg-white border border-slate-200/90 p-4 rounded-xl shadow-xs flex flex-col justify-between">
@@ -119,6 +120,26 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <div className="mt-3">
             <div className="text-2xl font-bold text-rose-600 font-mono tracking-tight">{kpis.likely_missing}</div>
             <p className="text-[11px] text-rose-600 font-medium mt-0.5">Unseen in Live Telemetry</p>
+          </div>
+        </div>
+
+        {/* Ambiguous - Multi-Beam Overlap */}
+        <div
+          onClick={() => onNavigateTab('exceptions', 'AMBIGUOUS')}
+          className="bg-white border border-purple-200/90 hover:border-purple-400 p-4 rounded-xl shadow-xs flex flex-col justify-between cursor-pointer transition transform hover:-translate-y-0.5 group"
+        >
+          <div className="flex items-center justify-between text-purple-700">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Ambiguous</span>
+            <div className="w-7 h-7 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600 group-hover:bg-purple-100 transition">
+              <HelpCircle className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-2xl font-bold text-purple-600 font-mono tracking-tight">{kpis.ambiguous}</div>
+            <div className="flex items-center text-[11px] text-purple-700 font-semibold mt-0.5 space-x-1">
+              <span>Multi-Beam Overlap</span>
+              <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition" />
+            </div>
           </div>
         </div>
 

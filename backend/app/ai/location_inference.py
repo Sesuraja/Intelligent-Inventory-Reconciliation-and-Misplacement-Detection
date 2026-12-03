@@ -1,5 +1,5 @@
 import numpy as np
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 from scipy.special import softmax
 
 class LocationInferenceEngine:
@@ -80,11 +80,11 @@ class LocationInferenceEngine:
 
             # Retrieve antenna calibration parameters if available
             calib = (antenna_calibrations or {}).get(port, {})
-            noise_floor = calib.get("noise_floor_dbm", -85.0)
+            noise_floor = min(float(calib.get("noise_floor_dbm", -98.0)), -98.0)
             baseline_rssi = calib.get("median_rssi_baseline", -45.0)
             leakage_threshold = calib.get("cross_read_leakage_dbm", -68.0)
 
-            if read_cnt == 0 or med_rssi < (noise_floor + 2.0):
+            if read_cnt == 0 or med_rssi < noise_floor:
                 continue
 
             # 1. Multi-factor energy scoring: combines relative signal power + read frequency
@@ -163,10 +163,12 @@ class LocationInferenceEngine:
 
             top_rssi = top_candidate.get("median_rssi", -99.0)
             second_rssi = second.get("median_rssi", -99.0)
+            top_count = top_candidate.get("read_count", 0)
+            second_count = second.get("read_count", 0)
             rssi_diff = abs(top_rssi - second_rssi)
 
             # If RSSI difference is smaller than separation threshold and read counts are substantial on both
-            if rssi_diff < self.separation_threshold_db:
+            if rssi_diff < self.separation_threshold_db and min(top_count, second_count) >= 5:
                 cross_reading = True
                 if (top_prob - second_prob) < 0.28 or top_prob < 0.65:
                     is_ambiguous = True
