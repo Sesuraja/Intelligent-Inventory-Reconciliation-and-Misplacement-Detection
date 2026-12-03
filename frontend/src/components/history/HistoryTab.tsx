@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { api, subscribeRealtimeSync } from '../../services/api';
 import { useAppSettings } from '../../context/SettingsContext';
+import { escapeHtml, downloadBlobFile, openPrintPdfWindow } from '../../utils/exportUtils';
 
 type HistoryCategory = 'all' | 'reconciliation' | 'movements' | 'tag_assignments' | 'verifications' | 'audit';
 
@@ -131,20 +132,17 @@ export const HistoryTab: React.FC = () => {
     if (endDate) qs.set('end_date', endDate);
     if (searchTerm.trim()) qs.set('search', searchTerm.trim());
     if (selectedColumns.length > 0) qs.set('columns', selectedColumns.join(','));
+    if (settings.currentUser?.name) qs.set('prepared_by', settings.currentUser.name);
     return qs.toString();
   };
 
   const handleDownloadFile = async (fmt: 'json' | 'csv' | 'xlsx') => {
     setExporting(true);
     try {
-      const res = await fetch(`/api/v1/reports/export/history?${buildExportQuery(fmt)}`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `rfid_history_${category}_${new Date().toISOString().slice(0, 10)}.${fmt}`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await downloadBlobFile(
+        `/api/v1/reports/export/history?${buildExportQuery(fmt)}`,
+        `rfid_history_${category}_${new Date().toISOString().slice(0, 10)}.${fmt}`
+      );
     } catch (err) {
       console.error('History export failed:', err);
     } finally {
@@ -155,18 +153,6 @@ export const HistoryTab: React.FC = () => {
   const handleExportPDF = () => {
     setExporting(true);
     try {
-      const escapeHtml = (v: any) =>
-        String(v ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;');
-
-      const companyName = escapeHtml(settings.companyName || 'Aperture Logistics Facility');
-      const brandName = escapeHtml(settings.brandName || 'Inventory AIoT');
-      const facilityCode = escapeHtml(settings.facilityCode || 'FAC-04');
-      const operatorName = escapeHtml(settings.currentUser?.name || 'System Operator');
-      const generatedAt = new Date().toLocaleString();
-
       const headersHtml = activeColumnDefs.map((c) => `<th>${escapeHtml(c.label)}</th>`).join('');
       const rowsHtml = filteredRecords
         .map((r) => {
@@ -186,71 +172,20 @@ export const HistoryTab: React.FC = () => {
         })
         .join('');
 
-      const html = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <title>${brandName} - System History Audit Report</title>
-  <style>
-    @page { size: A4 landscape; margin: 12mm; }
-    * { box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 0; padding: 0; font-size: 10.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 14px; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo { width: 40px; height: 40px; background: #1e3a8a; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-    .company { font-size: 16px; font-weight: 800; color: #0f172a; margin: 0; }
-    .sub { font-size: 11px; color: #475569; margin: 2px 0 0; }
-    .meta { text-align: right; font-size: 10px; color: #475569; line-height: 1.5; }
-    .meta strong { color: #0f172a; }
-    .title-bar { background: #f1f5f9; border-left: 4px solid #1e3a8a; padding: 8px 12px; margin-bottom: 12px; font-weight: 700; font-size: 12.5px; color: #1e293b; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-    th { background: #1e3a8a; color: #ffffff; text-align: left; padding: 6px 7px; font-size: 9px; text-transform: uppercase; }
-    td { border-bottom: 1px solid #e2e8f0; padding: 5px 7px; font-size: 10px; }
-    tr:nth-child(even) td { background: #f8fafc; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .footer { margin-top: 14px; padding-top: 8px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; font-size: 9.5px; color: #64748b; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <div class="brand">
-      <div class="logo">
-        ${settings.logoUrl
-          ? `<img src="${settings.logoUrl}" alt="Logo" style="width:40px;height:40px;object-fit:cover;border-radius:10px;" />`
-          : `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>
-        </svg>`}
-      </div>
-      <div>
-        <div class="company">${companyName}</div>
-        <div class="sub">${brandName} • Facility ${facilityCode}</div>
-      </div>
-    </div>
-    <div class="meta">
-      <div><strong>Category:</strong> ${escapeHtml(CATEGORY_LABELS[category])}</div>
-      <div><strong>Records:</strong> ${filteredRecords.length} • <strong>Window:</strong> ${startDate || `Last ${days}d`}${endDate ? ` → ${endDate}` : ''}</div>
-      <div><strong>Generated:</strong> ${escapeHtml(generatedAt)} by ${operatorName}</div>
-    </div>
-  </div>
-  <div class="title-bar">Real-Time Inventory, Movement &amp; Audit History Ledger</div>
-  <table>
-    <thead><tr>${headersHtml}</tr></thead>
-    <tbody>${rowsHtml}</tbody>
-  </table>
-  <div class="footer">
-    <span>${companyName} (${facilityCode}) — Confidential History Audit</span>
-    <span>Live UHF RFID &amp; WMS Reconciliation System</span>
-  </div>
-  <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };</script>
-</body>
-</html>`;
-
-      const win = window.open('', '_blank', 'width=1100,height=800');
-      if (win) {
-        win.document.open();
-        win.document.write(html);
-        win.document.close();
-      }
+      openPrintPdfWindow({
+        docTitle: `${settings.brandName || 'Inventory AIoT'} - System History Audit Report`,
+        companyName: settings.companyName,
+        brandName: settings.brandName,
+        facilityCode: settings.facilityCode,
+        logoUrl: settings.logoUrl,
+        heading: 'Real-Time Inventory, Movement & Audit History Ledger',
+        metaLines: [
+          `<strong>Category:</strong> ${escapeHtml(CATEGORY_LABELS[category])}`,
+          `<strong>Records:</strong> ${filteredRecords.length} • <strong>Window:</strong> ${startDate || `Last ${days}d`}${endDate ? ` → ${endDate}` : ''}`,
+          `<strong>Generated:</strong> ${escapeHtml(new Date().toLocaleString())} by ${escapeHtml(settings.currentUser?.name || 'Operator')}`,
+        ],
+        bodyHtml: `<table><thead><tr>${headersHtml}</tr></thead><tbody>${rowsHtml}</tbody></table>`,
+      });
     } finally {
       setExporting(false);
     }

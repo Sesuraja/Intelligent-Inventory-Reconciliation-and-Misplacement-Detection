@@ -131,6 +131,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
           loading={loading}
           selectedException={selectedException}
           onSelectException={setSelectedException}
+          initialFilter={initialFilter}
           onNavigateDetail={(subId) => {
             if (subId === 'exceptions-actions') handleSubNav('actions', 'exceptions-actions');
           }}

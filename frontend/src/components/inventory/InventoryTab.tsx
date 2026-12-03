@@ -21,16 +21,12 @@ import { api, subscribeRealtimeSync } from '../../services/api';
 import { StatusBadge } from '../common/StatusBadge';
 import { LoadingState } from '../common/LoadingState';
 import { EmptyState } from '../common/EmptyState';
-import { CreateShelfModal } from './CreateShelfModal';
 import { AssignTagModal } from './AssignTagModal';
 import { CreateProductModal } from './CreateProductModal';
 import { EditProductModal } from './EditProductModal';
-import { EditShelfModal } from './EditShelfModal';
-import { WarehouseConfigModal } from './WarehouseConfigModal';
 import { AssignAntennaModal } from '../monitoring/AssignAntennaModal';
 import { ReaderStatusView } from '../monitoring/ReaderStatusView';
 import { AntennaStatusView } from '../monitoring/AntennaStatusView';
-import { HandheldScansView } from '../monitoring/HandheldScansView';
 import { useAppSettings } from '../../context/SettingsContext';
 import { Edit2, Trash2, RefreshCw, ExternalLink } from 'lucide-react';
 
@@ -65,27 +61,23 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
   const [productSearchQuery, setProductSearchQuery] = useState('');
   const [selectedShelf, setSelectedShelf] = useState<string>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
-  const [activeSubView, setActiveSubView] = useState<'products' | 'tags' | 'readers' | 'antennas' | 'handheld'>('products');
+  const [activeSubView, setActiveSubView] = useState<'products' | 'tags' | 'readers' | 'antennas'>('products');
   const [selectedPortForAntenna, setSelectedPortForAntenna] = useState(1);
 
   useEffect(() => {
     if (subPage === 'inventory-tags') setActiveSubView('tags');
     else if (subPage === 'inventory-readers') setActiveSubView('readers');
     else if (subPage === 'inventory-antennas') setActiveSubView('antennas');
-    else if (subPage === 'inventory-handheld') setActiveSubView('handheld');
     else if (subPage === 'inventory-products') setActiveSubView('products');
   }, [subPage]);
 
   // Modals
   const [showMoveModal, setShowMoveModal] = useState(false);
-  const [showCreateShelfModal, setShowCreateShelfModal] = useState(false);
   const [showAssignTagModal, setShowAssignTagModal] = useState(false);
   const [assignTagInitial, setAssignTagInitial] = useState<{ epc?: string; product_id?: number; expected_shelf_id?: number } | null>(null);
   const [showCreateProductModal, setShowCreateProductModal] = useState(false);
   const [showAssignAntennaModal, setShowAssignAntennaModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
-  const [editingShelf, setEditingShelf] = useState<ShelfItem | null>(null);
-  const [showWarehouseConfigModal, setShowWarehouseConfigModal] = useState(false);
 
   // Movement Modal State
   const [moveEpc, setMoveEpc] = useState('');
@@ -109,26 +101,6 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
       loadData();
     } catch (err: any) {
       alert(`Error deleting tag: ${err.message}`);
-    }
-  };
-
-  const handleDeleteShelf = async (id: number) => {
-    if (!window.confirm('Are you sure you want to remove this shelf? Any mapped antenna or items will be unassigned.')) return;
-    try {
-      await api.deleteShelf(id);
-      loadData();
-    } catch (err: any) {
-      alert(`Error deleting shelf: ${err.message}`);
-    }
-  };
-
-  const handleDeleteAntenna = async (id: number) => {
-    if (!window.confirm('Are you sure you want to remove this antenna?')) return;
-    try {
-      await api.deleteAntenna(id);
-      loadData();
-    } catch (err: any) {
-      alert(`Error removing antenna: ${err.message}`);
     }
   };
 
@@ -259,16 +231,6 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
             }`}
           >
             Antennas
-          </button>
-          <button
-            onClick={() => { setActiveSubView('handheld'); onNavigateSubPage?.('inventory-handheld'); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'handheld'
-                ? 'bg-white text-purple-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Handheld Scans
           </button>
         </div>
 
@@ -626,17 +588,6 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
         />
       )}
 
-      {/* View: Handheld Scans */}
-      {activeSubView === 'handheld' && (
-        <HandheldScansView
-          shelves={shelves}
-          onRefresh={() => {
-            loadData(false);
-            onRefreshData?.();
-          }}
-        />
-      )}
-
       {/* Movement Modal */}
       {showMoveModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
@@ -710,13 +661,6 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
         </div>
       )}
 
-      {/* Create Shelf Modal */}
-      <CreateShelfModal
-        isOpen={showCreateShelfModal}
-        onClose={() => setShowCreateShelfModal(false)}
-        onSuccess={loadData}
-      />
-
       {/* Create Product Modal */}
       <CreateProductModal
         isOpen={showCreateProductModal}
@@ -743,21 +687,6 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
         onClose={() => setEditingProduct(null)}
         onSuccess={loadData}
         product={editingProduct}
-      />
-
-      {/* Edit Shelf Modal */}
-      <EditShelfModal
-        isOpen={!!editingShelf}
-        onClose={() => setEditingShelf(null)}
-        onSuccess={loadData}
-        shelf={editingShelf}
-      />
-
-      {/* Warehouse Layout Configuration Modal */}
-      <WarehouseConfigModal
-        isOpen={showWarehouseConfigModal}
-        onClose={() => setShowWarehouseConfigModal(false)}
-        onSuccess={loadData}
       />
 
       {/* Assign Antenna Modal */}

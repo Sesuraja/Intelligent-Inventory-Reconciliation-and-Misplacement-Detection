@@ -13,6 +13,8 @@ import { AIExceptionsTab } from './components/exceptions/AIExceptionsTab';
 import { HistoryTab } from './components/history/HistoryTab';
 import { ReportsTab } from './components/reports/ReportsTab';
 import { BasicWMSPortal } from './components/wms/BasicWMSPortal';
+import { LoginPage } from './components/auth/LoginPage';
+import { useAppSettings } from './context/SettingsContext';
 import {
   NavigationTab,
   SubPageId,
@@ -52,9 +54,20 @@ const tabToTitle: Record<NavigationTab, string> = {
 };
 
 export function App() {
+  const { isAuthenticated } = useAppSettings();
+
   if (typeof window !== 'undefined' && window.location.pathname.startsWith('/wms-portal')) {
     return <BasicWMSPortal />;
   }
+
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
+
+  return <AuthenticatedApp />;
+}
+
+function AuthenticatedApp() {
 
   const [currentTab, setCurrentTab] = useState<NavigationTab>(() => {
     if (typeof window !== 'undefined') {
@@ -62,7 +75,18 @@ export function App() {
     }
     return 'dashboard';
   });
-  const [currentSubPage, setCurrentSubPage] = useState<SubPageId>('dashboard-home');
+  const DEFAULT_SUBPAGE: Partial<Record<NavigationTab, SubPageId>> = {
+    dashboard: 'dashboard-home',
+    inventory: 'inventory-products',
+    monitoring: 'monitoring-3d',
+    exceptions: 'exceptions-discrepancies',
+    reports: 'reports-reconciliation',
+  };
+  const [currentSubPage, setCurrentSubPage] = useState<SubPageId>(() => {
+    const initial = typeof window !== 'undefined' ? pathToTab(window.location.pathname) : 'dashboard';
+    return DEFAULT_SUBPAGE[initial] || 'dashboard-home';
+  });
+  const [navNonce, setNavNonce] = useState(0);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [readers, setReaders] = useState<ReaderItem[]>([]);
   const [antennas, setAntennas] = useState<AntennaItem[]>([]);
@@ -244,8 +268,9 @@ export function App() {
       setExceptionsFilter(undefined);
     }
     setCurrentTab(tab);
-    if (subPageId) {
-      setCurrentSubPage(subPageId);
+    setCurrentSubPage(subPageId || DEFAULT_SUBPAGE[tab] || 'dashboard-home');
+    if (!subPageId) {
+      setNavNonce((n) => n + 1);
     }
     const targetPath = tab === 'dashboard' ? '/' : `/${tab}`;
     if (window.location.pathname !== targetPath) {
@@ -329,6 +354,7 @@ export function App() {
 
           {currentTab === 'inventory' && (
             <InventoryTab
+              key={`inventory-${navNonce}`}
               liveEvents={liveEvents}
               isLiveConnected={isLiveConnected}
               onRefreshData={refreshRealtimeData}
@@ -340,6 +366,7 @@ export function App() {
 
           {currentTab === 'monitoring' && (
             <LiveMonitoringTab
+              key={`monitoring-${navNonce}`}
               readers={readers}
               antennas={antennas}
               liveEvents={liveEvents}
@@ -353,6 +380,7 @@ export function App() {
 
           {currentTab === 'exceptions' && (
             <AIExceptionsTab
+              key={`exceptions-${navNonce}`}
               initialFilter={exceptionsFilter}
               shelves={shelves}
               onRefreshData={loadSummary}
@@ -362,7 +390,7 @@ export function App() {
           )}
 
           {currentTab === 'history' && (
-            <HistoryTab />
+            <HistoryTab key={`history-${navNonce}`} />
           )}
 
           {currentTab === 'reports' && (

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   AlertTriangle,
   Search,
@@ -19,6 +19,7 @@ interface DiscrepanciesListViewProps {
   selectedException: DiscrepancyItem | null;
   onSelectException: (exc: DiscrepancyItem) => void;
   onNavigateDetail?: (tabId: string) => void;
+  initialFilter?: string;
 }
 
 export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
@@ -26,10 +27,15 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
   loading,
   selectedException,
   onSelectException,
-  onNavigateDetail
+  onNavigateDetail,
+  initialFilter
 }) => {
-  const [filterType, setFilterType] = useState<string>('ALL');
+  const [filterType, setFilterType] = useState<string>(initialFilter || 'ALL');
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    setFilterType(initialFilter || 'ALL');
+  }, [initialFilter]);
 
   const isUncertainType = (t: string) =>
     ['UNCERTAIN', 'POSSIBLE_UNREAD', 'AMBIGUOUS', 'uncertain_verify'].includes(t);

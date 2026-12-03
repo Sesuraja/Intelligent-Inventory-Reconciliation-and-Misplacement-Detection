@@ -26,8 +26,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
 interface SettingsContextType {
   settings: AppSettings;
+  isAuthenticated: boolean;
   updateSettings: (partial: Partial<AppSettings>) => void;
   setCurrentUser: (user: AuthUser) => void;
+  logout: () => void;
   resetToDefaults: () => void;
   rbacMatrix: Record<string, Record<string, boolean>>;
   refreshRbac: () => Promise<void>;
@@ -123,13 +125,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             pollingIntervalMs: b.polling_interval_ms ?? next.pollingIntervalMs,
           };
         }
-        if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value) && usersRes.value.length > 0) {
+        if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value) && usersRes.value.length > 0 && next.currentUser?.token) {
           const dbUsers = usersRes.value;
           const matched = dbUsers.find(
             (u: any) =>
               (next.currentUser?.email && u.email?.toLowerCase() === next.currentUser.email.toLowerCase()) ||
               (next.currentUser?.id && u.id === next.currentUser.id)
-          ) || dbUsers[0];
+          );
           if (matched) {
             next.currentUser = {
               ...next.currentUser,
@@ -158,6 +160,18 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return rolePerms[moduleKey] !== false;
   }, [rbacMatrix, settings.currentUser?.role]);
 
+  const isAuthenticated = Boolean(settings.currentUser?.token);
+
+  const logout = useCallback(() => {
+    setSettings((prev) => ({
+      ...prev,
+      currentUser: { id: 0, name: '', email: '', role: '', token: '' }
+    }));
+    try {
+      localStorage.removeItem('app_auth_token');
+    } catch {}
+  }, []);
+
   const resetToDefaults = () => {
     setSettings(DEFAULT_SETTINGS);
     try {
@@ -171,8 +185,10 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     <SettingsContext.Provider
       value={{
         settings,
+        isAuthenticated,
         updateSettings,
         setCurrentUser,
+        logout,
         resetToDefaults,
         rbacMatrix,
         refreshRbac,

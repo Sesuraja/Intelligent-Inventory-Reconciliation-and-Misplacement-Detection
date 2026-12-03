@@ -1,27 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
   Bell,
-  AlertTriangle,
-  Radio,
   CheckCircle2,
-  Clock,
-  Mail,
-  Send,
-  RefreshCw,
-  Filter,
-  Check,
-  Moon,
-  ShieldAlert
+  RefreshCw
 } from 'lucide-react';
 import { api, subscribeRealtimeSync } from '../../services/api';
-import { useAppSettings } from '../../context/SettingsContext';
 
 export const AlertsManagementView: React.FC = () => {
-  const { settings } = useAppSettings();
   const [alerts, setAlerts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('');
-  const [actingId, setActingId] = useState<string | null>(null);
 
   useEffect(() => {
     loadAlerts(false);
@@ -42,42 +30,6 @@ export const AlertsManagementView: React.FC = () => {
       console.warn('Failed to load alerts', err);
     } finally {
       if (!silent) setLoading(false);
-    }
-  };
-
-  const handleAcknowledge = async (id: string) => {
-    setActingId(id);
-    try {
-      await api.acknowledgeAlert(id, settings.currentUser?.name || 'Warehouse Supervisor');
-      await loadAlerts(true);
-    } catch (err: any) {
-      alert(`Acknowledge failed: ${err.message}`);
-    } finally {
-      setActingId(null);
-    }
-  };
-
-  const handleSnooze = async (id: string, minutes: number) => {
-    setActingId(id);
-    try {
-      await api.snoozeAlert(id, minutes);
-      await loadAlerts(true);
-    } catch (err: any) {
-      alert(`Snooze failed: ${err.message}`);
-    } finally {
-      setActingId(null);
-    }
-  };
-
-  const handleResolve = async (id: string) => {
-    setActingId(id);
-    try {
-      await api.resolveAlert(id, settings.currentUser?.name || 'Warehouse Supervisor');
-      await loadAlerts(true);
-    } catch (err: any) {
-      alert(`Resolve failed: ${err.message}`);
-    } finally {
-      setActingId(null);
     }
   };
 
@@ -129,7 +81,6 @@ export const AlertsManagementView: React.FC = () => {
           </div>
         ) : (
           alerts.map((al) => {
-            const isActing = actingId === al.id;
             const isHigh = al.severity === 'high' || al.severity === 'critical';
             return (
               <div
@@ -165,40 +116,6 @@ export const AlertsManagementView: React.FC = () => {
                       </span>
                     ))}
                   </div>
-                </div>
-
-                <div className="flex items-center space-x-2 flex-shrink-0">
-                  {al.status === 'active' && (
-                    <>
-                      <button
-                        onClick={() => handleAcknowledge(al.id)}
-                        disabled={isActing}
-                        className="flex items-center space-x-1 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl font-bold transition disabled:opacity-50"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Acknowledge</span>
-                      </button>
-                      <button
-                        onClick={() => handleSnooze(al.id, 30)}
-                        disabled={isActing}
-                        className="flex items-center space-x-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium transition disabled:opacity-50"
-                      >
-                        <Moon className="w-3.5 h-3.5" />
-                        <span>Snooze 30m</span>
-                      </button>
-                    </>
-                  )}
-
-                  {al.status !== 'resolved' && (
-                    <button
-                      onClick={() => handleResolve(al.id)}
-                      disabled={isActing}
-                      className="flex items-center space-x-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition disabled:opacity-50"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Resolve</span>
-                    </button>
-                  )}
                 </div>
               </div>
             );

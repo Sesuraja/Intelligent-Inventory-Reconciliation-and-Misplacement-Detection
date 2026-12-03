@@ -8,7 +8,8 @@ import {
   BarChart3,
   Settings,
   Users,
-  BookOpen
+  BookOpen,
+  LogOut
 } from 'lucide-react';
 import { NavigationTab, SubPageId } from '../../types';
 import { useAppSettings } from '../../context/SettingsContext';
@@ -32,7 +33,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isMobileOpen = false,
   onCloseMobile
 }) => {
-  const { settings, hasModuleAccess } = useAppSettings();
+  const { settings, hasModuleAccess, logout } = useAppSettings();
 
   const navItems = [
     {
@@ -219,22 +220,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         </div>
 
-        {/* Bottom Current User Section */}
+        {/* Bottom Current User & Logout Section */}
         <div className="p-3 border-t border-slate-800/80 bg-slate-950/70">
-          <div
-            className="flex items-center justify-between p-2 rounded-xl hover:bg-slate-800/60 transition cursor-pointer"
-            onClick={onOpenSettings}
-          >
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 text-xs font-bold font-mono">
-                {settings.currentUser.name.slice(0, 2).toUpperCase()}
+          <div className="flex items-center justify-between p-2 rounded-xl bg-slate-900/50 border border-slate-800/60">
+            <div className="flex items-center space-x-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 text-xs font-bold font-mono shrink-0">
+                {(settings.currentUser.name || 'U').slice(0, 2).toUpperCase()}
               </div>
               <div className="text-left overflow-hidden">
-                <p className="text-xs font-semibold text-white truncate leading-tight">{settings.currentUser.name}</p>
-                <p className="text-[10px] text-slate-400 truncate">{settings.currentUser.role}</p>
+                <p className="text-xs font-semibold text-white truncate leading-tight">{settings.currentUser.name || 'Operator'}</p>
+                <p className="text-[10px] text-slate-400 truncate">{settings.currentUser.role || 'User'}</p>
               </div>
             </div>
-            <Settings className="w-4 h-4 text-slate-400 hover:text-white" />
+            <button
+              type="button"
+              onClick={logout}
+              className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-rose-600/20 hover:border-rose-500/40 border border-transparent transition cursor-pointer shrink-0"
+              title="Log out"
+            >
+              <LogOut className="w-3.5 h-3.5 text-rose-400" />
+              <span>Log out</span>
+            </button>
           </div>
         </div>
 

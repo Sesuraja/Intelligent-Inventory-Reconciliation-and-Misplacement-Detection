@@ -3,14 +3,11 @@ import {
   Package,
   CheckCircle2,
   AlertTriangle,
-  HelpCircle,
   EyeOff,
-  Radio,
   TrendingUp,
   Layers,
   ArrowRight,
   ShieldCheck,
-  Server,
   BarChart as BarChartIcon
 } from 'lucide-react';
 import {
@@ -57,8 +54,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* KPI Summary Cards Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+      {/* KPI Summary Cards Grid (4 Core WMS Metrics) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         {/* Total Registered */}
         <div className="bg-white border border-slate-200/90 p-4 rounded-xl shadow-xs flex flex-col justify-between">
@@ -121,41 +118,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
           <div className="mt-3">
             <div className="text-2xl font-bold text-rose-600 font-mono tracking-tight">{kpis.likely_missing}</div>
-            <p className="text-[11px] text-rose-600 font-medium mt-0.5">High Shrinkage Risk</p>
-          </div>
-        </div>
-
-        {/* RF Missed Read / Shadowed */}
-        <div
-          onClick={() => onNavigateTab('exceptions', 'POSSIBLE_UNREAD')}
-          className="bg-white border border-indigo-200/90 hover:border-indigo-400 p-4 rounded-xl shadow-xs flex flex-col justify-between cursor-pointer transition transform hover:-translate-y-0.5 group"
-        >
-          <div className="flex items-center justify-between text-indigo-700">
-            <span className="text-[11px] font-bold uppercase tracking-wider">RF Unread</span>
-            <div className="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600 group-hover:bg-indigo-100 transition">
-              <Radio className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-indigo-600 font-mono tracking-tight">{kpis.possible_unread}</div>
-            <p className="text-[11px] text-indigo-600 font-medium mt-0.5">RF Attenuation / Metal</p>
-          </div>
-        </div>
-
-        {/* Ambiguous Multi-Antenna */}
-        <div
-          onClick={() => onNavigateTab('exceptions', 'AMBIGUOUS')}
-          className="bg-white border border-purple-200/90 hover:border-purple-400 p-4 rounded-xl shadow-xs flex flex-col justify-between cursor-pointer transition transform hover:-translate-y-0.5 group"
-        >
-          <div className="flex items-center justify-between text-purple-700">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Ambiguous</span>
-            <div className="w-7 h-7 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600 group-hover:bg-purple-100 transition">
-              <HelpCircle className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-purple-600 font-mono tracking-tight">{kpis.ambiguous}</div>
-            <p className="text-[11px] text-purple-600 font-medium mt-0.5">Multi-Beam Overlap</p>
+            <p className="text-[11px] text-rose-600 font-medium mt-0.5">Unseen in Live Telemetry</p>
           </div>
         </div>
 

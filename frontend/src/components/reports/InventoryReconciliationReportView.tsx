@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { StatusBadge } from '../common/StatusBadge';
 import { useAppSettings } from '../../context/SettingsContext';
+import { escapeHtml, downloadBlobFile, openPrintPdfWindow } from '../../utils/exportUtils';
 
 export interface ReportFilterParams {
   mode: 'live' | 'history';
@@ -59,7 +60,6 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
 }) => {
   const { settings } = useAppSettings();
   const [searchTerm, setSearchTerm] = useState('');
-  const [exportDataset, setExportDataset] = useState<'reconciliation' | 'exceptions'>('reconciliation');
   const [exporting, setExporting] = useState(false);
   const [showColumnPicker, setShowColumnPicker] = useState(false);
   const [selectedColumns, setSelectedColumns] = useState<ReportColumnKey[]>(
@@ -116,8 +116,11 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
     if (filterParams.shelf && filterParams.shelf !== 'ALL') qs.set('shelf', filterParams.shelf);
     if (filterParams.status && filterParams.status !== 'ALL') qs.set('status', filterParams.status);
     if (searchTerm.trim()) qs.set('search', searchTerm.trim());
-    if (exportDataset === 'reconciliation' && selectedColumns.length > 0) {
+    if (selectedColumns.length > 0) {
       qs.set('columns', selectedColumns.join(','));
+    }
+    if (settings.currentUser?.name) {
+      qs.set('prepared_by', settings.currentUser.name);
     }
     return qs.toString();
   };
@@ -125,14 +128,10 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
   const handleDownloadFile = async (fmt: 'csv' | 'xlsx' | 'json') => {
     setExporting(true);
     try {
-      const res = await fetch(`/api/v1/reports/export/${exportDataset}?${buildExportQuery(fmt)}`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `rfid_report_${exportDataset}_${filterParams.mode}_${new Date().toISOString().slice(0, 10)}.${fmt}`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await downloadBlobFile(
+        `/api/v1/reports/export/reconciliation?${buildExportQuery(fmt)}`,
+        `rfid_report_reconciliation_${filterParams.mode}_${new Date().toISOString().slice(0, 10)}.${fmt}`
+      );
     } catch (err) {
       console.error('Export failed:', err);
     } finally {
@@ -143,34 +142,8 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
   const handleExportPDF = async () => {
     setExporting(true);
     try {
-      let rows = filteredRows;
-      let reportHeading = 'Inventory Reconciliation & Audit Report';
-      if (exportDataset === 'exceptions') {
-        const res = await fetch('/api/v1/reports/export/exceptions?format=json');
-        const json = await res.json();
-        rows = (json.records || []).map((r: any) => ({
-          epc: r.EPC,
-          sku: r['Discrepancy Type'] || '',
-          product_name: r['Product Name'] || '',
-          expected_shelf: r['Expected Shelf'] || 'N/A',
-          observed_shelf: r['Observed Shelf'] || 'Unread',
-          status: r.Status || '',
-          confidence: r.Confidence ?? 0.9
-        }));
-        reportHeading = 'Discrepancies & Exception Audit Report';
-      }
-
-      const escapeHtml = (v: any) =>
-        String(v ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;');
-
-      const companyName = escapeHtml(settings.companyName || 'Aperture Logistics Facility');
-      const brandName = escapeHtml(settings.brandName || 'Inventory AIoT');
-      const facilityCode = escapeHtml(settings.facilityCode || 'FAC-04');
-      const operatorName = escapeHtml(settings.currentUser?.name || 'System Operator');
-      const generatedAt = new Date().toLocaleString();
+      const rows = filteredRows;
+      const reportHeading = 'Inventory Reconciliation & Audit Report';
 
       const shelfSummaryHtml = shelfStats
         .map(
@@ -198,9 +171,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
         return `<td></td>`;
       };
 
-      const pdfCols = exportDataset === 'exceptions'
-        ? activeColumnDefs.filter((c) => c.key !== 'box_id' && c.key !== 'source_action' && c.key !== 'last_reconciled')
-        : activeColumnDefs;
+      const pdfCols = activeColumnDefs;
 
       const tableHeadersHtml = pdfCols
         .map((c) => `<th${c.key === 'confidence' ? ' class="right"' : ''}>${escapeHtml(c.label)}</th>`)
@@ -210,108 +181,32 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
         .map((r) => `<tr>${pdfCols.map((c) => formatPdfCell(r, c.key)).join('')}</tr>`)
         .join('');
 
-      const html = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <title>${brandName} - ${reportHeading}</title>
-  <style>
-    @page { size: A4 landscape; margin: 12mm; }
-    * { box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 0; padding: 0; font-size: 11px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 16px; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo { width: 42px; height: 42px; background: #1e3a8a; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-    .company { font-size: 16px; font-weight: 800; color: #0f172a; margin: 0; }
-    .sub { font-size: 11px; color: #475569; margin: 2px 0 0; }
-    .meta { text-align: right; font-size: 10px; color: #475569; line-height: 1.5; }
-    .meta strong { color: #0f172a; }
-    .title-bar { background: #f1f5f9; border-left: 4px solid #1e3a8a; padding: 8px 12px; margin-bottom: 14px; font-weight: 700; font-size: 13px; color: #1e293b; }
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
-    .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; background: #ffffff; }
-    .kpi-label { font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; }
-    .kpi-val { font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 2px; font-family: monospace; }
-    h4 { font-size: 11px; text-transform: uppercase; color: #334155; margin: 14px 0 6px; letter-spacing: 0.4px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-    th { background: #1e3a8a; color: #ffffff; text-align: left; padding: 7px 8px; font-size: 9.5px; text-transform: uppercase; }
-    td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; font-size: 10.5px; }
-    tr:nth-child(even) td { background: #f8fafc; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .right { text-align: right; }
-    .badge { padding: 2px 6px; border-radius: 999px; font-size: 9px; font-weight: 700; display: inline-block; }
-    .badge.ok { background: #dcfce7; color: #166534; }
-    .badge.warn { background: #fef3c7; color: #92400e; }
-    .badge.muted { background: #e2e8f0; color: #334155; }
-    .footer { margin-top: 16px; padding-top: 8px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; font-size: 9.5px; color: #64748b; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <div class="brand">
-      <div class="logo">
-        ${settings.logoUrl
-          ? `<img src="${settings.logoUrl}" alt="Logo" style="width:42px;height:42px;object-fit:cover;border-radius:10px;" />`
-          : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
-          <path d="m3.3 7 8.7 5 8.7-5"/>
-          <path d="M12 22V12"/>
-        </svg>`}
-      </div>
-      <div>
-        <p class="company">${companyName}</p>
-        <p class="sub">${brandName} • Facility Code: <strong>${facilityCode}</strong></p>
-      </div>
-    </div>
-    <div class="meta">
-      <div><strong>Generated:</strong> ${escapeHtml(generatedAt)}</div>
-      <div><strong>Prepared By:</strong> ${operatorName}</div>
-      <div><strong>Records:</strong> ${rows.length}</div>
-    </div>
-  </div>
+      const bodyHtml = `
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-label">Expected Live Tags</div><div class="kpi-val">${totalExpected}</div></div>
+          <div class="kpi"><div class="kpi-label">Observed by Readers</div><div class="kpi-val">${observedCount}</div></div>
+          <div class="kpi"><div class="kpi-label">In-Place / Misplaced</div><div class="kpi-val">${inPlaceCount} / ${misplacedCount}</div></div>
+          <div class="kpi"><div class="kpi-label">Reconciliation Accuracy</div><div class="kpi-val">${reconciliationRate}%</div></div>
+        </div>
+        ${shelfStats.length > 0 ? `<h4>Per-Shelf Distribution</h4><table><thead><tr><th>Shelf Code</th><th>Expected Tags</th><th>Observed Tags</th><th>In-Place</th></tr></thead><tbody>${shelfSummaryHtml}</tbody></table>` : ''}
+        <h4>Detailed Tag &amp; Shelf Ledger</h4>
+        <table><thead><tr>${tableHeadersHtml}</tr></thead><tbody>${tableRowsHtml}</tbody></table>
+      `;
 
-  <div class="title-bar">${reportHeading}</div>
-
-  <div class="kpis">
-    <div class="kpi"><div class="kpi-label">Expected Live Tags</div><div class="kpi-val">${totalExpected}</div></div>
-    <div class="kpi"><div class="kpi-label">Observed by Readers</div><div class="kpi-val">${observedCount}</div></div>
-    <div class="kpi"><div class="kpi-label">In-Place / Misplaced</div><div class="kpi-val">${inPlaceCount} / ${misplacedCount}</div></div>
-    <div class="kpi"><div class="kpi-label">Reconciliation Accuracy</div><div class="kpi-val">${reconciliationRate}%</div></div>
-  </div>
-
-  ${
-    shelfStats.length > 0
-      ? `<h4>Per-Shelf Distribution</h4>
-         <table>
-           <thead><tr><th>Shelf Code</th><th>Expected Tags</th><th>Observed Tags</th><th>In-Place</th></tr></thead>
-           <tbody>${shelfSummaryHtml}</tbody>
-         </table>`
-      : ''
-  }
-
-  <h4>Detailed Tag &amp; Shelf Ledger</h4>
-  <table>
-    <thead>
-      <tr>
-        ${tableHeadersHtml}
-      </tr>
-    </thead>
-    <tbody>${tableRowsHtml}</tbody>
-  </table>
-
-  <div class="footer">
-    <span>${companyName} (${facilityCode}) — Confidential Operations Report</span>
-    <span>Live UHF RFID &amp; WMS Reconciliation System</span>
-  </div>
-  <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };</script>
-</body>
-</html>`;
-
-      const win = window.open('', '_blank', 'width=1100,height=800');
-      if (win) {
-        win.document.open();
-        win.document.write(html);
-        win.document.close();
-      }
+      openPrintPdfWindow({
+        docTitle: `${settings.brandName || 'Inventory AIoT'} - ${reportHeading}`,
+        companyName: settings.companyName,
+        brandName: settings.brandName,
+        facilityCode: settings.facilityCode,
+        logoUrl: settings.logoUrl,
+        heading: reportHeading,
+        metaLines: [
+          `<strong>Generated:</strong> ${escapeHtml(new Date().toLocaleString())}`,
+          `<strong>Prepared By:</strong> ${escapeHtml(settings.currentUser?.name || 'Operator')}`,
+          `<strong>Records:</strong> ${rows.length}`,
+        ],
+        bodyHtml,
+      });
     } catch (err) {
       console.error('PDF export failed:', err);
     } finally {
@@ -338,15 +233,6 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={exportDataset}
-            onChange={(e) => setExportDataset(e.target.value as 'reconciliation' | 'exceptions')}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
-          >
-            <option value="reconciliation">Inventory Reconciliation</option>
-            <option value="exceptions">Discrepancies / Exceptions</option>
-          </select>
-
           <button
             onClick={handleExportPDF}
             disabled={exporting}

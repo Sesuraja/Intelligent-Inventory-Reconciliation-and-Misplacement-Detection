@@ -775,8 +775,13 @@ def get_dated_test_report(
 
     return report_payload
 
-def _build_xlsx_bytes(headers: List[str], rows: List[List[Any]], sheet_name: str = "Report") -> bytes:
-    """Builds a minimal valid .xlsx OOXML workbook using only Python standard library."""
+def _build_xlsx_bytes(
+    headers: List[str],
+    rows: List[List[Any]],
+    sheet_name: str = "Report",
+    meta_rows: Optional[List[List[str]]] = None,
+) -> bytes:
+    """Builds a valid .xlsx OOXML workbook with company metadata header using Python standard library."""
     import zipfile
     from xml.sax.saxutils import escape
 
@@ -788,11 +793,13 @@ def _build_xlsx_bytes(headers: List[str], rows: List[List[Any]], sheet_name: str
             res = chr(65 + rem) + res
         return res
 
-    all_rows = [headers] + [["" if v is None else str(v) for v in r] for r in rows]
+    prefix_rows = [list(r) for r in (meta_rows or [])]
+    header_row_idx = len(prefix_rows) + 1
+    all_rows = prefix_rows + [headers] + [["" if v is None else str(v) for v in r] for r in rows]
     row_xml_parts: List[str] = []
     for r_idx, row in enumerate(all_rows, start=1):
         cells: List[str] = []
-        style_attr = ' s="1"' if r_idx == 1 else ""
+        style_attr = ' s="1"' if r_idx == header_row_idx else ""
         for c_idx, val in enumerate(row):
             ref = f"{_col_letter(c_idx)}{r_idx}"
             cells.append(f'<c r="{ref}" t="inlineStr"{style_attr}><is><t>{escape(str(val))}</t></is></c>')
@@ -909,6 +916,7 @@ def export_report_csv(
     status: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
     columns: Optional[str] = Query(None),
+    prepared_by: Optional[str] = Query(None),
     db: Session = Depends(get_db),
 ):
     import json as _json
@@ -1001,18 +1009,42 @@ def export_report_csv(
                 "F1 Score": metrics.get("f1_score", metrics.get("f1", "")),
             })
 
+    from app.models.system_setting import SystemSetting
+    branding_row = db.query(SystemSetting).filter(SystemSetting.category == "branding").first()
+    branding = (branding_row.value or {}) if branding_row else {}
+    company_name = branding.get("company_name") or "Warehouse Operations"
+    brand_name = branding.get("brand_name") or "Inventory AIoT"
+    facility_code = branding.get("facility_code") or "FAC-01"
+    generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    actor_name = (prepared_by or "").strip() or "System Operator"
+
     fmt = format.lower()
     if fmt == "json":
         return Response(
-            content=_json.dumps({"report_type": report_type, "count": len(rows_dicts), "records": rows_dicts}, indent=2),
+            content=_json.dumps({
+                "company_name": company_name,
+                "brand_name": brand_name,
+                "facility_code": facility_code,
+                "report_type": report_type,
+                "generated_at": generated_at,
+                "prepared_by": actor_name,
+                "count": len(rows_dicts),
+                "records": rows_dicts,
+            }, indent=2),
             media_type="application/json",
             headers={"Content-Disposition": f"attachment; filename=rfid_report_{report_type}.json"}
         )
 
+    meta_rows = [
+        ["Company", company_name, "Brand", brand_name, "Facility", facility_code],
+        ["Report", report_type.replace("_", " ").title(), "Generated", generated_at, "Prepared By", actor_name],
+        [],
+    ]
+
     if fmt in ("xlsx", "excel"):
         headers = list(rows_dicts[0].keys()) if rows_dicts else ["Message"]
         data_rows = [[r.get(h, "") for h in headers] for r in rows_dicts] if rows_dicts else [[f"No live records found for {report_type}"]]
-        xlsx_bytes = _build_xlsx_bytes(headers, data_rows, sheet_name=report_type.title())
+        xlsx_bytes = _build_xlsx_bytes(headers, data_rows, sheet_name=report_type.title(), meta_rows=meta_rows)
         return Response(
             content=xlsx_bytes,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -1021,6 +1053,8 @@ def export_report_csv(
 
     output = io.StringIO()
     writer = csv.writer(output)
+    for mr in meta_rows:
+        writer.writerow(mr)
     if rows_dicts:
         headers = list(rows_dicts[0].keys())
         writer.writerow(headers)

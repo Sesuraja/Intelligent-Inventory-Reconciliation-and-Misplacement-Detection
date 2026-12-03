@@ -22,6 +22,7 @@ interface LiveMonitoringTabProps {
 }
 
 export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
+  readers,
   antennas,
   liveEvents,
   isLiveConnected,
@@ -90,8 +91,10 @@ export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
         </div>
 
         <div className="flex items-center space-x-2 text-xs text-slate-500 font-mono">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-          <span>Aperture 2-Port UHF Gateway Active</span>
+          <span className={`w-2 h-2 rounded-full ${isLiveConnected ? 'bg-emerald-500 animate-ping' : 'bg-blue-500'}`} />
+          <span>
+            {readers[0]?.reader_code || 'RFID Gateway'} • {antennas.filter((a) => a.is_active).length} Active Ports
+          </span>
         </div>
       </div>
 
