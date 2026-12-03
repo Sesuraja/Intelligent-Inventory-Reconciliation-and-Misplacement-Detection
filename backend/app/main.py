@@ -301,7 +301,7 @@ if os.path.exists(frontend_dist):
             return FileResponse(candidate)
         index_file = os.path.join(frontend_dist, "index.html")
         if os.path.exists(index_file):
-            return FileResponse(index_file)
+            return FileResponse(index_file, headers={"Cache-Control": "no-store"})
         return JSONResponse(status_code=404, content={"detail": "Frontend index.html not found"})
 else:
     logger.info("Frontend dist not found; API and Swagger docs available at /docs")

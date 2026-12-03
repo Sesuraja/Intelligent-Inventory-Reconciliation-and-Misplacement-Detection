@@ -170,6 +170,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       localStorage.removeItem('app_auth_token');
     } catch {}
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.replaceState({}, '', '/');
+    }
   }, []);
 
   const resetToDefaults = () => {

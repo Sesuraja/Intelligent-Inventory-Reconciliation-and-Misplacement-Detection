@@ -471,33 +471,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Brand Name</label>
-                  <input
-                    type="text"
-                    value={brandName}
-                    onChange={(e) => {
-                      setBrandName(e.target.value);
-                      updateSettings({ brandName: e.target.value });
-                    }}
-                    placeholder="Enter brand name"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Facility Code</label>
-                  <input
-                    type="text"
-                    value={facilityCode}
-                    onChange={(e) => {
-                      setFacilityCode(e.target.value);
-                      updateSettings({ facilityCode: e.target.value });
-                    }}
-                    placeholder="FAC-04"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-                  />
-                </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Brand Name</label>
+                <input
+                  type="text"
+                  value={brandName}
+                  onChange={(e) => {
+                    setBrandName(e.target.value);
+                    updateSettings({ brandName: e.target.value });
+                  }}
+                  placeholder="Enter brand name"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+                />
               </div>
 
               <div>

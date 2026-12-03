@@ -75,17 +75,16 @@ def _migrate_schema():
 
 def seed_database():
     """
-    Initializes database schema, minimal infrastructure (only if empty),
-    and synchronizes live observations from the configured UHF RFID Gateway.
+    Initializes database schema and ensures system RBAC roles exist when
+    the database is first created. Does not reseed or overwrite existing
+    inventory, infrastructure, or telemetry records on restart.
     """
     Base.metadata.create_all(bind=engine)
     _migrate_schema()
     db: Session = SessionLocal()
 
     try:
-        now = datetime.now(timezone.utc)
-
-        # 1. System Roles (only if empty)
+        # 1. System Roles (only if completely empty)
         if db.query(Role).count() == 0:
             for rname, rdesc in [
                 ("Administrator", "Full system access"),
@@ -94,67 +93,7 @@ def seed_database():
                 ("Technical Engineer", "Readers, antennas, calibration, models"),
             ]:
                 db.add(Role(role_name=rname, description=rdesc))
-            db.flush()
-
-        # 2. Minimal Warehouse / Zone / Shelves (only if completely empty)
-        wh = db.query(Warehouse).first()
-        if not wh:
-            wh = Warehouse(name="Primary Warehouse", code="WH-01", description="Live UHF RFID Facility")
-            db.add(wh)
-            db.flush()
-
-        zone = db.query(Zone).first()
-        if not zone:
-            zone = Zone(warehouse_id=wh.id, name="Zone A", code="ZONE-A")
-            db.add(zone)
-            db.flush()
-
-        if db.query(Shelf).count() == 0:
-            db.add(Shelf(zone_id=zone.id, shelf_code="SHELF_A", name="Shelf A", capacity=50, coord_x=2.0, coord_y=1.0))
-            db.add(Shelf(zone_id=zone.id, shelf_code="SHELF_B", name="Shelf B", capacity=50, coord_x=5.0, coord_y=1.0))
-            db.flush()
-        shelf_objs: Dict[str, Shelf] = {s.shelf_code: s for s in db.query(Shelf).all()}
-
-        # 3. Fixed Gateway Reader & Antennas (only if empty)
-        reader = db.query(Reader).filter(Reader.reader_code == settings.RFID_READER_ID).first()
-        if not reader:
-            reader = Reader(
-                reader_code=settings.RFID_READER_ID,
-                name="UHF Fixed Gateway",
-                model="HTTP Gateway (2-Port)",
-                ip_address=settings.RFID_GATEWAY_URL.replace("https://", "").replace("http://", "").split("/")[0],
-                port=443,
-                protocol="HTTP_GATEWAY",
-                status="ONLINE",
-                last_heartbeat=now,
-            )
-            db.add(reader)
-            db.flush()
-
-        default_shelf_a = shelf_objs.get("SHELF_A") or next(iter(shelf_objs.values()), None)
-        default_shelf_b = shelf_objs.get("SHELF_B") or default_shelf_a
-        for acode, port, shelf_obj in [("ANT-01", 1, default_shelf_a), ("ANT-02", 2, default_shelf_b)]:
-            if not shelf_obj:
-                continue
-            ant = db.query(Antenna).filter(Antenna.reader_id == reader.id, Antenna.port_number == port).first()
-            if not ant:
-                db.add(Antenna(
-                    reader_id=reader.id,
-                    antenna_code=acode,
-                    port_number=port,
-                    shelf_id=shelf_obj.id,
-                    tx_power_dbm=30.0,
-                    gain_dbi=6.0,
-                    beam_angle_deg=70.0,
-                    is_active=True,
-                ))
-                db.flush()
-
-        # 4. Synchronize Live Data Exclusively From Gateway API
-        sync_count = _sync_live_gateway_telemetry(db, shelf_objs)
-        print(f"Synchronized {sync_count} live RFID tags from Gateway API.")
-
-        db.commit()
+            db.commit()
 
     finally:
         db.close()

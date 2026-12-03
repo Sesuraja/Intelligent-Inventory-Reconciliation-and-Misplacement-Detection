@@ -11,8 +11,7 @@ import {
   AlertCircle,
   CheckCircle2,
   MapPin,
-  Cpu,
-  Radio
+  Cpu
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAppSettings } from '../../context/SettingsContext';
@@ -36,6 +35,9 @@ export const LoginPage: React.FC = () => {
     try {
       const res = await api.login(email.trim(), password);
       const user = res.user || {};
+      if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+        window.history.replaceState({}, '', '/');
+      }
       setCurrentUser({
         id: user.id || 0,
         name: user.name || email.trim(),
@@ -55,15 +57,12 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const displayBrand = settings.companyName || settings.brandName || 'Warehouse AIoT';
-  const displaySub = settings.brandSubtitle || 'Warehouse Intelligence';
-
   return (
     <div className="min-h-screen bg-white flex items-stretch font-sans antialiased overflow-hidden">
-      <div className="w-full grid grid-cols-1 lg:grid-cols-12 min-h-screen">
-        {/* Left Photorealistic Warehouse Panel (Exact Split-Screen Design) */}
+      <div className="w-full grid grid-cols-1 lg:grid-cols-2 min-h-screen">
+        {/* Column 1: Photorealistic Warehouse Panel (50%) */}
         <div
-          className="lg:col-span-7 relative min-h-[380px] lg:min-h-screen flex flex-col justify-between p-6 sm:p-10 overflow-hidden bg-slate-900 bg-cover bg-center"
+          className="relative min-h-[380px] lg:min-h-screen flex flex-col justify-between p-6 sm:p-10 overflow-hidden bg-slate-900 bg-cover bg-center"
           style={{ backgroundImage: "url('/warehouse-login-hero.jpg')" }}
         >
           {/* Subtle Readability Tint */}
@@ -150,37 +149,25 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Clean White Sign-In Panel */}
-        <div className="lg:col-span-5 bg-white flex flex-col justify-center items-center p-6 sm:p-10 relative">
+        {/* Column 2: Clean White Sign-In Panel (50%) */}
+        <div className="bg-white flex flex-col justify-center items-center p-6 sm:p-10 relative">
           {/* Subtle Bottom-Right Soft Blue Wave */}
           <div className="absolute bottom-0 right-0 w-72 h-40 bg-gradient-to-tl from-blue-100/80 via-blue-50/40 to-transparent rounded-tl-full pointer-events-none" />
 
           <div className="w-full max-w-md space-y-6 relative z-10">
-            {/* Dynamic Company Logo & Title Header */}
+            {/* Title Header (No Brand Name / Subtitle) */}
             <div className="text-center space-y-2">
-              <div className="inline-flex items-center justify-center space-x-3">
-                {settings.logoUrl ? (
+              {settings.logoUrl && (
+                <div className="flex justify-center pb-1">
                   <img
                     src={settings.logoUrl}
-                    alt={displayBrand}
-                    className="w-11 h-11 rounded-xl object-cover border border-slate-200 shadow-xs"
+                    alt="Company Logo"
+                    className="w-12 h-12 rounded-xl object-cover border border-slate-200 shadow-xs"
                   />
-                ) : (
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center shadow-md shadow-blue-500/20">
-                    <Radio className="w-6 h-6 text-white" />
-                  </div>
-                )}
-                <div className="text-left">
-                  <div className="text-xl font-extrabold text-slate-900 tracking-tight leading-none">
-                    {displayBrand}
-                  </div>
-                  <div className="text-xs text-slate-500 font-medium mt-1">
-                    {displaySub}
-                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className="pt-2">
+              <div>
                 <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
                   Intelligent Inventory Reconciliation
                 </h1>

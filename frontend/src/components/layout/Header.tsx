@@ -120,9 +120,7 @@ export const Header: React.FC<HeaderProps> = ({
             ) : (
               <Building2 className="w-3.5 h-3.5 text-blue-600" />
             )}
-            <span className="font-semibold text-slate-700">{settings.facilityCode || 'FACILITY'}</span>
-            <span className="text-slate-300">•</span>
-            <span className="text-slate-600">{settings.currentUser.name}</span>
+            <span className="font-semibold text-slate-700">{settings.currentUser.name || 'Operator'}</span>
           </button>
 
           {/* Open Basic WMS in New Tab */}

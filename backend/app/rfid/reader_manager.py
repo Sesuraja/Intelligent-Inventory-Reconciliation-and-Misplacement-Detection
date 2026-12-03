@@ -61,13 +61,19 @@ class ReaderManager:
         return [phys_health]
 
     async def test_physical_connection(self) -> Dict[str, Any]:
-        """Probes the live Aperture Gateway API endpoint."""
+        """Probes the live Gateway API endpoint and measures real RTT latency."""
+        import time
+        t0 = time.perf_counter()
         is_ok = await self.gateway_adapter.connect()
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)
         return {
             "success": is_ok,
+            "reachable": is_ok,
+            "latency_ms": latency_ms,
             "status": "CONNECTED" if is_ok else "DISCONNECTED",
             "reader_code": self.gateway_adapter.reader_code,
-            "endpoint": self.gateway_adapter.latest_url
+            "endpoint": self.gateway_adapter.latest_url,
+            "message": f"Gateway {self.gateway_adapter.reader_code} reachable ({latency_ms} ms)" if is_ok else f"Gateway {self.gateway_adapter.reader_code} unreachable",
         }
 
 reader_manager = ReaderManager()

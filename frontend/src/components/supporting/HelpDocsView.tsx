@@ -10,7 +10,11 @@ import {
   AlertTriangle,
   FileSpreadsheet,
   CheckCircle2,
-  ArrowRight
+  LayoutDashboard,
+  History,
+  Box,
+  Users,
+  Settings
 } from 'lucide-react';
 
 export const HelpDocsView: React.FC = () => {
@@ -30,8 +34,10 @@ export const HelpDocsView: React.FC = () => {
                   Production Reference
                 </span>
               </div>
-              <p className="text-slate-500 text-xs mt-0.5">
-                Step-by-step warehouse workflows, live UHF RFID gateway integration, exception resolution, and API reference.
+              <p className="text-slate-50 text-xs mt-0.5">
+                <span className="text-slate-500">
+                  Complete guide to live UHF RFID reconciliation, 3D warehouse monitoring, exception resolution, RBAC, and exports.
+                </span>
               </p>
             </div>
           </div>
@@ -63,24 +69,22 @@ export const HelpDocsView: React.FC = () => {
 
       {/* Standard Operating Workflow */}
       <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="font-bold text-slate-900 text-sm">Standard Warehouse Operating Workflow</h3>
-            <p className="text-slate-500 text-[11px] mt-0.5">
-              End-to-end flow from live RFID tag ingestion to WMS carton/shelf assignment and audit reporting
-            </p>
-          </div>
+        <div>
+          <h3 className="font-bold text-slate-900 text-sm">Standard Warehouse Operating Workflow</h3>
+          <p className="text-slate-500 text-[11px] mt-0.5">
+            End-to-end flow from live RFID gateway ingestion to WMS assignment, 3D monitoring, and audit exports
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="bg-slate-50 border border-slate-200/90 p-4 rounded-xl space-y-2">
             <div className="flex items-center justify-between">
               <span className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold font-mono">1</span>
               <Radio className="w-4 h-4 text-blue-600" />
             </div>
-            <strong className="text-slate-900 block text-xs">Live Tag Ingestion</strong>
+            <strong className="text-slate-900 block text-xs">Configure Readers &amp; Antennas</strong>
             <p className="text-[11px] text-slate-600 leading-relaxed">
-              Aperture UHF Fixed Gateway streams live Gen2 EPC tag reads and RSSI telemetry per antenna port into the backend.
+              Check gateway health under <strong>Inventory → Readers</strong> and map antenna ports to shelves under <strong>Inventory → Antennas</strong>.
             </p>
           </div>
 
@@ -89,9 +93,9 @@ export const HelpDocsView: React.FC = () => {
               <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold font-mono">2</span>
               <Boxes className="w-4 h-4 text-indigo-600" />
             </div>
-            <strong className="text-slate-900 block text-xs">Assign in Basic WMS</strong>
+            <strong className="text-slate-900 block text-xs">Register Stock &amp; Assign EPCs</strong>
             <p className="text-[11px] text-slate-600 leading-relaxed">
-              Create shelves and cartons in <strong>/wms-portal</strong>, then assign live EPC tags to their expected shelf and Box ID.
+              Manage shelves and cartons in <strong>/wms-portal</strong> or <strong>Inventory → EPC / Tags</strong> to bind live tags to expected shelves.
             </p>
           </div>
 
@@ -100,9 +104,9 @@ export const HelpDocsView: React.FC = () => {
               <span className="w-7 h-7 rounded-lg bg-amber-600 text-white flex items-center justify-center font-bold font-mono">3</span>
               <AlertTriangle className="w-4 h-4 text-amber-600" />
             </div>
-            <strong className="text-slate-900 block text-xs">Detect &amp; Resolve</strong>
+            <strong className="text-slate-900 block text-xs">Monitor 3D Racks &amp; Exceptions</strong>
             <p className="text-[11px] text-slate-600 leading-relaxed">
-              If a tag is read on a different shelf than expected, <strong>AI Exceptions</strong> flags it as <code className="font-mono bg-amber-100 px-1 rounded">MISPLACED</code> for verification.
+              Inspect blinking boxes in <strong>Live Monitoring → 3D Warehouse</strong> and verify misplaced or missing stock in <strong>AI Exceptions</strong>.
             </p>
           </div>
 
@@ -111,21 +115,69 @@ export const HelpDocsView: React.FC = () => {
               <span className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold font-mono">4</span>
               <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
             </div>
-            <strong className="text-slate-900 block text-xs">Audit &amp; Export</strong>
+            <strong className="text-slate-900 block text-xs">7-Day History &amp; Exports</strong>
             <p className="text-[11px] text-slate-600 leading-relaxed">
-              Export branded <strong>PDF</strong>, <strong>Excel (.xlsx)</strong>, or <strong>CSV</strong> reconciliation reports directly from the Reports tab.
+              Customize date ranges and columns in <strong>History</strong> or <strong>Reports</strong> and export to <strong>PDF, Excel, CSV, or JSON</strong>.
             </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Platform Modules Reference */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
+        <h3 className="font-bold text-slate-900 text-sm">Application Modules Overview</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-[11px]">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div className="flex items-center space-x-2 font-bold text-slate-900">
+              <LayoutDashboard className="w-4 h-4 text-blue-600" />
+              <span>Dashboard</span>
+            </div>
+            <p className="text-slate-600">Real-time KPIs (Registered Tags, In-Place, Misplaced, Missing), shelf charts, and verification feed.</p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div className="flex items-center space-x-2 font-bold text-slate-900">
+              <Boxes className="w-4 h-4 text-purple-600" />
+              <span>Inventory</span>
+            </div>
+            <p className="text-slate-600">Manage Products &amp; SKUs, EPC / Tag assignments, authorized movements, Readers, and Antenna ports.</p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div className="flex items-center space-x-2 font-bold text-slate-900">
+              <Box className="w-4 h-4 text-cyan-600" />
+              <span>Live Monitoring</span>
+            </div>
+            <p className="text-slate-600">3D Warehouse Rack Twin with blinking tags, Raw Event Stream, and live Alerts &amp; Faults feed.</p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div className="flex items-center space-x-2 font-bold text-slate-900">
+              <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <span>AI Exceptions</span>
+            </div>
+            <p className="text-slate-600">Discrepancies ledger, Verification &amp; Actions, and Session &amp; Ground Truth (handheld upload/paste/API).</p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div className="flex items-center space-x-2 font-bold text-slate-900">
+              <History className="w-4 h-4 text-indigo-600" />
+              <span>History &amp; Reports</span>
+            </div>
+            <p className="text-slate-600">7-day stored reconciliation snapshots, movement/audit timelines, and customizable PDF/Excel/CSV/JSON exports.</p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div className="flex items-center space-x-2 font-bold text-slate-900">
+              <Users className="w-4 h-4 text-emerald-600" />
+              <span>Users, RBAC &amp; Settings</span>
+            </div>
+            <p className="text-slate-600">Database-backed user accounts, role permissions matrix, gateway URLs, company name, and logo branding.</p>
           </div>
         </div>
       </div>
 
       {/* Troubleshooting & API Reference */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Status & Troubleshooting Guide */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3.5">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3">
           <div className="flex items-center space-x-2 pb-2.5 border-b border-slate-100">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <h4 className="font-bold text-slate-900 text-sm">Reconciliation Statuses &amp; Troubleshooting</h4>
+            <h4 className="font-bold text-slate-900 text-sm">Reconciliation Statuses</h4>
           </div>
 
           <div className="space-y-2.5 text-[11px]">
@@ -135,56 +187,57 @@ export const HelpDocsView: React.FC = () => {
                 <span>IN_PLACE</span>
               </div>
               <p className="text-emerald-900/80 mt-0.5">
-                Live antenna observation matches the expected WMS shelf assigned in Basic WMS.
+                Live antenna observation matches the expected WMS shelf assigned to that EPC.
               </p>
             </div>
-
             <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
               <div className="flex items-center space-x-1.5 font-bold text-amber-800">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>MISPLACED</span>
               </div>
               <p className="text-amber-900/80 mt-0.5">
-                Tag is physically detected on a different shelf than its expected WMS shelf. Relocate the carton or update WMS location under <strong>Verification &amp; Actions</strong>.
+                Tag is actively read by an antenna mapped to a different shelf than its expected WMS shelf.
               </p>
             </div>
-
             <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200">
               <div className="flex items-center space-x-1.5 font-bold text-rose-800">
-                <ArrowRight className="w-3.5 h-3.5" />
+                <Settings className="w-3.5 h-3.5" />
                 <span>LIKELY_MISSING / POSSIBLE_UNREAD</span>
               </div>
               <p className="text-rose-900/80 mt-0.5">
-                Zero recent RF reads on expected antennas. Check tag orientation, metal/liquid RF shadowing, or verify physically with a handheld scan.
+                Tag has not been observed by any antenna within the active polling window. Verify physically or via handheld scan.
               </p>
             </div>
           </div>
         </div>
 
-        {/* API & WebSocket Reference */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3.5">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3">
           <div className="flex items-center space-x-2 pb-2.5 border-b border-slate-100">
-            <Terminal className="w-4 h-4 text-indigo-600" />
-            <h4 className="font-bold text-slate-900 text-sm">Core API &amp; Realtime Endpoints</h4>
+            <Terminal className="w-4 h-4 text-blue-600" />
+            <h4 className="font-bold text-slate-900 text-sm">Core REST &amp; WebSocket Endpoints</h4>
           </div>
-
           <div className="space-y-2 font-mono text-[11px]">
-            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-              <span className="text-blue-600 font-bold">GET</span> <span className="text-slate-900 font-semibold">/api/v1/inventory</span>
-              <p className="text-[10px] text-slate-500 font-sans mt-0.5">Live inventory state with expected vs observed shelves and statuses</p>
-            </div>
-            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-              <span className="text-indigo-600 font-bold">POST</span> <span className="text-slate-900 font-semibold">/api/v1/inventory/assign-tag</span>
-              <p className="text-[10px] text-slate-500 font-sans mt-0.5">Assign a live EPC tag to a carton/product, Box ID, and expected shelf</p>
-            </div>
-            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-              <span className="text-emerald-600 font-bold">WS</span> <span className="text-slate-900 font-semibold">/ws/rfid-events</span>
-              <p className="text-[10px] text-slate-500 font-sans mt-0.5">Real-time WebSocket stream of Gen2 EPC reader observations</p>
-            </div>
-            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-              <span className="text-purple-600 font-bold">GET</span> <span className="text-slate-900 font-semibold">/api/v1/reports/export/reconciliation?format=xlsx|csv</span>
-              <p className="text-[10px] text-slate-500 font-sans mt-0.5">Download live Excel (.xlsx) or CSV reconciliation audit reports</p>
-            </div>
+            {[
+              ['POST', '/api/v1/auth/login', 'Authenticate user & issue JWT'],
+              ['GET', '/api/v1/inventory', 'Live inventory & reconciliation state'],
+              ['GET', '/api/v1/readers', 'Readers & antenna port mappings'],
+              ['GET', '/api/v1/alerts', 'Live hardware & discrepancy faults'],
+              ['GET', '/api/v1/reports/history', 'Unified 7-day+ chronological history'],
+              ['GET', '/api/v1/reports/export/reconciliation', 'Export JSON / CSV / XLSX'],
+              ['WS', '/ws/live-rfid', 'Real-time EPC telemetry stream'],
+            ].map(([method, path, desc]) => (
+              <div key={path} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200/70 gap-2">
+                <div className="flex items-center space-x-2 min-w-0">
+                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                    method === 'POST' ? 'bg-blue-100 text-blue-800' : method === 'WS' ? 'bg-purple-100 text-purple-800' : 'bg-emerald-100 text-emerald-800'
+                  }`}>
+                    {method}
+                  </span>
+                  <span className="text-slate-900 font-semibold truncate">{path}</span>
+                </div>
+                <span className="text-slate-500 font-sans text-[10px] shrink-0">{desc}</span>
+              </div>
+            ))}
           </div>
         </div>
       </div>

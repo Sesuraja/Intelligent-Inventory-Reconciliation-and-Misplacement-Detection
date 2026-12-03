@@ -250,18 +250,19 @@ async def test_reader_connection(id: int, db: Session = Depends(get_db)):
 
     from app.rfid.operating_mode import mode_manager
     probe = await reader_manager.test_physical_connection()
+    is_reachable = bool(probe.get("reachable", probe.get("success", False)))
 
     return {
-        "success": probe.get("reachable", False),
+        "success": is_reachable,
         "reader_code": r.reader_code,
         "operating_mode": mode_manager.current_mode.value,
-        "physical_reachable": probe.get("reachable", False),
+        "physical_reachable": is_reachable,
         "latency_ms": probe.get("latency_ms", 0.0),
         "ip_address": r.ip_address,
         "port": r.port,
         "protocol": r.protocol,
-        "message": probe.get("message") if probe.get("reachable") else (
-            f"Physical reader {r.reader_code} at {r.ip_address}:{r.port} is unreachable over TCP. "
+        "message": probe.get("message") if is_reachable else (
+            f"Physical reader {r.reader_code} at {r.ip_address}:{r.port} is unreachable. "
             f"Active operating mode is {mode_manager.current_mode.value}."
         ),
         "error": probe.get("error")
