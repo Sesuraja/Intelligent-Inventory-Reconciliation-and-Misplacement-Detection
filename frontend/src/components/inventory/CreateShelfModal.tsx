@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
-import { X, Layers, Plus, Check } from 'lucide-react';
+import { X, Layers, Check, Radio } from 'lucide-react';
 import { api } from '../../services/api';
+import { AntennaItem } from '../../types';
 
 interface CreateShelfModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  antennas?: AntennaItem[];
 }
 
-export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onClose, onSuccess }) => {
+export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onClose, onSuccess, antennas = [] }) => {
   const [shelfCode, setShelfCode] = useState('');
   const [shelfName, setShelfName] = useState('');
   const [capacity, setCapacity] = useState('30');
   const [categoryRestriction, setCategoryRestriction] = useState('ALL');
+  const [selectedAntennaId, setSelectedAntennaId] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,13 +30,19 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
     setSubmitting(true);
     setError(null);
     try {
-      await api.createShelf({
+      const created = await api.createShelf({
         shelf_code: shelfCode.trim().toUpperCase(),
         name: shelfName.trim() || `Shelf ${shelfCode.trim().toUpperCase()}`,
         capacity: parseInt(capacity) || 30,
         category_restriction: categoryRestriction === 'ALL' ? undefined : categoryRestriction,
         zone_id: 1
       });
+      if (selectedAntennaId > 0 && created?.id) {
+        await api.updateAntenna(selectedAntennaId, { shelf_id: created.id });
+      }
+      setShelfCode('');
+      setShelfName('');
+      setSelectedAntennaId(0);
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -129,6 +138,27 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
               </select>
             </div>
           </div>
+
+          {antennas.length > 0 && (
+            <div>
+              <label className="flex items-center space-x-1.5 font-semibold text-slate-700 mb-1">
+                <Radio className="w-3.5 h-3.5 text-blue-600" />
+                <span>RFID Antenna Assignment (Optional)</span>
+              </label>
+              <select
+                value={selectedAntennaId}
+                onChange={(e) => setSelectedAntennaId(Number(e.target.value))}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+              >
+                <option value={0}>Unassigned (Assign later)</option>
+                {antennas.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.antenna_code} (Port {a.port_number}{a.shelf_code ? ` · currently ${a.shelf_code}` : ''})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="pt-2 flex items-center justify-end space-x-2">
             <button

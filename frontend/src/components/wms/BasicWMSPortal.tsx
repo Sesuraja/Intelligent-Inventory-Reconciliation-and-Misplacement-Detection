@@ -20,7 +20,7 @@ import {
   Filter
 } from 'lucide-react';
 import { api, subscribeRealtimeSync } from '../../services/api';
-import { InventoryItem, ProductItem, ShelfItem, RFIDTagItem } from '../../types';
+import { InventoryItem, ProductItem, ShelfItem, RFIDTagItem, AntennaItem } from '../../types';
 import { CreateShelfModal } from '../inventory/CreateShelfModal';
 import { EditShelfModal } from '../inventory/EditShelfModal';
 import { CreateProductModal } from '../inventory/CreateProductModal';
@@ -40,6 +40,7 @@ export const BasicWMSPortal: React.FC = () => {
   const [tags, setTags] = useState<RFIDTagItem[]>([]);
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [shelves, setShelves] = useState<ShelfItem[]>([]);
+  const [antennas, setAntennas] = useState<AntennaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -106,22 +107,25 @@ export const BasicWMSPortal: React.FC = () => {
     if (!silent) setLoading(true);
     else setRefreshing(true);
     try {
-      const [invRes, tagRes, prodRes, shelfRes] = await Promise.allSettled([
+      const [invRes, tagRes, prodRes, shelfRes, antRes] = await Promise.allSettled([
         api.getInventory(),
         api.getRFIDTags(),
         api.getProducts(),
-        api.getShelves()
+        api.getShelves(),
+        api.getAntennas()
       ]);
 
       const invList = invRes.status === 'fulfilled' ? invRes.value || [] : [];
       const tagList = tagRes.status === 'fulfilled' ? tagRes.value || [] : [];
       const prodList = prodRes.status === 'fulfilled' ? prodRes.value || [] : [];
       const shelfList = shelfRes.status === 'fulfilled' ? shelfRes.value || [] : [];
+      const antList = antRes.status === 'fulfilled' ? antRes.value || [] : [];
 
       setInventory(invList);
       setTags(tagList);
       setProducts(prodList);
       setShelves(shelfList);
+      setAntennas(antList);
 
       if (prodList.length > 0 && (!formProductId || !prodList.some((p) => p.id === formProductId))) {
         setFormProductId(prodList[0].id);
@@ -538,6 +542,7 @@ export const BasicWMSPortal: React.FC = () => {
                 ) : (
                   shelves.map((s) => {
                     const cnt = inventory.filter((i) => i.expected_shelf_code === s.shelf_code).length;
+                    const mappedAntennas = antennas.filter((a) => a.shelf_id === s.id || a.shelf_code === s.shelf_code);
                     const active = shelfFilter === s.shelf_code;
                     return (
                       <div
@@ -556,11 +561,18 @@ export const BasicWMSPortal: React.FC = () => {
                           title="Filter by shelf and select in Quick Assign"
                         >
                           <div className="truncate">
-                            <span className="font-mono font-semibold">{s.shelf_code}</span>
-                            {s.name && (
-                              <span className={`ml-1.5 text-[11px] ${active ? 'text-blue-600' : 'text-slate-400'}`}>
-                                {s.name}
-                              </span>
+                            <div>
+                              <span className="font-mono font-semibold">{s.shelf_code}</span>
+                              {s.name && (
+                                <span className={`ml-1.5 text-[11px] ${active ? 'text-blue-600' : 'text-slate-400'}`}>
+                                  {s.name}
+                                </span>
+                              )}
+                            </div>
+                            {mappedAntennas.length > 0 && (
+                              <div className="text-[10px] font-mono text-emerald-700 mt-0.5">
+                                {mappedAntennas.map((a) => a.antenna_code).join(', ')}
+                              </div>
                             )}
                           </div>
                           <span
@@ -1149,6 +1161,7 @@ export const BasicWMSPortal: React.FC = () => {
       <CreateShelfModal
         isOpen={showCreateShelfModal}
         onClose={() => setShowCreateShelfModal(false)}
+        antennas={antennas}
         onSuccess={() => {
           showToast('success', 'Shelf created');
           loadAll(true);
