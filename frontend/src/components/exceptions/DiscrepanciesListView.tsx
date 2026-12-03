@@ -30,11 +30,17 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
   onNavigateDetail,
   initialFilter
 }) => {
-  const [filterType, setFilterType] = useState<string>(initialFilter || 'ALL');
+  const normalizeFilter = (f?: string) => {
+    if (!f) return 'ALL';
+    if (['AMBIGUOUS', 'POSSIBLE_UNREAD', 'uncertain_verify'].includes(f)) return 'UNCERTAIN';
+    return f;
+  };
+
+  const [filterType, setFilterType] = useState<string>(() => normalizeFilter(initialFilter));
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
-    setFilterType(initialFilter || 'ALL');
+    setFilterType(normalizeFilter(initialFilter));
   }, [initialFilter]);
 
   const isUncertainType = (t: string) =>
