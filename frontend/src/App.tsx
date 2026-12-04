@@ -26,7 +26,31 @@ import {
   RFIDEvent
 } from './types';
 import { api, subscribeRealtimeSync } from './services/api';
-import { WifiOff } from 'lucide-react';
+import { WifiOff, AlertTriangle, X, ArrowRight } from 'lucide-react';
+
+const playAnomalyChime = () => {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const tones = [880, 660];
+    tones.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+      gain.gain.setValueAtTime(0.08, now + idx * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.16);
+      osc.stop(now + idx * 0.16 + 0.15);
+    });
+  } catch {
+    // Ignore audio context autoplay restrictions before user gesture
+  }
+};
 
 const pathToTab = (pathname: string): NavigationTab => {
   const clean = pathname.replace(/^\/+/, '').split('/')[0].toLowerCase();
@@ -97,6 +121,27 @@ function AuthenticatedApp() {
   const [exceptionsFilter, setExceptionsFilter] = useState<string | undefined>(undefined);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('app_alert_sound');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [anomalyToast, setAnomalyToast] = useState<{ misplaced: number; missing: number; ambiguous: number } | null>(null);
+  const prevAnomalyRef = useRef<{ misplaced: number; missing: number; ambiguous: number } | null>(null);
+
+  const toggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('app_alert_sound', String(next));
+      } catch {}
+      if (next) playAnomalyChime();
+      return next;
+    });
+  };
 
   const wsRef = useRef<WebSocket | null>(null);
   const eventBufferRef = useRef<RFIDEvent[]>([]);
@@ -291,8 +336,30 @@ function AuthenticatedApp() {
   };
 
   const readerOnline = summary?.kpis ? summary.kpis.readers_online > 0 : true;
-  const openExceptions = summary?.kpis ? (summary.kpis.misplaced + summary.kpis.likely_missing + summary.kpis.possible_unread + summary.kpis.ambiguous) : 0;
+  const misplacedCount = summary?.kpis?.misplaced || 0;
+  const missingCount = summary?.kpis?.likely_missing || 0;
+  const ambiguousCount = summary?.kpis?.ambiguous || 0;
+  const openExceptions = summary?.kpis ? (misplacedCount + missingCount + summary.kpis.possible_unread + ambiguousCount) : 0;
   const accuracyPct = summary?.kpis ? summary.kpis.accuracy_percentage : 94.2;
+
+  useEffect(() => {
+    if (!summary?.kpis) return;
+    const prev = prevAnomalyRef.current;
+    const increased =
+      !prev
+        ? (misplacedCount + missingCount + ambiguousCount) > 0
+        : misplacedCount > prev.misplaced || missingCount > prev.missing || ambiguousCount > prev.ambiguous;
+
+    if (increased) {
+      setAnomalyToast({ misplaced: misplacedCount, missing: missingCount, ambiguous: ambiguousCount });
+      if (soundEnabled) {
+        playAnomalyChime();
+      }
+    } else if (misplacedCount === 0 && missingCount === 0 && ambiguousCount === 0) {
+      setAnomalyToast(null);
+    }
+    prevAnomalyRef.current = { misplaced: misplacedCount, missing: missingCount, ambiguous: ambiguousCount };
+  }, [misplacedCount, missingCount, ambiguousCount, soundEnabled, summary?.kpis]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans antialiased">
@@ -321,6 +388,12 @@ function AuthenticatedApp() {
           readerOnline={readerOnline}
           accuracyPercentage={accuracyPct}
           onRefresh={loadSummary}
+          misplacedCount={misplacedCount}
+          missingCount={missingCount}
+          ambiguousCount={ambiguousCount}
+          soundEnabled={soundEnabled}
+          onToggleSound={toggleSound}
+          onNavigateExceptions={(filter) => handleNavigateTab('exceptions', 'exceptions-discrepancies', filter)}
         />
 
         {/* Reader Outage Warning Banner if Offline */}
@@ -415,6 +488,50 @@ function AuthenticatedApp() {
 
         {/* Responsive Clean Footer */}
         <Footer />
+
+        {/* Live Anomaly Notification Toast */}
+        {anomalyToast && (anomalyToast.misplaced > 0 || anomalyToast.missing > 0 || anomalyToast.ambiguous > 0) && (
+          <div className="fixed bottom-5 right-5 z-50 max-w-sm w-full bg-white border border-amber-300 rounded-2xl shadow-xl p-4 animate-in fade-in slide-in-from-bottom-2">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start space-x-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900">Inventory Anomaly Detected</h4>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    {[
+                      anomalyToast.misplaced > 0 ? `${anomalyToast.misplaced} Misplaced` : null,
+                      anomalyToast.missing > 0 ? `${anomalyToast.missing} Missing` : null,
+                      anomalyToast.ambiguous > 0 ? `${anomalyToast.ambiguous} Ambiguous` : null
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAnomalyToast(null);
+                      handleNavigateTab('exceptions', 'exceptions-discrepancies');
+                    }}
+                    className="mt-2 inline-flex items-center space-x-1 text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer"
+                  >
+                    <span>Review Exceptions</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAnomalyToast(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                title="Dismiss notification"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
       </div>
 
