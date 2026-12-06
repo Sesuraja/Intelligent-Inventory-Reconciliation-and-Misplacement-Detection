@@ -50,6 +50,7 @@ export function invalidateApiCache(pattern?: string) {
     syncChannel?.postMessage({ type: 'INVALIDATE', pattern, ts: Date.now() });
     if (typeof window !== 'undefined') {
       localStorage.setItem('wms_last_sync', String(Date.now()));
+      window.dispatchEvent(new CustomEvent('app:realtime-sync', { detail: { pattern } }));
     }
   } catch {}
 }
@@ -67,14 +68,20 @@ export function subscribeRealtimeSync(onSync: () => void): () => void {
       onSync();
     }
   };
+  const handleSameWindow = () => {
+    clearLocalCache();
+    onSync();
+  };
   syncChannel?.addEventListener('message', handleMessage);
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', handleStorage);
+    window.addEventListener('app:realtime-sync', handleSameWindow);
   }
   return () => {
     syncChannel?.removeEventListener('message', handleMessage);
     if (typeof window !== 'undefined') {
       window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('app:realtime-sync', handleSameWindow);
     }
   };
 }

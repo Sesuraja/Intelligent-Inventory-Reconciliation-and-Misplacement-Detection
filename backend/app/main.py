@@ -103,6 +103,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def invalidate_summary_cache_on_mutation(request: Request, call_next):
+    response = await call_next(request)
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and response.status_code < 400:
+        from app.services.inventory_service import InventoryService
+        InventoryService.invalidate_cache()
+    return response
+
 # API Routers (protected by Bearer auth when REQUIRE_AUTH=true)
 v1 = settings.API_V1_STR
 _auth_dep = [Depends(get_current_user)]

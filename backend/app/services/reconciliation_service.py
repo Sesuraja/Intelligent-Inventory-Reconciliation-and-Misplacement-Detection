@@ -467,6 +467,10 @@ class ReconciliationService:
 
         db.commit()
 
+        # Invalidate dashboard summary cache so UI immediately reflects reconciled changes
+        from app.services.inventory_service import InventoryService
+        InventoryService.invalidate_cache()
+
         # Broadcast live updates to WebSockets
         await ws_manager.broadcast("inventory-updates", {
             "type": "RECONCILIATION_COMPLETED",

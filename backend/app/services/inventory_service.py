@@ -20,6 +20,11 @@ class InventoryService:
     _cached_summary_ts: float = 0.0
 
     @classmethod
+    def invalidate_cache(cls) -> None:
+        cls._cached_summary = None
+        cls._cached_summary_ts = 0.0
+
+    @classmethod
     def get_dashboard_summary(cls, db: Session, force_refresh: bool = False) -> Dict[str, Any]:
         now_ts = time.time()
         if not force_refresh and cls._cached_summary is not None and (now_ts - cls._cached_summary_ts) < 4.0:

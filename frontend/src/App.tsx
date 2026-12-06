@@ -147,6 +147,15 @@ function AuthenticatedApp() {
   const flushTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (settings.currentUser?.token) {
+      loadBaseData();
+      if (!wsRef.current || wsRef.current.readyState === WebSocket.CLOSED) {
+        initWebSocket();
+      }
+    }
+  }, [settings.currentUser?.token]);
+
+  useEffect(() => {
     loadBaseData();
     initWebSocket();
 
