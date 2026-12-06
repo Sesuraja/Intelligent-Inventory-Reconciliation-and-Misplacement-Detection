@@ -1,11 +1,13 @@
 from typing import Dict, Any, Optional
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.system_setting import SystemSetting
 from app.services.audit_service import audit_service
+from app.services.inventory_service import InventoryService
 from app.core.config import settings as app_settings
 
 router = APIRouter(prefix="/settings", tags=["Admin System Settings"])
@@ -113,4 +115,87 @@ def update_category_settings(
         "status": "updated",
         "value": setting_row.value,
         "updated_at": setting_row.updated_at.isoformat()
+    }
+
+
+class PurgeDatabaseRequest(BaseModel):
+    days: int = 7
+    admin_user: str = "admin"
+
+
+@router.post("/purge-database")
+async def purge_old_database_records(
+    body: PurgeDatabaseRequest,
+    db: Session = Depends(get_db),
+):
+    """
+    Deletes historical telemetry, movements, predictions, logs, and resolved discrepancies
+    older than `days` days (1..7+) and commits immediately in real time.
+    """
+    if body.days < 1 or body.days > 365:
+        raise HTTPException(status_code=400, detail="days must be between 1 and 365")
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=body.days)
+
+    from app.models.rfid_event import RFIDEvent, ObservationWindow
+    from app.models.inventory import InventoryMovement, ReconciliationHistory
+    from app.models.discrepancy import LocationPrediction, Discrepancy, VerificationLog
+    from app.models.ai_model import AIPrediction
+    from app.models.audit import AuditLog, SystemEvent
+    from app.models.handheld import GroundTruthVerification
+
+    deleted: Dict[str, int] = {}
+    deleted["rfid_events"] = db.query(RFIDEvent).filter(RFIDEvent.observed_at < cutoff).delete(synchronize_session=False)
+    deleted["observation_windows"] = db.query(ObservationWindow).filter(ObservationWindow.window_end < cutoff).delete(synchronize_session=False)
+    deleted["reconciliation_history"] = db.query(ReconciliationHistory).filter(ReconciliationHistory.recorded_at < cutoff).delete(synchronize_session=False)
+    deleted["inventory_movements"] = db.query(InventoryMovement).filter(InventoryMovement.timestamp < cutoff).delete(synchronize_session=False)
+    deleted["location_predictions"] = db.query(LocationPrediction).filter(LocationPrediction.predicted_at < cutoff).delete(synchronize_session=False)
+    deleted["ai_predictions"] = db.query(AIPrediction).filter(AIPrediction.created_at < cutoff).delete(synchronize_session=False)
+    deleted["verification_logs"] = db.query(VerificationLog).filter(VerificationLog.timestamp < cutoff).delete(synchronize_session=False)
+    deleted["ground_truth_verifications"] = db.query(GroundTruthVerification).filter(GroundTruthVerification.timestamp < cutoff).delete(synchronize_session=False)
+    deleted["resolved_discrepancies"] = (
+        db.query(Discrepancy)
+        .filter(Discrepancy.status == "RESOLVED", Discrepancy.resolved_at.isnot(None), Discrepancy.resolved_at < cutoff)
+        .delete(synchronize_session=False)
+    )
+    deleted["system_events"] = db.query(SystemEvent).filter(SystemEvent.timestamp < cutoff).delete(synchronize_session=False)
+    deleted["audit_logs"] = db.query(AuditLog).filter(AuditLog.timestamp < cutoff).delete(synchronize_session=False)
+
+    db.commit()
+
+    if app_settings.DATABASE_URL.startswith("sqlite"):
+        try:
+            db.execute(text("PRAGMA wal_checkpoint(TRUNCATE)"))
+        except Exception:
+            pass
+
+    total_deleted = sum(deleted.values())
+
+    audit_service.log(
+        db=db,
+        action="DATABASE_PURGE_OLDER_THAN_DAYS",
+        actor=body.admin_user,
+        entity="DATABASE",
+        entity_id=f"{body.days}d",
+        details={"days": body.days, "cutoff": cutoff.isoformat(), "total_deleted": total_deleted, "deleted": deleted},
+    )
+
+    InventoryService.invalidate_cache()
+    try:
+        from app.realtime.websocket_manager import ws_manager
+        await ws_manager.broadcast("inventory-updates", {
+            "type": "DATABASE_PURGED",
+            "days": body.days,
+            "total_deleted": total_deleted,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
+    except Exception:
+        pass
+
+    return {
+        "success": True,
+        "days": body.days,
+        "cutoff": cutoff.isoformat(),
+        "total_deleted": total_deleted,
+        "deleted": deleted,
     }

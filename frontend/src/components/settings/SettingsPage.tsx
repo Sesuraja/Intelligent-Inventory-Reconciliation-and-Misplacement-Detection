@@ -76,6 +76,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
 
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [purgeDays, setPurgeDays] = useState<number>(7);
+  const [purging, setPurging] = useState(false);
+  const [purgeResult, setPurgeResult] = useState<{
+    success: boolean;
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     setGatewayHost(settings.gatewayHost || '');
@@ -176,6 +182,26 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
       });
     } finally {
       setTestingBackend(false);
+    }
+  };
+
+  const handlePurgeDatabase = async () => {
+    setPurging(true);
+    setPurgeResult(null);
+    try {
+      const res = await api.purgeDatabase(purgeDays, settings.currentUser?.name || 'admin');
+      setPurgeResult({
+        success: true,
+        message: `Deleted ${res.total_deleted ?? 0} database records older than ${purgeDays} ${purgeDays === 1 ? 'day' : 'days'} and synced in real time.`,
+      });
+      onRefreshData?.();
+    } catch (err: any) {
+      setPurgeResult({
+        success: false,
+        message: err?.message || 'Failed to delete old database records.',
+      });
+    } finally {
+      setPurging(false);
     }
   };
 
@@ -500,7 +526,62 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
             </div>
           </div>
 
-          {/* Section 5: Current User Credentials */}
+          {/* Section 5: Database Cleanup & Retention */}
+          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center space-x-2.5">
+                <Database className="w-4 h-4 text-rose-600" />
+                <h3 className="font-bold text-sm text-slate-900">Database Delete &amp; Retention</h3>
+              </div>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                REAL-TIME PURGE
+              </span>
+            </div>
+
+            <p className="text-slate-500 text-[11px]">
+              Delete historical telemetry, audit logs, movements, and resolved exceptions older than the selected number of days.
+            </p>
+
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <label className="block font-semibold text-slate-700 mb-1">Delete Data Older Than</label>
+                <select
+                  value={purgeDays}
+                  onChange={(e) => setPurgeDays(Number(e.target.value))}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-rose-500"
+                >
+                  {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                    <option key={d} value={d}>
+                      {d} {d === 1 ? 'Day' : 'Days'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={handlePurgeDatabase}
+                disabled={purging}
+                className="flex items-center space-x-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{purging ? 'Deleting...' : 'Submit'}</span>
+              </button>
+            </div>
+
+            {purgeResult && (
+              <div
+                className={`p-3 rounded-xl border text-[11px] font-medium ${
+                  purgeResult.success
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-rose-50 border-rose-200 text-rose-800'
+                }`}
+              >
+                {purgeResult.message}
+              </div>
+            )}
+          </div>
+
+          {/* Section 6: Current User Credentials */}
           <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-3">
             <div className="flex items-center space-x-2.5 pb-2 border-b border-slate-100">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />

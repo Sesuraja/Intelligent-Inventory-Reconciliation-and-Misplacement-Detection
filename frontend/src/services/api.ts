@@ -509,6 +509,14 @@ export const api = {
   getSettingsCategories: () => fetchJSON<any>('/settings'),
   updateSettingsCategory: (category: string, payload: { category: string; value: any; admin_user?: string }) =>
     fetchJSON<any>(`/settings/${category}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  purgeDatabase: async (days: number, adminUser?: string) => {
+    const res = await fetchJSON<any>('/settings/purge-database', {
+      method: 'POST',
+      body: JSON.stringify({ days, admin_user: adminUser || 'admin' })
+    });
+    invalidateApiCache();
+    return res;
+  },
 
   // Safe Manual Override with Audit Log
   overrideException: (
