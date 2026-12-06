@@ -105,15 +105,22 @@ async function fetchCachedJSON<T>(endpoint: string, ttlMs: number = 10000): Prom
 async function fetchJSON<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const token = typeof window !== 'undefined' ? localStorage.getItem('app_auth_token') : null;
   const baseUrl = getBaseUrl();
+  const { headers: optHeaders, ...restOptions } = options || {};
   const res = await fetch(`${baseUrl}${endpoint}`, {
+    ...restOptions,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options?.headers || {})
-    },
-    ...options
+      ...(optHeaders || {})
+    }
   });
   if (!res.ok) {
+    if (res.status === 401 && !endpoint.startsWith('/auth/login') && typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('app_auth_token');
+      } catch {}
+      window.dispatchEvent(new Event('app:unauthorized'));
+    }
     const errorText = await res.text();
     throw new Error(errorText || `API error ${res.status}`);
   }
@@ -380,7 +387,13 @@ export const api = {
       body: formData.toString()
     });
     if (!res.ok) throw new Error('Authentication failed');
-    return res.json();
+    const data = await res.json();
+    if (data?.access_token && typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('app_auth_token', data.access_token);
+      } catch {}
+    }
+    return data;
   },
   updateProduct: (id: number, updates: Partial<ProductItem>) => {
     invalidateApiCache('/products');

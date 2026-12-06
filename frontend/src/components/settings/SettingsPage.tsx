@@ -285,16 +285,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
 
       {/* Main Grid: 2 Columns */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
+
         {/* Left Column: API & Gateway Configuration (7 Cols) */}
         <div className="lg:col-span-7 space-y-6">
-          
+
           {/* Section 1: Aperture Gateway Connection Card */}
           <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center space-x-2.5">
                 <Globe className="w-4 h-4 text-blue-600" />
-                <h3 className="font-bold text-sm text-slate-900">UHF RFID Gateway API Endpoints</h3>
+                <h3 className="font-bold text-sm text-slate-900">Gateway API Endpoints</h3>
               </div>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
                 ACTIVE GATEWAY
@@ -302,7 +302,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
             </div>
 
             <p className="text-slate-500 text-xs">
-              Direct connection parameters for the physical Aperture Venture Studio UHF RFID Gateway device.
+              Direct connection parameters for the physical Gateway device.
             </p>
 
             <div className="space-y-4">
@@ -373,11 +373,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
 
             {/* Gateway Probe Result Box */}
             {gatewayProbeResult && (
-              <div className={`p-4 rounded-xl border space-y-1.5 transition animate-in fade-in duration-200 ${
-                gatewayProbeResult.success
+              <div className={`p-4 rounded-xl border space-y-1.5 transition animate-in fade-in duration-200 ${gatewayProbeResult.success
                   ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
                   : 'bg-rose-50/80 border-rose-200 text-rose-950'
-              }`}>
+                }`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2 font-bold text-xs">
                     {gatewayProbeResult.success ? (

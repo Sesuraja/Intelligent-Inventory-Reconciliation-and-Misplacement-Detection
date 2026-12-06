@@ -10,6 +10,7 @@ from app.models.location import Warehouse, Zone, Shelf, Bin
 from app.models.inventory import Inventory, InventoryMovement
 from app.models.reader import Reader, Antenna
 from app.models.discrepancy import Discrepancy, VerificationLog
+from app.models.handheld import GroundTruthVerification
 from app.models.rfid_event import RFIDEvent
 
 class InventoryService:
@@ -41,7 +42,7 @@ class InventoryService:
         ).count()
 
         total_tracked = in_place_count + misplaced_count + likely_missing_count + possible_unread_count + ambiguous_count
-        accuracy_pct = round((in_place_count / total_tracked * 100.0), 1) if total_tracked > 0 else 100.0
+        accuracy_pct = round((in_place_count / total_tracked * 100.0), 1) if total_tracked > 0 else 0.0
 
         # Readers and Antennas
         readers_total = db.query(Reader).count()
@@ -69,7 +70,7 @@ class InventoryService:
             {"name": "Misplaced", "count": misplaced_count, "color": "#f59e0b"},
             {"name": "Likely Missing", "count": likely_missing_count, "color": "#ef4444"},
             {"name": "Possible Unread", "count": possible_unread_count, "color": "#6366f1"},
-            {"name": "Ambiguous Location", "count": ambiguous_count, "color": "#ec4899"}
+            {"name": "Ambiguous Location", "count": ambiguous_count, "color": "#8b5cf6"}
         ]
 
         # Shelf distribution in grouped queries
@@ -157,18 +158,38 @@ class InventoryService:
                 "observed_at": e.observed_at.isoformat() if e.observed_at else None
             })
 
-        # Latest verification logs
+        # Latest physical ground truth & verification logs
         verif_q = db.query(VerificationLog).order_by(VerificationLog.timestamp.desc()).limit(6).all()
-        latest_verifications = []
+        gt_q = db.query(GroundTruthVerification).order_by(GroundTruthVerification.timestamp.desc()).limit(6).all()
+
+        combined_verifications = []
         for v in verif_q:
-            latest_verifications.append({
-                "id": v.id,
+            combined_verifications.append({
+                "id": f"vl-{v.id}",
                 "epc": v.epc,
                 "result": v.verification_result,
                 "verified_by": v.verified_by_name,
                 "timestamp": v.timestamp.isoformat() if v.timestamp else None,
-                "notes": v.notes
+                "notes": v.notes,
+                "_sort_ts": v.timestamp.isoformat() if v.timestamp else "",
             })
+        for g in gt_q:
+            shelf_note = f"Verified on {g.verified_shelf.shelf_code}" if g.verified_shelf else None
+            combined_verifications.append({
+                "id": f"gt-{g.id}",
+                "epc": g.epc,
+                "result": g.verification_status,
+                "verified_by": g.verified_by,
+                "timestamp": g.timestamp.isoformat() if g.timestamp else None,
+                "notes": g.notes or shelf_note,
+                "_sort_ts": g.timestamp.isoformat() if g.timestamp else "",
+            })
+
+        combined_verifications.sort(key=lambda x: x["_sort_ts"], reverse=True)
+        latest_verifications = [
+            {k: v for k, v in item.items() if k != "_sort_ts"}
+            for item in combined_verifications[:6]
+        ]
 
         summary_result = {
             "kpis": kpis,

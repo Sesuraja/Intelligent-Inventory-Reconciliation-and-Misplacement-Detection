@@ -2,6 +2,9 @@ from pydantic_settings import BaseSettings
 from pydantic import ConfigDict
 from typing import List, Optional
 import os
+import secrets
+
+_RUNTIME_EPHEMERAL_SECRET = secrets.token_urlsafe(48)
 
 class Settings(BaseSettings):
     model_config = ConfigDict(
@@ -18,12 +21,12 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./inventory_rfid.db")
     
-    # Security: Standardized JWT_SECRET with fallback to SECRET_KEY
-    JWT_SECRET: str = os.getenv("JWT_SECRET", os.getenv("SECRET_KEY", "rfid-ai-secret-key-super-secure-jwt-warehouse-2026"))
-    SECRET_KEY: str = os.getenv("SECRET_KEY", os.getenv("JWT_SECRET", "rfid-ai-secret-key-super-secure-jwt-warehouse-2026"))
+    # Security: Require JWT_SECRET / SECRET_KEY from environment; fall back to ephemeral CSPRNG secret (never hardcoded)
+    JWT_SECRET: str = os.getenv("JWT_SECRET") or os.getenv("SECRET_KEY") or _RUNTIME_EPHEMERAL_SECRET
+    SECRET_KEY: str = os.getenv("SECRET_KEY") or os.getenv("JWT_SECRET") or _RUNTIME_EPHEMERAL_SECRET
     ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24)))  # 24 hours
-    REQUIRE_AUTH: bool = os.getenv("REQUIRE_AUTH", "false").lower() in ("true", "1", "yes")
+    REQUIRE_AUTH: bool = os.getenv("REQUIRE_AUTH", "true").lower() in ("true", "1", "yes")
 
     # Environment & Simulator Gate (W9)
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")

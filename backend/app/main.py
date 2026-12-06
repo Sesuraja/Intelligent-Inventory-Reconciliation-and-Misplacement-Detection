@@ -4,7 +4,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 os.environ["OMP_NUM_THREADS"] = "1"
 import asyncio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query, status
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query, status, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Dict, Any, Optional
 
@@ -14,7 +14,7 @@ from app.seed_data import seed_database
 from app.rfid.event_collector import event_collector
 from app.realtime.websocket_manager import ws_manager
 
-from app.api.v1.auth import router as auth_router
+from app.api.v1.auth import router as auth_router, get_current_user
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.inventory import router as inventory_router
 from app.api.v1.locations import router as locations_router
@@ -103,27 +103,28 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# API Routers
+# API Routers (protected by Bearer auth when REQUIRE_AUTH=true)
 v1 = settings.API_V1_STR
+_auth_dep = [Depends(get_current_user)]
 app.include_router(auth_router, prefix=v1)
-app.include_router(dashboard_router, prefix=v1)
-app.include_router(inventory_router, prefix=v1)
-app.include_router(locations_router, prefix=v1)
-app.include_router(readers_router, prefix=v1)
+app.include_router(dashboard_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(inventory_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(locations_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(readers_router, prefix=v1, dependencies=_auth_dep)
 app.include_router(events_router, prefix=v1)
-app.include_router(exceptions_router, prefix=v1)
-app.include_router(reports_router, prefix=v1)
-app.include_router(ai_router, prefix=v1)
-app.include_router(reconciliation_router, prefix=v1)
-app.include_router(handheld_router, prefix=v1)
-app.include_router(wms_router, prefix=v1)
-app.include_router(sessions_router, prefix=v1)
-app.include_router(audit_router, prefix=v1)
-app.include_router(datasets_router, prefix=v1)
+app.include_router(exceptions_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(reports_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(ai_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(reconciliation_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(handheld_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(wms_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(sessions_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(audit_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(datasets_router, prefix=v1, dependencies=_auth_dep)
 app.include_router(system_router, prefix=v1)
-app.include_router(alerts_router, prefix=v1)
-app.include_router(cycle_counts_router, prefix=v1)
-app.include_router(settings_router, prefix=v1)
+app.include_router(alerts_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(cycle_counts_router, prefix=v1, dependencies=_auth_dep)
+app.include_router(settings_router, prefix=v1, dependencies=_auth_dep)
 
 
 @app.get(f"{v1}/system/mode")
@@ -131,7 +132,7 @@ def get_operating_mode():
     from app.rfid.operating_mode import mode_manager
     return mode_manager.get_status()
 
-@app.post(f"{v1}/system/mode")
+@app.post(f"{v1}/system/mode", dependencies=[Depends(get_current_user)])
 async def set_operating_mode(payload: Dict[str, Any]):
     from app.rfid.operating_mode import mode_manager, OperatingMode
     from app.models.audit import SystemEvent
@@ -186,7 +187,7 @@ _system_settings = {
 def get_system_settings():
     return _system_settings
 
-@app.post(f"{v1}/system/settings")
+@app.post(f"{v1}/system/settings", dependencies=[Depends(get_current_user)])
 def update_system_settings(payload: Dict[str, Any]):
     global _system_settings
     _system_settings.update(payload)
@@ -233,11 +234,15 @@ def system_events():
         db.close()
 
 # WebSockets with authentication and per-topic permissions (Section 3 Security)
+_OPERATOR_AND_ADMIN_ROLES = {
+    "Warehouse Operator", "Warehouse Manager", "Technical Engineer",
+    "Analyst", "Supervisor", "Admin", "Administrator"
+}
 TOPIC_ROLE_PERMISSIONS = {
-    "system-status": {"Viewer", "Warehouse Operator", "Analyst", "Supervisor", "Admin", "device"},
-    "rfid-events": {"Warehouse Operator", "Analyst", "Supervisor", "Admin", "device"},
-    "inventory-updates": {"Warehouse Operator", "Analyst", "Supervisor", "Admin"},
-    "ai-alerts": {"Warehouse Operator", "Analyst", "Supervisor", "Admin"},
+    "system-status": _OPERATOR_AND_ADMIN_ROLES | {"Viewer", "device"},
+    "rfid-events": _OPERATOR_AND_ADMIN_ROLES | {"device"},
+    "inventory-updates": _OPERATOR_AND_ADMIN_ROLES,
+    "ai-alerts": _OPERATOR_AND_ADMIN_ROLES,
 }
 
 @app.websocket("/ws/{channel}")

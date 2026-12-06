@@ -134,8 +134,23 @@ class ReconciliationService:
         reconciliation_results = []
         new_exceptions_count = 0
 
-        # Organize events by EPC and port
+        # Organize events by EPC and port (if recent_events not passed, query last 30s from DB)
         epc_events: Dict[str, List[Dict[str, Any]]] = {}
+        if recent_events is None:
+            ant_id_to_port = {ant.id: ant.port_number for ant in antennas}
+            cutoff_30s = now - timedelta(seconds=30)
+            db_evts = db.query(RFIDEvent).filter(RFIDEvent.observed_at >= cutoff_30s).all()
+            recent_events = [
+                {
+                    "epc": ev.epc,
+                    "antenna_id": ev.antenna_id,
+                    "antenna_port": ant_id_to_port.get(ev.antenna_id, ev.antenna_id),
+                    "rssi_dbm": ev.rssi_dbm,
+                    "observed_at": ev.observed_at,
+                    "raw_payload": ev.raw_payload or {},
+                }
+                for ev in db_evts
+            ]
         if recent_events:
             for evt in recent_events:
                 e = evt.get("epc")
@@ -185,9 +200,13 @@ class ReconciliationService:
                 port_evts = [e for e in evts if (e.get("antenna_port") == port or e.get("antenna_id") == port)]
                 if port_evts:
                     rssis = [e.get("rssi_dbm", -70.0) for e in port_evts]
+                    total_port_reads = sum(
+                        int(e.get("count") or (e.get("raw_payload") or {}).get("count") or 1)
+                        for e in port_evts
+                    )
                     import numpy as np
                     ant_stats[port] = {
-                        "read_count": len(port_evts),
+                        "read_count": total_port_reads,
                         "median_rssi": float(np.median(rssis))
                     }
 
@@ -216,35 +235,78 @@ class ReconciliationService:
             confidence = loc_result["confidence"]
 
             # In live HTTP Gateway PHYSICAL mode, each poll may return 1-3 reads per EPC.
-            # Resolve non-ambiguous uncertain_verify against the strongest observed physical antenna.
+            # Enforce ConfidenceGap and sustained evidence before declaring MISPLACED;
+            # never turn an ambiguous/close-score read into MISPLACED.
             if (
                 ant_stats
                 and predicted_state == "uncertain_verify"
                 and getattr(mode_manager, "current_mode", None) == OperatingMode.PHYSICAL
                 and loc_result.get("candidate_locations")
-                and not loc_result.get("cross_reading")
             ):
-                top_cand = loc_result["candidate_locations"][0]
+                candidates = loc_result["candidate_locations"]
+                top_cand = candidates[0]
                 top_shelf_cand = top_cand.get("shelf_code")
-                if top_shelf_cand and top_shelf_cand in shelf_code_to_id:
-                    pred_shelf_code = top_shelf_cand
-                    predicted_state = "IN_PLACE" if top_shelf_cand == expected_shelf else "MISPLACED"
-                    confidence = max(confidence, float(top_cand.get("probability", 0.85)))
+                top_prob_cand = float(top_cand.get("probability", confidence or 0.0))
+                top_reads_cand = int(top_cand.get("read_count") or 0)
+                top_rssi_cand = float(top_cand.get("median_rssi") or -99.0)
+                conf_gap = float(loc_result.get("confidence_gap", 0.0))
+                has_cross_read = bool(loc_result.get("cross_reading_detected"))
+                prob_gap = (
+                    top_prob_cand - float(candidates[1].get("probability", 0.0))
+                    if len(candidates) > 1
+                    else top_prob_cand
+                )
 
-            # If no live events in the current sliding window, use the known observed vs expected shelf:
-            # observed != expected -> MISPLACED; observed == expected -> IN_PLACE; never observed -> reliability model.
+                if len(candidates) > 1 and (conf_gap < 0.18 or prob_gap < 0.25 or has_cross_read):
+                    predicted_state = "AMBIGUOUS"
+                    pred_shelf_code = None
+                elif top_shelf_cand and top_shelf_cand in shelf_code_to_id:
+                    if top_shelf_cand == expected_shelf and not has_cross_read and top_rssi_cand >= -85.0:
+                        pred_shelf_code = top_shelf_cand
+                        predicted_state = "IN_PLACE"
+                        confidence = max(confidence, top_prob_cand)
+                    elif (
+                        top_shelf_cand != expected_shelf
+                        and not has_cross_read
+                        and conf_gap >= 0.20
+                        and top_prob_cand >= 0.72
+                        and top_reads_cand >= 3
+                        and top_rssi_cand >= -78.0
+                    ):
+                        pred_shelf_code = top_shelf_cand
+                        predicted_state = "MISPLACED"
+                        confidence = max(confidence, top_prob_cand)
+
+            # If no live events in the current sliding window, check staleness & read reliability:
+            # - Seen within 120s with healthy reader/expected antenna -> keep recent state
+            # - Stale (> 120s) or never observed -> classify as POSSIBLE_UNREAD or LIKELY_MISSING
             if not ant_stats:
-                if item.observed_location_id and item.expected_location_id:
+                last_obs_ts = _ensure_utc(item.last_observed_at)
+                age_seconds = (now - last_obs_ts).total_seconds() if last_obs_ts else 9999.0
+                feat["last_seen_seconds"] = age_seconds
+
+                expected_ports = [p for p, s in port_shelf_map.items() if s == expected_shelf]
+                expected_antenna_down = bool(
+                    expected_ports and ant_health and all(not ant_health.get(p, True) for p in expected_ports)
+                )
+
+                if (
+                    item.observed_location_id
+                    and item.expected_location_id
+                    and age_seconds <= 120.0
+                    and reader_online
+                    and not expected_antenna_down
+                ):
                     pred_shelf_code = shelf_id_to_code.get(item.observed_location_id)
                     if item.observed_location_id != item.expected_location_id:
                         predicted_state = "MISPLACED"
-                        confidence = 0.95
+                        confidence = max(item.confidence or 0.85, 0.85)
                     else:
                         predicted_state = "IN_PLACE"
                         confidence = max(item.confidence or 0.95, 0.9)
                 else:
                     reliability_result = read_reliability_model.predict_reliability(feat)
-                    if reliability_result["status"] == "LIKELY_UNREAD":
+                    if expected_antenna_down or not reader_online or reliability_result["status"] == "LIKELY_UNREAD":
                         predicted_state = "POSSIBLE_UNREAD"
                     else:
                         predicted_state = "LIKELY_MISSING"

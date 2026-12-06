@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import {
   Terminal,
-  Bell,
   Box
 } from 'lucide-react';
 import { ReaderItem, AntennaItem, RFIDEvent, ShelfItem } from '../../types';
 import { api } from '../../services/api';
 import { EventStreamRawView } from './EventStreamRawView';
-import { AlertsManagementView } from './AlertsManagementView';
 import { Warehouse3DView } from './Warehouse3DView';
 
 interface LiveMonitoringTabProps {
@@ -30,7 +28,7 @@ export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
   onNavigateSubPage
 }) => {
   const [shelves, setShelves] = useState<ShelfItem[]>([]);
-  const [activeSubView, setActiveSubView] = useState<'3d' | 'stream' | 'alerts'>('3d');
+  const [activeSubView, setActiveSubView] = useState<'3d' | 'stream'>('3d');
 
   useEffect(() => {
     api.getShelves().then(setShelves).catch(console.error);
@@ -38,11 +36,10 @@ export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
 
   useEffect(() => {
     if (subPage === 'monitoring-stream') setActiveSubView('stream');
-    else if (subPage === 'monitoring-alerts') setActiveSubView('alerts');
     else if (subPage === 'monitoring-3d') setActiveSubView('3d');
   }, [subPage]);
 
-  const handleSubNav = (view: '3d' | 'stream' | 'alerts', id: string) => {
+  const handleSubNav = (view: '3d' | 'stream', id: string) => {
     setActiveSubView(view);
     onNavigateSubPage?.(id);
   };
@@ -76,18 +73,6 @@ export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
             <Terminal className="w-3.5 h-3.5 text-slate-700" />
             <span>Event Stream (Raw)</span>
           </button>
-
-          <button
-            onClick={() => handleSubNav('alerts', 'monitoring-alerts')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'alerts'
-                ? 'bg-white text-rose-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Bell className="w-3.5 h-3.5 text-rose-600" />
-            <span>Alerts &amp; Faults</span>
-          </button>
         </div>
 
         <div className="flex items-center space-x-2 text-xs text-slate-500 font-mono">
@@ -113,10 +98,6 @@ export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
           liveEvents={liveEvents}
           isLiveConnected={isLiveConnected}
         />
-      )}
-
-      {activeSubView === 'alerts' && (
-        <AlertsManagementView />
       )}
     </div>
   );

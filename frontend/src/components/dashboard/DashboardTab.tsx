@@ -53,6 +53,35 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     latest_verifications
   } = summary;
 
+  if (!kpis || kpis.total_tags === 0) {
+    return (
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center shadow-xs space-y-3">
+        <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+          <Package className="w-6 h-6" />
+        </div>
+        <h3 className="text-base font-bold text-slate-900">No RFID Tags Registered Yet</h3>
+        <p className="text-xs text-slate-500 max-w-md mx-auto">
+          Warehouse KPIs and accuracy metrics will appear automatically once RFID tags are registered or scanned by your gateway.
+        </p>
+        <div className="pt-2 flex items-center justify-center space-x-2">
+          <button
+            type="button"
+            onClick={() => onNavigateTab('inventory')}
+            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer"
+          >
+            Go to Inventory
+          </button>
+          <a
+            href="/wms-portal"
+            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
+          >
+            Open WMS Portal
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* KPI Summary Cards Grid (5 Core WMS Metrics) */}
@@ -155,14 +184,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               <Layers className="w-4 h-4 text-blue-600" />
               <span>Inventory Status Breakdown</span>
             </h3>
-            <span className="text-xs text-slate-500 font-mono">{kpis.accuracy_percentage}% In-Place</span>
           </div>
 
           <div className="h-56 relative">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={status_distribution}
+                  data={status_distribution.filter((item) => item.name !== 'Possible Unread')}
                   cx="50%"
                   cy="50%"
                   innerRadius={65}
@@ -170,9 +198,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   paddingAngle={3}
                   dataKey="count"
                 >
-                  {status_distribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
+                  {status_distribution
+                    .filter((item) => item.name !== 'Possible Unread')
+                    .map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
                 </Pie>
                 <Tooltip
                   contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', color: '#0f172a', fontSize: '12px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
@@ -186,13 +216,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-            {status_distribution.map((item) => (
-              <div key={item.name} className="flex items-center space-x-2">
-                <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
-                <span className="text-slate-600 text-[11px] truncate">{item.name}:</span>
-                <span className="font-bold text-slate-900 font-mono text-[11px]">{item.count}</span>
-              </div>
-            ))}
+            {status_distribution
+              .filter((item) => item.name !== 'Possible Unread')
+              .map((item) => (
+                <div key={item.name} className="flex items-center space-x-2">
+                  <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
+                  <span className="text-slate-600 text-[11px] truncate">{item.name}:</span>
+                  <span className="font-bold text-slate-900 font-mono text-[11px]">{item.count}</span>
+                </div>
+              ))}
           </div>
         </div>
 

@@ -136,3 +136,28 @@ def test_ai_evaluation_and_provenance_endpoint():
     assert "models" in data
     assert "calibrated_gradient_boosting" in data["models"]
     assert "physical_ground_truth_samples_collected" in data
+
+
+def test_weighted_antenna_scoring_misplaced_vs_ambiguous():
+    port_shelf_map = {1: "SHELF_A", 2: "SHELF_B"}
+    # 1. Clear misplacement: Expected SHELF_A, dominant reads & RSSI on ANT-02 (SHELF_B)
+    misplaced_stats = {
+        1: {"read_count": 5, "median_rssi": -72.0},
+        2: {"read_count": 80, "median_rssi": -42.0},
+    }
+    res_mis = location_engine.infer_location("EPC-MIS-101", "SHELF_A", misplaced_stats, port_shelf_map)
+    assert res_mis["predicted_state"] == "MISPLACED"
+    assert res_mis["predicted_location"] == "SHELF_B"
+    assert res_mis["confidence_gap"] >= 0.20
+    assert "weighted_score" in res_mis["candidate_locations"][0]
+
+    # 2. Similar scores on both antennas -> AMBIGUOUS, never MISPLACED
+    ambiguous_stats = {
+        1: {"read_count": 3, "median_rssi": -64.0},
+        2: {"read_count": 4, "median_rssi": -62.0},
+    }
+    res_amb = location_engine.infer_location("EPC-AMB-102", "SHELF_A", ambiguous_stats, port_shelf_map)
+    assert res_amb["predicted_state"] == "AMBIGUOUS"
+    assert res_amb["predicted_location"] is None
+    assert res_amb["cross_reading_detected"] is True
+    assert res_amb["confidence_gap"] < 0.18

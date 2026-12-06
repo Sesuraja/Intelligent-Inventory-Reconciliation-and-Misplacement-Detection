@@ -178,9 +178,12 @@ class RFIDEventCollector:
                         existing_inv[epc] = new_inv
                     else:
                         inv = existing_inv[epc]
-                        inv.observed_location_id = observed_shelf_id
                         inv.last_observed_at = norm["observed_at"]
 
+                    safe_raw = {
+                        k: (v.isoformat() if isinstance(v, datetime) else v)
+                        for k, v in (raw.get("raw_payload") if isinstance(raw.get("raw_payload"), dict) else raw).items()
+                    }
                     event_row = RFIDEvent(
                         event_id=f"EVT-{uuid.uuid4().hex.upper()}",
                         epc=norm["epc"],
@@ -192,7 +195,7 @@ class RFIDEventCollector:
                         received_at=norm["received_at"],
                         valid=True,
                         source=source_tag,
-                        raw_payload=raw
+                        raw_payload=safe_raw
                     )
                     db.add(event_row)
 

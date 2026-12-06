@@ -2,13 +2,15 @@ import React, { useState, useEffect } from 'react';
 import {
   AlertTriangle,
   ShieldCheck,
-  Layers
+  Layers,
+  Bell
 } from 'lucide-react';
 import { DiscrepancyItem, ShelfItem } from '../../types';
 import { api, subscribeRealtimeSync } from '../../services/api';
 import { DiscrepanciesListView } from './DiscrepanciesListView';
 import { VerificationActionsView } from './VerificationActionsView';
 import { SessionGroundTruthView } from './SessionGroundTruthView';
+import { AlertsManagementView } from '../monitoring/AlertsManagementView';
 import { VerificationModal } from './VerificationModal';
 import { HandheldBatchModal } from './HandheldBatchModal';
 
@@ -30,7 +32,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
   const [exceptions, setExceptions] = useState<DiscrepancyItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedException, setSelectedException] = useState<DiscrepancyItem | null>(null);
-  const [activeSubView, setActiveSubView] = useState<'discrepancies' | 'actions' | 'ground-truth'>('discrepancies');
+  const [activeSubView, setActiveSubView] = useState<'discrepancies' | 'actions' | 'ground-truth' | 'alerts'>('discrepancies');
 
   // Modals
   const [showVerificationModal, setShowVerificationModal] = useState(false);
@@ -49,6 +51,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
   useEffect(() => {
     if (subPage === 'exceptions-actions') setActiveSubView('actions');
     else if (subPage === 'exceptions-ground-truth') setActiveSubView('ground-truth');
+    else if (subPage === 'exceptions-alerts') setActiveSubView('alerts');
     else if (subPage === 'exceptions-discrepancies') setActiveSubView('discrepancies');
   }, [subPage]);
 
@@ -71,7 +74,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
     }
   };
 
-  const handleSubNav = (view: 'discrepancies' | 'actions' | 'ground-truth', id: string) => {
+  const handleSubNav = (view: 'discrepancies' | 'actions' | 'ground-truth' | 'alerts', id: string) => {
     setActiveSubView(view);
     onNavigateSubPage?.(id);
   };
@@ -116,6 +119,18 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
             <Layers className="w-3.5 h-3.5 text-purple-600" />
             <span>Session & Ground Truth</span>
           </button>
+
+          <button
+            onClick={() => handleSubNav('alerts', 'exceptions-alerts')}
+            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              activeSubView === 'alerts'
+                ? 'bg-white text-rose-900 shadow-xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Bell className="w-3.5 h-3.5 text-rose-600" />
+            <span>Alerts &amp; Faults</span>
+          </button>
         </div>
 
         <div className="flex items-center space-x-2 text-xs text-slate-500 font-mono">
@@ -158,6 +173,10 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
           }}
           onOpenBatchModal={() => setShowBatchModal(true)}
         />
+      )}
+
+      {activeSubView === 'alerts' && (
+        <AlertsManagementView />
       )}
 
       {/* Verification Modal */}

@@ -1,5 +1,6 @@
 export type NavigationTab =
   | 'dashboard'
+  | 'wms'
   | 'inventory'
   | 'monitoring'
   | 'exceptions'
@@ -17,14 +18,14 @@ export type SubPageId =
   | 'inventory-tags'
   | 'inventory-readers'
   | 'inventory-antennas'
-  // 3. Live Monitoring (3 Pages)
+  // 3. Live Monitoring (2 Pages)
   | 'monitoring-3d'
   | 'monitoring-stream'
-  | 'monitoring-alerts'
-  // 4. AI Exceptions (3 Pages)
+  // 4. AI Exceptions (4 Pages)
   | 'exceptions-discrepancies'
   | 'exceptions-actions'
   | 'exceptions-ground-truth'
+  | 'exceptions-alerts'
   // 5. Reports (2 Pages)
   | 'reports-reconciliation'
   | 'reports-exports'

@@ -156,7 +156,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
               ) : filteredExceptions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400 font-sans">
-                    No exceptions match the selected filter. Inventory state is fully reconciled.
+                    No active exceptions found for the selected filter.
                   </td>
                 </tr>
               ) : (

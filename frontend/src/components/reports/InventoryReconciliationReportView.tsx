@@ -184,7 +184,6 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
           <div class="kpi"><div class="kpi-label">Expected Live Tags</div><div class="kpi-val">${totalExpected}</div></div>
           <div class="kpi"><div class="kpi-label">Observed by Readers</div><div class="kpi-val">${observedCount}</div></div>
           <div class="kpi"><div class="kpi-label">In-Place / Misplaced</div><div class="kpi-val">${inPlaceCount} / ${misplacedCount}</div></div>
-          <div class="kpi"><div class="kpi-label">Reconciliation Accuracy</div><div class="kpi-val">${reconciliationRate}%</div></div>
         </div>
         ${shelfStats.length > 0 ? `<h4>Per-Shelf Distribution</h4><table><thead><tr><th>Shelf Code</th><th>Expected Tags</th><th>Observed Tags</th><th>In-Place</th></tr></thead><tbody>${shelfSummaryHtml}</tbody></table>` : ''}
         <h4>Detailed Tag &amp; Shelf Ledger</h4>
@@ -409,7 +408,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
       </div>
 
       {/* KPI Stats Row (Live DB Metrics) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
           <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">Expected Live Tags</span>
           <div className="text-2xl font-bold font-mono text-slate-900 mt-1">{totalExpected}</div>
@@ -421,16 +420,6 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
           <div className="text-2xl font-bold font-mono text-blue-600 mt-1">{observedCount}</div>
           <span className="text-[11px] text-slate-500 mt-0.5 block">
             {inPlaceCount} in-place • {misplacedCount} misplaced
-          </span>
-        </div>
-
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">In-Place Accuracy</span>
-          <div className="text-2xl font-bold font-mono text-emerald-600 mt-1">{reconciliationRate}%</div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">
-            {accuracyStats?.confidence_interval_95
-              ? `Wilson 95% CI: [${accuracyStats.confidence_interval_95.lower}, ${accuracyStats.confidence_interval_95.upper}]`
-              : 'Live shelf reconciliation rate'}
           </span>
         </div>
       </div>

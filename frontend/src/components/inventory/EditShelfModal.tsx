@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, Layers, Save, Trash2 } from 'lucide-react';
-import { ShelfItem } from '../../types';
+import { X, Layers, Save, Trash2, Radio } from 'lucide-react';
+import { ShelfItem, AntennaItem } from '../../types';
 import { api } from '../../services/api';
 
 interface EditShelfModalProps {
@@ -9,6 +9,7 @@ interface EditShelfModalProps {
   onSuccess: () => void;
   shelf: ShelfItem | null;
   onDelete?: (id: number) => void;
+  antennas?: AntennaItem[];
 }
 
 export const EditShelfModal: React.FC<EditShelfModalProps> = ({
@@ -16,7 +17,8 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
   onClose,
   onSuccess,
   shelf,
-  onDelete
+  onDelete,
+  antennas = []
 }) => {
   const [shelfCode, setShelfCode] = useState('');
   const [shelfName, setShelfName] = useState('');
@@ -24,6 +26,7 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
   const [categoryRestriction, setCategoryRestriction] = useState('ALL');
   const [coordX, setCoordX] = useState('0');
   const [coordY, setCoordY] = useState('0');
+  const [selectedAntennaId, setSelectedAntennaId] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,8 +38,10 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
       setCategoryRestriction(shelf.category_restriction || 'ALL');
       setCoordX(String(shelf.coord_x || 0));
       setCoordY(String(shelf.coord_y || 0));
+      const mapped = antennas.find((a) => a.shelf_id === shelf.id || a.shelf_code === shelf.shelf_code);
+      setSelectedAntennaId(mapped?.id || 0);
     }
-  }, [shelf]);
+  }, [shelf, antennas]);
 
   if (!isOpen || !shelf) return null;
 
@@ -57,6 +62,9 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
         coord_x: parseFloat(coordX) || 0,
         coord_y: parseFloat(coordY) || 0
       });
+      if (selectedAntennaId > 0) {
+        await api.updateAntenna(selectedAntennaId, { shelf_id: shelf.id });
+      }
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -186,6 +194,27 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
               />
             </div>
           </div>
+
+          {antennas.length > 0 && (
+            <div>
+              <label className="flex items-center space-x-1.5 font-semibold text-slate-700 mb-1">
+                <Radio className="w-3.5 h-3.5 text-blue-600" />
+                <span>RFID Antenna Assignment</span>
+              </label>
+              <select
+                value={selectedAntennaId}
+                onChange={(e) => setSelectedAntennaId(Number(e.target.value))}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+              >
+                <option value={0}>No change / Unassigned</option>
+                {antennas.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.antenna_code} (Port {a.port_number}{a.shelf_code ? ` · currently ${a.shelf_code}` : ''})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex items-center justify-between pt-3 border-t border-slate-100">
             <button

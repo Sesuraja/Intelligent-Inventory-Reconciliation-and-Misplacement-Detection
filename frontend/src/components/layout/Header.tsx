@@ -3,8 +3,6 @@ import {
   Menu,
   Building2,
   RefreshCw,
-  Boxes,
-  ExternalLink,
   Bell,
   Volume2,
   VolumeX,
@@ -37,6 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenMobileMenu,
   onOpenSettings,
   isLiveConnected,
+  readerOnline = true,
   accuracyPercentage,
   onRefresh,
   misplacedCount = 0,
@@ -55,6 +54,8 @@ export const Header: React.FC<HeaderProps> = ({
     switch (currentTab) {
       case 'dashboard':
         return { title: 'Warehouse Intelligence Dashboard', desc: 'Real-time UHF RFID reconciliation, inventory accuracy and anomaly alerts' };
+      case 'wms':
+        return { title: 'WMS Operations Console', desc: 'Manage shelves, antenna mappings, products/cartons, and tag-to-shelf assignments' };
       case 'inventory':
         return { title: 'Inventory & WMS Master Records', desc: 'Tracked products, serialized EPC tags, shelf mappings and authorized movements' };
       case 'monitoring':
@@ -105,11 +106,15 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Right: Telemetry Badges & Quick Action Controls */}
         <div className="flex items-center space-x-2 sm:space-x-3">
 
-          {/* Live WebSocket Status Pill */}
+          {/* Live WebSocket & Reader/Gateway Status Pill */}
           <div className="hidden md:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs">
-            <span className={`w-2 h-2 rounded-full ${isLiveConnected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isLiveConnected && readerOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+              }`}
+            />
             <span className="font-semibold text-slate-700 font-mono text-[11px]">
-              {isLiveConnected ? 'LIVE STREAM' : 'OFFLINE'}
+              {!isLiveConnected ? 'STREAM OFFLINE' : !readerOnline ? 'GATEWAY OFFLINE' : 'LIVE STREAM'}
             </span>
           </div>
 
@@ -244,19 +249,6 @@ export const Header: React.FC<HeaderProps> = ({
             )}
             <span className="font-semibold text-slate-700">{settings.currentUser.name || 'Operator'}</span>
           </button>
-
-          {/* Open Basic WMS in New Tab */}
-          <a
-            href="/wms-portal"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition"
-            title="Open Basic WMS (Tag-to-Shelf & Box Assignment) in a new tab"
-          >
-            <Boxes className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Basic WMS</span>
-            <ExternalLink className="w-3 h-3 opacity-80" />
-          </a>
 
         </div>
 

@@ -257,18 +257,6 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-
-          <a
-            href="/wms-portal"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center space-x-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-xs transition"
-            title="Open Basic WMS in New Tab"
-          >
-            <Boxes className="w-3.5 h-3.5" />
-            <span>Basic WMS</span>
-            <ExternalLink className="w-3 h-3 opacity-80" />
-          </a>
         </div>
       </div>
 
@@ -295,7 +283,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
 
             <div className="flex items-center space-x-3 w-full sm:w-auto justify-end">
               <span className="text-[11px] text-slate-400">
-                Manage SKUs &amp; Boxes in <strong className="text-blue-600">Basic WMS</strong>
+                Manage SKUs &amp; Boxes in <strong className="text-blue-600">WMS Operations</strong>
               </span>
             </div>
           </div>
@@ -326,7 +314,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                       <td colSpan={6} className="py-12">
                         <EmptyState
                           title="No Master Products Found"
-                          description={productSearchQuery ? "No products matched your search term." : "Your warehouse product database has no registered master SKUs yet. Create them in Basic WMS."}
+                          description={productSearchQuery ? "No products matched your search term." : "Your warehouse product database has no registered master SKUs yet. Create them in WMS Operations."}
                         />
                       </td>
                     </tr>

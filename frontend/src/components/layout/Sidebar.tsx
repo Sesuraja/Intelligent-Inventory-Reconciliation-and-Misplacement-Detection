@@ -9,7 +9,8 @@ import {
   Settings,
   Users,
   BookOpen,
-  LogOut
+  LogOut,
+  ClipboardList
 } from 'lucide-react';
 import { NavigationTab, SubPageId } from '../../types';
 import { useAppSettings } from '../../context/SettingsContext';
@@ -41,6 +42,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Dashboard',
       icon: LayoutDashboard,
       color: 'text-blue-400'
+    },
+    {
+      id: 'wms' as NavigationTab,
+      label: 'WMS Operations',
+      icon: ClipboardList,
+      color: 'text-cyan-400'
     },
     {
       id: 'inventory' as NavigationTab,

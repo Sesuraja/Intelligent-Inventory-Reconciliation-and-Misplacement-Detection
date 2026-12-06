@@ -90,6 +90,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const setCurrentUser = (user: AuthUser) => {
+    try {
+      if (user?.token) {
+        localStorage.setItem('app_auth_token', user.token);
+      } else {
+        localStorage.removeItem('app_auth_token');
+      }
+    } catch {}
     setSettings((prev) => ({
       ...prev,
       currentUser: user
@@ -99,6 +106,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [rbacMatrix, setRbacMatrix] = useState<Record<string, Record<string, boolean>>>({});
 
   const refreshRbac = useCallback(async () => {
+    const hasToken = typeof window !== 'undefined' && Boolean(localStorage.getItem('app_auth_token'));
+    if (!hasToken) return;
     try {
       const [permRes, catRes, usersRes] = await Promise.allSettled([
         api.getPermissions(),
@@ -174,6 +183,12 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       window.history.replaceState({}, '', '/');
     }
   }, []);
+
+  useEffect(() => {
+    const onUnauthorized = () => logout();
+    window.addEventListener('app:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('app:unauthorized', onUnauthorized);
+  }, [logout]);
 
   const resetToDefaults = () => {
     setSettings(DEFAULT_SETTINGS);

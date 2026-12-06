@@ -136,7 +136,13 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
   }, [inventory, liveEpcMap, shelfCodeById, pollMs]);
 
   const matchesFilter = (b: BoxNode) => {
-    if (statusFilter !== 'ALL' && b.status !== statusFilter) return false;
+    if (statusFilter === 'AMBIGUOUS') {
+      if (b.status !== 'AMBIGUOUS' && b.status !== 'uncertain_verify') return false;
+    } else if (statusFilter === 'LIKELY_MISSING') {
+      if (b.status !== 'LIKELY_MISSING' && b.status !== 'POSSIBLE_UNREAD') return false;
+    } else if (statusFilter !== 'ALL' && b.status !== statusFilter) {
+      return false;
+    }
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
       return (
@@ -166,6 +172,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
       total: allBoxes.length,
       inPlace: allBoxes.filter((b) => b.status === 'IN_PLACE').length,
       misplaced: allBoxes.filter((b) => b.status === 'MISPLACED').length,
+      ambiguous: allBoxes.filter((b) => b.status === 'AMBIGUOUS' || b.status === 'uncertain_verify').length,
       missing: allBoxes.filter((b) => b.status === 'LIKELY_MISSING' || b.status === 'POSSIBLE_UNREAD').length,
       blinking: allBoxes.filter((b) => b.isRecentlyPinged).length
     }),
@@ -203,12 +210,14 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
               </h3>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                  isLiveConnected
+                  isLiveConnected && antennas.some((a) => a.is_active !== false)
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-blue-50 text-blue-700 border-blue-200'
+                    : 'bg-rose-50 text-rose-700 border-rose-200'
                 }`}
               >
-                {isLiveConnected ? 'LIVE STREAM' : `POLLING ${Math.round(pollMs / 1000)}S`}
+                {isLiveConnected && antennas.some((a) => a.is_active !== false)
+                  ? 'LIVE STREAM'
+                  : 'GATEWAY OFFLINE'}
               </span>
             </div>
             <p className="text-[11px] text-slate-500">
@@ -237,6 +246,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
             <option value="ALL">All Boxes ({counts.total})</option>
             <option value="IN_PLACE">In Place ({counts.inPlace})</option>
             <option value="MISPLACED">Misplaced ({counts.misplaced})</option>
+            <option value="AMBIGUOUS">Ambiguous ({counts.ambiguous})</option>
             <option value="LIKELY_MISSING">Missing ({counts.missing})</option>
           </select>
         </div>
@@ -255,6 +265,10 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
               <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800">
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
                 <span>Misplaced ({counts.misplaced})</span>
+              </span>
+              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-violet-50 border border-violet-200 text-violet-800">
+                <span className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
+                <span>Ambiguous ({counts.ambiguous})</span>
               </span>
               <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800">
                 <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
@@ -363,7 +377,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                                   const isSelected = selectedBox?.epc === box.epc;
                                   const isInPlace = box.status === 'IN_PLACE';
                                   const isMisplaced = box.status === 'MISPLACED';
-                                  const isMissing = !isInPlace && !isMisplaced;
+                                  const isAmbiguous = box.status === 'AMBIGUOUS' || box.status === 'uncertain_verify';
 
                                   const palette = isInPlace
                                     ? {
@@ -378,6 +392,13 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                                         front: 'bg-gradient-to-b from-amber-50 to-amber-100 border-amber-400 text-amber-950',
                                         side: 'bg-amber-300 border-amber-400',
                                         led: 'bg-amber-500',
+                                      }
+                                    : isAmbiguous
+                                    ? {
+                                        top: 'bg-violet-200 border-violet-400',
+                                        front: 'bg-gradient-to-b from-violet-50 to-violet-100 border-violet-400 text-violet-950',
+                                        side: 'bg-violet-300 border-violet-400',
+                                        led: 'bg-violet-500',
                                       }
                                     : {
                                         top: 'bg-rose-100 border-rose-300 border-dashed',
@@ -414,7 +435,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                                           {/* Blinking RFID Tag LED */}
                                           <span
                                             className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${palette.led} ${
-                                              isMisplaced || box.isRecentlyPinged ? 'animate-ping' : 'animate-pulse'
+                                              isMisplaced || isAmbiguous || box.isRecentlyPinged ? 'animate-ping' : 'animate-pulse'
                                             }`}
                                           />
                                           <span

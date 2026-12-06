@@ -110,7 +110,8 @@ class LocationInferenceEngine:
                 "read_count": read_cnt,
                 "median_rssi": round(med_rssi, 1),
                 "norm_rssi": round(norm_rssi, 2),
-                "preponderance": round(preponderance_factor, 2)
+                "preponderance": round(preponderance_factor, 2),
+                "weighted_score": round(rf_score, 3),
             }
 
         if not shelf_scores:
@@ -139,6 +140,7 @@ class LocationInferenceEngine:
             candidates.append({
                 "shelf_code": s,
                 "probability": round(float(probs[i]), 3),
+                "weighted_score": meta.get("weighted_score", round(float(shelf_scores[s]), 3)),
                 "antenna_code": f"ANT-0{meta.get('antenna_port', 1)}",
                 "antenna_port": meta.get("antenna_port", 1),
                 "median_rssi": meta.get("median_rssi"),
@@ -152,14 +154,18 @@ class LocationInferenceEngine:
         top_shelf = top_candidate["shelf_code"]
         top_prob = top_candidate["probability"]
 
-        # Cross-reading & Ambiguity Analysis
+        # Cross-reading & Ambiguity Analysis (ConfidenceGap = Score_1 - Score_2)
         is_ambiguous = False
         cross_reading = False
+        top_score = float(top_candidate.get("weighted_score", 0.0))
+        confidence_gap = round(top_score, 3)
 
         if len(candidates) > 1:
             second = candidates[1]
             second_shelf = second["shelf_code"]
             second_prob = second["probability"]
+            second_score = float(second.get("weighted_score", 0.0))
+            confidence_gap = round(max(0.0, top_score - second_score), 3)
 
             top_rssi = top_candidate.get("median_rssi", -99.0)
             second_rssi = second.get("median_rssi", -99.0)
@@ -167,10 +173,12 @@ class LocationInferenceEngine:
             second_count = second.get("read_count", 0)
             rssi_diff = abs(top_rssi - second_rssi)
 
-            # If RSSI difference is smaller than separation threshold and read counts are substantial on both
-            if rssi_diff < self.separation_threshold_db and min(top_count, second_count) >= 5:
+            # Cross-reading if two shelves have close RSSI or small weighted ConfidenceGap with multiple reads
+            if (rssi_diff < self.separation_threshold_db and min(top_count, second_count) >= 5) or (
+                confidence_gap < 0.18 and min(top_count, second_count) >= 2
+            ):
                 cross_reading = True
-                if (top_prob - second_prob) < 0.28 or top_prob < 0.65:
+                if confidence_gap < 0.18 or (top_prob - second_prob) < 0.28 or top_prob < 0.65:
                     is_ambiguous = True
 
         # Abstain Logic (W6b):
@@ -214,6 +222,7 @@ class LocationInferenceEngine:
             "expected_location": expected_shelf,
             "predicted_location": predicted_loc,
             "confidence": round(top_prob, 3),
+            "confidence_gap": confidence_gap,
             "predicted_state": state,
             "verification_required": verification_required,
             "candidate_locations": candidates,

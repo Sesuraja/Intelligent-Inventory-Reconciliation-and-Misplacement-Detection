@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from datetime import timedelta
 from typing import Dict, Any, List
 
@@ -67,7 +68,8 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     Authenticates user credentials against bcrypt hashes and issues a cryptographically signed JWT.
     Rejects any unverified password attempts.
     """
-    user = db.query(User).filter(User.email == form_data.username).first()
+    clean_email = (form_data.username or "").strip().lower()
+    user = db.query(User).filter(func.lower(User.email) == clean_email).first()
     if not user or not verify_password(form_data.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

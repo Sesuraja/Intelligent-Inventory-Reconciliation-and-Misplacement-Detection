@@ -54,6 +54,7 @@ const playAnomalyChime = () => {
 
 const pathToTab = (pathname: string): NavigationTab => {
   const clean = pathname.replace(/^\/+/, '').split('/')[0].toLowerCase();
+  if (clean === 'wms' || clean === 'wms-portal') return 'wms';
   if (clean === 'inventory') return 'inventory';
   if (clean === 'monitoring' || clean === 'live' || clean === 'live-monitoring') return 'monitoring';
   if (clean === 'exceptions' || clean === 'ai-exceptions') return 'exceptions';
@@ -67,6 +68,7 @@ const pathToTab = (pathname: string): NavigationTab => {
 
 const tabToTitle: Record<NavigationTab, string> = {
   dashboard: 'Warehouse Dashboard | Intelligent Inventory Reconciliation & Misplacement Detection',
+  wms: 'WMS Operations Console | Intelligent Inventory Reconciliation',
   inventory: 'Inventory & Shelf Stock Records | Intelligent Inventory Reconciliation',
   monitoring: 'Live UHF RFID Monitoring & Antenna Port Matrix | Intelligent Inventory Reconciliation',
   exceptions: 'AI Discrepancy & Root Cause Analysis | Intelligent Inventory Reconciliation',
@@ -80,10 +82,6 @@ const tabToTitle: Record<NavigationTab, string> = {
 export function App() {
   const { isAuthenticated } = useAppSettings();
 
-  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/wms-portal')) {
-    return <BasicWMSPortal />;
-  }
-
   if (!isAuthenticated) {
     return <LoginPage />;
   }
@@ -92,6 +90,7 @@ export function App() {
 }
 
 function AuthenticatedApp() {
+  const { settings } = useAppSettings();
 
   const [currentTab, setCurrentTab] = useState<NavigationTab>(() => {
     if (typeof window !== 'undefined') {
@@ -265,7 +264,11 @@ function AuthenticatedApp() {
 
   const initWebSocket = () => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws/rfid-events`;
+    const token =
+      settings.currentUser?.token ||
+      (typeof window !== 'undefined' ? localStorage.getItem('app_auth_token') : null);
+    if (!token) return;
+    const wsUrl = `${protocol}//${window.location.host}/ws/rfid-events?token=${encodeURIComponent(token)}`;
 
     try {
       const socket = new WebSocket(wsUrl);
@@ -340,7 +343,7 @@ function AuthenticatedApp() {
   const missingCount = summary?.kpis?.likely_missing || 0;
   const ambiguousCount = summary?.kpis?.ambiguous || 0;
   const openExceptions = summary?.kpis ? (misplacedCount + missingCount + summary.kpis.possible_unread + ambiguousCount) : 0;
-  const accuracyPct = summary?.kpis ? summary.kpis.accuracy_percentage : 94.2;
+  const accuracyPct = summary?.kpis && summary.kpis.total_tags > 0 ? summary.kpis.accuracy_percentage : 0;
 
   useEffect(() => {
     if (!summary?.kpis) return;
@@ -423,6 +426,10 @@ function AuthenticatedApp() {
               onSelectDiscrepancy={(id) => handleNavigateTab('exceptions', 'exceptions-discrepancies')}
               onOpenSettings={handleOpenSettings}
             />
+          )}
+
+          {currentTab === 'wms' && (
+            <BasicWMSPortal embedded />
           )}
 
           {currentTab === 'inventory' && (
