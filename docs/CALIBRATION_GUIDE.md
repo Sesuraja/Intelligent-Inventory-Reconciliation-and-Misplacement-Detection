@@ -1,71 +1,18 @@
-# Warehouse RFID Antenna Calibration Guide
+# Antenna Calibration & Threshold Guide
 
-## 1. Objective
-This guide provides warehouse engineers with step-by-step instructions to characterize the RF coverage zones, measure antenna cross-reading leakage, and establish baseline RSSI parameters for the 4-port fixed UHF RFID installation.
+## 1. Antenna Calibration Parameters (`antenna_calibrations`)
+Each antenna port supports per-port calibration baselines:
+- **`median_rssi_baseline`** (default `-45.0 dBm`): Expected RSSI for a tag placed directly on the target shelf.
+- **`noise_floor_dbm`** (capped at `<= -98.0 dBm` in `LocationInferenceEngine`): Minimum floor below which reads are ignored.
+- **`cross_read_leakage_dbm`** (default `-68.0 dBm`): Reads weaker than this threshold with `count_factor < 0.35` are damped by `0.65` to suppress side-lobe leakage.
 
----
-
-## 2. Equipment & Prerequisites
-1. 1x Fixed 4-Port UHF RFID Reader (e.g. Impinj Speedway R420 or Zebra FX9600).
-2. 3-4x Circularly Polarized UHF Antennas (6–9 dBi gain).
-3. Coaxial low-loss RF cables (LMR-195 or LMR-240, $\le 5$ m length).
-4. Calibration Tag Set: 5x reference EPC tags on cardboard boxes, 2x tags on plastic totes, 2x tags near liquids, 1x on metal-mount tag.
-5. Laser rangefinder or tape measure.
-6. Handheld RFID scanner or tablet loaded with the web application.
-
----
-
-## 3. Calibration Procedure
-
-```
-[Mount Antennas] ──> [Power Setting] ──> [Noise Floor Check] ──> [Tag Characterization] ──> [Save Calibration Profile]
-```
-
-### Step 1: Antenna Physical Mounting & Orientation
-- Mount **Antenna 1** centrally over **Shelf A** aimed downward at a $45^\circ$ beam angle.
-- Mount **Antenna 2** over **Shelf B** with identical tilt and standoff distance ($\approx 1.2$ m above top shelf tier).
-- Mount **Antenna 3** over **Shelf C**.
-- Keep **Antenna 4** dedicated as an aisle gateway or verification portal antenna.
-
-### Step 2: RF Power Configuration
-1. Open the web application and navigate to **Live Monitoring** -> **Configure / Assign**.
-2. Set Transmit Power (`tx_power_dbm`):
-   - Start with **$24.0$ dBm** for compact shelves ($\le 2$ m bay length).
-   - Increase to **$27.0$–$30.0$ dBm** only if tags in bottom shelf bins are unread.
-3. Record antenna gain ($6.0$ dBi typical).
-
-### Step 3: Baseline RSSI Characterization
-1. Place a reference tag in the center of **Shelf A** (Ground Truth: `SHELF_A`).
-2. Run an observation window of 10 seconds.
-3. Record:
-   - Primary Antenna (Port 1) Median RSSI: Target between $-45$ dBm and $-35$ dBm.
-   - Adjacent Antenna (Port 2) Cross-Read Leakage: Target $\le -65$ dBm.
-   - Leakage Margin: The difference should be $\ge 18$ dBm. If cross-read RSSI is $\ge -52$ dBm, lower the reader Tx power by $2$ dBm or re-aim the antenna beam.
-
-### Step 4: Record Calibration Run in Database
-Submit the calibration profile via the REST API or UI:
-```bash
-curl -X POST "http://localhost:8000/api/v1/calibration/runs" \
-     -H "Content-Type: application/json" \
-     -d '{
-       "antenna_id": 1,
-       "median_rssi_baseline": -42.0,
-       "noise_floor_dbm": -82.0,
-       "cross_read_leakage_dbm": -68.5,
-       "config": {
-         "tx_power_dbm": 26.0,
-         "gain_dbi": 6.0,
-         "polarization": "CIRCULAR",
-         "standoff_meters": 1.2
-       }
-     }'
-```
-
----
-
-## 4. Verification Checklist
-- [ ] Primary antenna detects $> 90\%$ of expected shelf tags.
-- [ ] Cross-reading leakage from neighboring shelves does not exceed $-65$ dBm.
-- [ ] Ambiguity rate on border tags is below $5\%$.
-- [ ] Reader heartbeat responds with $< 10$ ms latency.
-
+## 2. Weighted Scoring & Confidence Gap Tuning
+- **Formula**: $\text{Score} = 0.50 R + 0.30 C + 0.20 S$
+- **`ConfidenceGap`**: $\text{Score}_1 - \text{Score}_2$
+- **Ambiguity Thresholds**:
+  - `confidence_gap < 0.18` with $\ge 2$ reads on both shelves → `AMBIGUOUS` (violet in 3D Warehouse & Dashboard).
+  - `|RSSI_1 - RSSI_2| < 6.0 dB` with $\ge 5$ reads on both shelves and `prob_gap < 0.28` or `top_prob < 0.65` → `AMBIGUOUS`.
+- **Misplacement Thresholds (`PHYSICAL` mode)**:
+  - Requires `cross_reading_detected == False`, `confidence_gap >= 0.20`, `probability >= 0.72`, `read_count >= 3`, and `median_rssi >= -78.0 dBm`.
+- **Missing / Unread Staleness**:
+  - Unseen `<= 120s` (with reader & expected antenna online) retains recent state; unseen `> 120s` triggers `ReadReliabilityModel` (`POSSIBLE_UNREAD` vs `LIKELY_MISSING`).

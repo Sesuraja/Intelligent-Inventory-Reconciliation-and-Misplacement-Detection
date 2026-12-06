@@ -1,40 +1,28 @@
-# Quality Assurance & Test Plan
+# Test Plan & Verification Suite
 
-## 1. Scope & Objective
-This test plan validates the end-to-end functionality, RF signal handling, AI intelligence models, database integrity, and UI/UX responsiveness against Section 16 of the Software Requirements Specification (SRS).
+## 1. Isolated Test Environment (`backend/tests/conftest.py`)
+All `pytest` runs set `REQUIRE_AUTH="false"` and isolate `DATABASE_URL` to a temporary SQLite database (`rfid_pytest_isolated.db` in the OS temp directory) seeded by `_init_isolated_test_db`, ensuring `backend/inventory_rfid.db` is never polluted with test/dummy data.
 
----
-
-## 2. Test Matrix & Acceptance Criteria
-
-| Test ID | Test Scenario | Inputs / Action | Expected Result | Automated Test Case |
-|---|---|---|---|---|
-| **TC-01** | **Normal EPC Detection** | EPC-AUTO-1001 placed on expected Shelf A. | Antenna 1 records $> 90\%$ reads. State = `IN_PLACE`. Confidence $\ge 0.85$. | `test_location_inference` in `test_rfid_system.py` |
-| **TC-02** | **Physical Misplacement** | EPC-AUTO-1002 physically relocated to Shelf C without WMS transfer. | Antenna 3 reads dominate. AI raises `MISPLACED` exception. Root cause = `PHYSICAL_RELOCATION`. | `test_live_misplacement_scenario` in `test_rfid_system.py` |
-| **TC-03** | **Multi-Antenna Cross-Reading** | EPC detected by both Port 1 (-42 dBm, 28 reads) and Port 2 (-68 dBm, 3 reads). | Disambiguation engine identifies primary location as Shelf A. Candidate probability $\ge 0.80$. | `test_location_inference` in `test_rfid_system.py` |
-| **TC-04** | **Ambiguous Border Location** | EPC placed equidistant between Shelf A and Shelf B (-56 dBm on both ports). | Probability difference $< 0.15$. System outputs `AMBIGUOUS`. Verification requested. | `test_location_inference` in `test_rfid_system.py` |
-| **TC-05** | **RF Shadowing (Unread Tag)** | Tag obstructed behind dense liquid or metal shield; 0 reads in window; reader online. | Model predicts `POSSIBLE_UNREAD` / `UNCERTAIN` instead of missing. Root cause = `RF_SHADOWING`. | `test_read_reliability_prediction` in `test_rfid_system.py` |
-| **TC-06** | **Reader / Port Outage** | Reader set to `OFFLINE` or antenna cable detached. | Zone marked as degraded. Missing-item conclusions are strictly suppressed. | `test_read_reliability_prediction` in `test_rfid_system.py` |
-| **TC-07** | **Authorized Stock Movement** | WMS movement record posted from Shelf A to Shelf B. | Expected location updates to Shelf B. Tag on Shelf B is marked `IN_PLACE`. | `test_exceptions_lifecycle` in `test_api_endpoints.py` |
-| **TC-08** | **Manual Operator Verification** | Operator conducts handheld scan and submits verification form. | Ground truth logged in `verification_logs`. Official stock updated. Discrepancy marked `RESOLVED`. | `test_exceptions_lifecycle` in `test_api_endpoints.py` |
-| **TC-09** | **Event Schema Validation** | Malformed event (RSSI out of range: -110 dBm, empty EPC). | Ingestion rejects event with HTTP 400. Raw error captured in log. | `test_event_validator` in `test_rfid_system.py` |
-| **TC-10** | **Demand & Cycle Count Ranking** | Request stockout forecast and shelf audit list. | Shelves ranked by discrepancy probability $\times$ value. Avoided search time projected. | `test_demand_forecasting_and_cycle_counting` in `test_rfid_system.py` |
-
----
-
-## 3. Execution Instructions
-
-### 3.1 Backend Pytest Suite
-Run the full 19-test automated suite:
-```bash
-python -m pytest backend/tests/ -v
+## 2. Automated Test Suites (`backend/tests/`)
+Run all **90** backend tests:
+```powershell
+$env:PYTHONPATH='backend'; python -m pytest backend/tests
 ```
+Coverage includes:
+- `test_antenna_ai_and_security.py` (10 tests): Weighted Antenna Scoring (`0.50R + 0.30C + 0.20S`), `ConfidenceGap`, cross-reading `AMBIGUOUS` vs `MISPLACED`, antenna outage `POSSIBLE_UNREAD`, root-cause explanations, JWT/bcrypt security.
+- `test_api_endpoints.py` (16 tests): Auth, dashboard, products/tags, locations/shelves, readers/antennas, reconciliation, exceptions, reports, settings, users.
+- `test_baseline_and_abstain.py` (10 tests): Wilson 95% CI, deterministic baseline, abstain band `[0.45, 0.75]`.
+- `test_dataset_builder_and_evaluation.py` (5 tests): Leakage checks, held-out evaluation, ECE, per-shelf metrics.
+- `test_device_and_socket_security.py` (8 tests): Device auth, HMAC replay protection, hash-chained audit logs, WebSocket RBAC.
+- `test_handheld_and_wms.py` (10 tests): Handheld sessions, ground-truth overrides, WMS lifecycle, reversals, tag retirement.
+- `test_llrp_and_modes.py` (6 tests): LLRP codec, operating modes, normalizer tagging.
+- `test_model_governance_and_states.py` (4 tests): Registry metadata, candidate promotion, decoupled states.
+- `test_product_workflows.py` (7 tests): Alerts lifecycle, cycle counting, settings & audit, safe overrides, dated test reports.
+- `test_rfid_system.py` (8 tests): Event validator/normalizer, gateway adapter, location inference, reliability, dashboard summary.
+- `test_sessions_and_pipeline.py` (6 tests): Session lifecycle, ground-truth rules, ZIP export, aggregation windows.
 
-### 3.2 Frontend TypeScript Build Verification
-Verify type safety and clean bundling:
+## 3. Frontend & Desktop Build Verification
 ```bash
-cd frontend
-npm run build
+cd frontend && npm run build   # TypeScript check (tsc -b) + Vite production bundle
+cmd /c build_windows_exe.bat   # Full React + PyInstaller .exe package verification
 ```
-*(Passing criteria: 0 TypeScript errors, clean `dist/` asset output).*
-

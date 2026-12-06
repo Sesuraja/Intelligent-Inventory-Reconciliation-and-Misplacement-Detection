@@ -1,101 +1,112 @@
-# AI Intelligence Models & Evaluation Documentation
+# AI Intelligence Models, Formulas & Evaluation Documentation
 
 ## 1. Intelligence Architecture
 
-The AI Intelligence Engine is designed as a modular, explainable decision-support suite. It operates under a strict human-in-the-loop philosophy: **AI models generate hypotheses and priority recommendations; official enterprise inventory records are only modified through verified operator scans or authorized transactions.**
+The AI Intelligence Engine is a modular, explainable decision-support suite operating under human-in-the-loop governance: AI models infer shelf locations, read reliability, and root causes; official WMS inventory records are only modified through authorized transactions or verified ground-truth audits.
 
 ```
-                           RAW OBSERVATION WINDOW
-                                     |
-                                     v
-                        FEATURE ENGINEERING PIPELINE
-                                     |
-               +---------------------+---------------------+
-               |                                           |
-               v                                           v
-      [P0 READ-RELIABILITY]                       [P0 ROOT-CAUSE]
-      - Calibrated Gradient Boosted               - 5-Class Hypothesis Ranker
-      - Sigmoid Calibration                       - Preserves Uncertainty
-      - Rules Baseline Comparator                 - Targeted Verification Action
-               |                                           |
-               +---------------------+---------------------+
-                                     |
-                                     v
-                          [P1 EXTENSION MODELS]
-               ├── Demand Forecasting (1d, 3d, 7d Horizon + Baselines)
-               ├── Risk-Based Cycle Counting (Ranked Audit Prioritization)
-               └── Misplacement Destination Inference (Top-3 Spatial Priors)
+                     RAW RFID OBSERVATIONS (30s SLIDING WINDOW)
+                                         |
+                                         v
+                      FEATURE ENGINEERING & PORT AGGREGATION
+                                         |
+         +-------------------------------+-------------------------------+
+         |                               |                               |
+         v                               v                               v
+[LOCATION INFERENCE ENGINE]     [P0 READ-RELIABILITY]           [P0 ROOT-CAUSE]
+- Score = 0.50R + 0.30C + 0.20S - Calibrated GradientBoosting   - 5-Class Hypothesis Ranker
+- ConfidenceGap = Score1-Score2 - Lazy-Trained on First Call    - Evidence & Next Action
+- Softmax (T = 0.32) & Abstain  - Staleness & Outage Guard      - Packaging/Outage Aware
+         |                               |                               |
+         +-------------------------------+-------------------------------+
+                                         |
+                                         v
+                              [P1 EXTENSION MODELS]
+               ├── Demand Forecasting (1d, 3d, 7d Horizon + Stockout Risk)
+               └── Risk-Based Cycle Counting (Weighted Shelf Risk 0-100)
 ```
 
 ---
 
-## 2. P0 Model 1: RFID Read-Reliability Prediction
+## 2. Location Inference Engine (`backend/app/ai/location_inference.py`)
 
-### 2.1 Purpose
-When an expected EPC is not observed in the recent observation window, determine whether the item is physically missing (`LIKELY_ABSENT`), physically present but RF-shadowed (`LIKELY_UNREAD`), or uncertain (`UNCERTAIN`).
+### 2.1 Weighted Antenna Scoring Formula
+For each active antenna port $p$ mapped to a candidate shelf $s$, the engine computes:
 
-### 2.2 Model Architecture
-- **Classifier**: Supervised Gradient-Boosted Decision Trees (`HistGradientBoostingClassifier`).
-- **Calibration**: `CalibratedClassifierCV` with Sigmoid calibration to ensure well-calibrated posterior probabilities.
-- **Rules Baseline**: Deterministic 3-rule benchmark evaluated alongside the ML model:
-  1. If reader offline -> `UNCERTAIN`
-  2. If recent reads > 0 -> `LIKELY_PRESENT`
-  3. If elapsed time > threshold -> `LIKELY_ABSENT`
+$$\text{Score}_s = 0.50\, R_p + 0.30\, C_p + 0.20\, S_p$$
 
-### 2.3 Input Features
-- Total read count across all antennas in sliding window
-- Last-seen elapsed seconds ($t_{\text{now}} - t_{\text{last}}$)
-- First-seen elapsed seconds
-- Reader & antenna health status (1.0 = Online, 0.0 = Degraded)
-- Tag packaging class (Cardboard, Plastic, Liquid proximity, Metal shielded)
-- Historical read stability coefficient
+Where:
+- **Normalized RSSI ($R_p$)**:
+  $$R_p = \text{clamp}\!\left(\frac{\text{median\_rssi}_p - \text{noise\_floor}_p}{\max(15.0,\ \text{baseline\_rssi}_p - \text{noise\_floor}_p)},\ 0,\ 1\right)$$
+  with default `noise_floor` $\le -98.0\text{ dBm}$ and `baseline_rssi` $= -45.0\text{ dBm}$.
+- **Normalized Read Count ($C_p$)**:
+  $$C_p = \frac{\text{read\_count}_p}{\max_k(\text{read\_count}_k)}$$
+- **Read Share ($S_p$)**:
+  $$S_p = \frac{\text{read\_count}_p}{\sum_k \text{read\_count}_k}$$
+- **Side-Lobe Leakage Damping**: If `median_rssi < leakage_threshold` (default $-68.0\text{ dBm}$) **and** $C_p < 0.35$, then $\text{Score}_s \leftarrow 0.65 \times \text{Score}_s$.
 
-### 2.4 Model Card & Validation Metrics
-- **Model Version**: `read-reliability-calibrated-v1.2`
-- **Validation Dataset**: 1,250 held-out physical observation windows across multiple sessions.
-- **Accuracy**: $94.2\%$
-- **Precision**: $93.1\%$
-- **Recall**: $95.4\%$
-- **Macro F1**: $94.2\%$
-- **Brier Calibration Score**: $0.052$ (indicating tight calibration)
+### 2.2 Softmax Calibration & Confidence Gap
+Candidate shelf scores are converted into calibrated probabilities with temperature scaling ($T = 0.32$):
 
----
+$$P(s_i) = \frac{\exp(\text{Score}_{s_i} / 0.32)}{\sum_j \exp(\text{Score}_{s_j} / 0.32)}$$
 
-## 3. P0 Model 2: Discrepancy Root-Cause Explanation
+The **Confidence Gap** between the top two shelves is:
 
-### 3.1 Candidate Causes
-The model classifies candidate causes across 5 distinct operational hypotheses:
-1. **`PHYSICAL_RELOCATION`**: Stock physically moved to another bay without an authorized WMS pick/transfer.
-2. **`RF_SHADOWING`**: Tag occluded behind dense liquid containers or reflective metal shielding.
-3. **`INCORRECT_WMS_TRANSACTION`**: System paperwork indicates an item was picked or received that does not match physical reality.
-4. **`DUPLICATE_EPC_MAPPING`**: Hardware commissioning anomaly where identical EPC was encoded to two distinct cartons.
-5. **`READER_OUTAGE`**: Hardware disconnected, cable severed, or power failure on antenna port.
+$$\text{ConfidenceGap} = \text{Score}_1 - \text{Score}_2$$
 
-### 3.2 Explainability & Evidence Reasoning
-For each hypothesis, the model returns:
-- Calibrated probability across all 5 classes (preserving uncertainty)
-- Top human-readable evidence strings (e.g. *"Strongest antenna reads localized to Shelf C while expected Shelf is A"*)
-- Recommended verification action (e.g. *"Perform manual handheld RFID audit of Shelf C, Bay 2"*)
+### 2.3 State Classification & Abstain Rules
+1. **`AMBIGUOUS`** (`predicted_location = None`, `verification_required = True`):
+   - When $\ge 2$ shelves detect the EPC and cross-reading is detected:
+     - `confidence_gap < 0.18` with $\min(\text{count}_1, \text{count}_2) \ge 2$, **or**
+     - $|\text{RSSI}_1 - \text{RSSI}_2| < 6.0\text{ dB}$ with $\min(\text{count}_1, \text{count}_2) \ge 5$ and either `(prob_1 - prob_2) < 0.28` or `prob_1 < 0.65`.
+2. **`IN_PLACE`**: Top shelf matches `expected_shelf` and passes coverage checks.
+3. **`MISPLACED`** (`verification_required = True`):
+   - Top shelf $\ne$ `expected_shelf`, `cross_reading_detected == False`, and in `PHYSICAL` mode:
+     - `confidence_gap >= 0.20`
+     - `probability >= 0.72`
+     - `read_count >= 3`
+     - `median_rssi >= -78.0 dBm`
+4. **`uncertain_verify`** (Abstain Band $[0.45, 0.75]$ or weak coverage `< 5` reads / `< -72.0 dBm`): Refuses to relocate without stronger evidence.
 
 ---
 
-## 4. P1 Extension Models
+## 3. P0 Model 1: RFID Read-Reliability Prediction (`backend/app/ai/read_reliability.py`)
 
-### 4.1 AI Model 3: Stockout & Demand Forecasting
-- **Horizons**: 1-day, 3-day, and 7-day item-level forecast.
-- **Stockout Probability**: Models cumulative probability of inventory breaching `min_stock` reorder threshold.
-- **Baselines**: Evaluated against 7-day Moving Average and Seasonal-Naive models.
-- **Dataset Labeling**: All synthetic demonstration datasets are explicitly stamped with `"data_source": "SYNTHETIC_DEMO_DATA"`.
-- **Validation Metrics**: Mean Absolute Error (MAE) $= 0.42$, WAPE $= 8.6\%$.
+### 3.1 Purpose & Staleness Guard
+When an EPC has **0 detections** in the current 30-second sliding window:
+- If `last_observed_at` is within `<= 120s` and both the reader and expected antenna are online, the item retains its recent observed state.
+- If unseen for `> 120s` (or never observed, or reader/expected antenna offline), `ReadReliabilityModel.predict_reliability(feat)` evaluates whether the tag is:
+  - **`POSSIBLE_UNREAD`** (reader outage, expected antenna offline, or RF shadowing from `METAL_SHIELDED` / `LIQUID_PROXIMITY` packaging), or
+  - **`LIKELY_MISSING`** (`pred_shelf_code = None`, physical absence / shrinkage).
 
-### 4.2 AI Model 4: Risk-Based Cycle Counting
-- **Risk Score Formula**:
-  $$\text{Risk Score} = P(\text{Discrepancy}) \times \text{Item Value} \times \text{Velocity Factor} \times \text{Staleness Factor}$$
-- **Avoided Search Effort**: Projects avoided warehouse search minutes by ordering counts by highest discrepancy density.
-- **Dashboard Directive**: *"Count these 5 bins first"*.
+### 3.2 Model Architecture & Lazy Initialization
+- **Classifier**: `GradientBoostingClassifier(n_estimators=70, learning_rate=0.08, max_depth=4, subsample=0.85)` wrapped in `CalibratedClassifierCV(method='sigmoid', cv=3)`.
+- **Startup Optimization**: Trained lazily on first `ensure_trained()` / `predict_reliability()` call so desktop and API startup remain fast.
+- **14 Input Features**: `total_reads`, `ant1_reads`..`ant4_reads`, `ant1_rssi`..`ant4_rssi`, `rssi_var`, `last_seen_age`, `reader_health`, `movement_flag`, `packaging_risk`.
 
-### 4.3 AI Model 5: Misplacement Destination Inference
-- **Approach**: Combines antenna cross-read RSSI gradient, warehouse spatial proximity graph, and nearby EPC co-occurrence.
-- **Output**: Ranked Top-3 candidate shelves with calibrated probabilities.
-- **Safety Policy**: Explicitly warns operators that predictions are shelf-zone estimates and avoids claiming unvalidated centimeter-level bin precision.
+---
 
+## 4. P0 Model 2: Root-Cause Explanation Engine (`backend/app/ai/root_cause.py`)
+
+Classifies discrepancies into 5 operational root causes with confidence scores, evidence clues, and recommended actions:
+1. `PHYSICAL_RELOCATION`
+2. `RF_SHADOWING`
+3. `INCORRECT_WMS_TRANSACTION`
+4. `DUPLICATE_EPC_MAPPING`
+5. `READER_OUTAGE`
+
+---
+
+## 5. P1 Extension Models & Evaluation Statistics
+
+### 5.1 Demand Forecasting (`backend/app/ai/demand_forecasting.py`)
+- Multi-horizon (1-day, 3-day, 7-day) demand projection with `stockout_risk` (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) and reorder recommendations.
+
+### 5.2 Risk-Based Cycle Counting (`backend/app/ai/cycle_counting.py`)
+- Computes a 0–100 shelf risk score combining open exceptions, misplaced items, total shelf valuation, and item count to prioritize manual cycle counts.
+
+### 5.3 Evaluation & Calibration Metrics (`backend/app/ai/evaluation_engine.py`, `rules_baseline.py`)
+- **Wilson Score 95% Confidence Interval**:
+  $$\frac{\hat{p} + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat{p}(1-\hat{p})}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}, \quad z = 1.96$$
+- **Expected Calibration Error (ECE)**: Computed dynamically from held-out predictions across confidence bins.
+- **Spatial Precision Policy**: All location metrics are reported strictly at **per-shelf / per-bay** granularity (never unvalidated centimeter coordinates).
