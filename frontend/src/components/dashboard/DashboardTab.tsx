@@ -111,7 +111,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
           <div className="mt-3">
             <div className="text-2xl font-bold text-emerald-600 font-mono tracking-tight">{kpis.correctly_located}</div>
-            <p className="text-[11px] text-emerald-700 font-medium mt-0.5">{kpis.accuracy_percentage}% Accuracy</p>
+            <p className="text-[11px] text-emerald-700 font-medium mt-0.5">Verified on Expected Shelf</p>
           </div>
         </div>
 

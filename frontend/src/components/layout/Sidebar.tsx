@@ -198,17 +198,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             )}
 
-            <button
-              onClick={() => handleNavClick('users')}
-              className={`w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition ${
-                currentTab === 'users'
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-              }`}
-            >
-              <Users className="w-4 h-4 text-blue-400" />
-              <span>User & Roles</span>
-            </button>
+            {hasModuleAccess('users') && (
+              <button
+                onClick={() => handleNavClick('users')}
+                className={`w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition ${
+                  currentTab === 'users'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                }`}
+              >
+                <Users className="w-4 h-4 text-blue-400" />
+                <span>User & Roles</span>
+              </button>
+            )}
 
             {hasModuleAccess('help') && (
               <button

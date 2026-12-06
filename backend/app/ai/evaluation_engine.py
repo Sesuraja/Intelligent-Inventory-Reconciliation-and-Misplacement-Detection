@@ -119,7 +119,8 @@ class EvaluationEngine:
                 feats = item.features or {}
                 true_lbl = _map_label(item.ground_truth_label)
                 # Run live model prediction when feature vector is available
-                if feats and read_reliability_model.is_trained:
+                if feats:
+                    read_reliability_model.ensure_trained()
                     pred = read_reliability_model.predict_reliability(feats)
                     conf = float(pred.get("reliability_score", 0.5))
                     pred_status = (pred.get("status") or "").lower()

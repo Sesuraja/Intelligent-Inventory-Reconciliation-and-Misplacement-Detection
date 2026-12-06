@@ -68,8 +68,10 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     Authenticates user credentials against bcrypt hashes and issues a cryptographically signed JWT.
     Rejects any unverified password attempts.
     """
-    clean_email = (form_data.username or "").strip().lower()
-    user = db.query(User).filter(func.lower(User.email) == clean_email).first()
+    clean_login = (form_data.username or "").strip().lower()
+    user = db.query(User).filter(
+        (func.lower(User.email) == clean_login) | (func.lower(User.name) == clean_login)
+    ).first()
     if not user or not verify_password(form_data.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -127,11 +129,11 @@ def get_me(current_user: User = Depends(get_current_user)):
     }
 
 NAV_MODULES: List[Dict[str, str]] = [
-    {"key": "dashboard", "label": "Dashboard (KPIs & Live Overview)", "group": "Application Navigation"},
-    {"key": "inventory", "label": "Inventory (Products, Tags, Layout, Cycle Counts)", "group": "Application Navigation"},
-    {"key": "wms_portal", "label": "WMS Portal (/wms-portal Master Stock)", "group": "Application Navigation"},
-    {"key": "monitoring", "label": "Live Monitoring (Readers, Antennas, Stream, Alerts)", "group": "Application Navigation"},
-    {"key": "exceptions", "label": "AI Exceptions (Discrepancies, Verifications, Ground Truth)", "group": "Application Navigation"},
+    {"key": "dashboard", "label": "Dashboard (KPIs & Overview)", "group": "Application Navigation"},
+    {"key": "wms", "label": "WMS Operations (Master Stock & Transactions)", "group": "Application Navigation"},
+    {"key": "inventory", "label": "Inventory (Products, Tags, Readers, Antennas, Cycle Counts)", "group": "Application Navigation"},
+    {"key": "monitoring", "label": "Live Monitoring (3D Warehouse & Event Stream)", "group": "Application Navigation"},
+    {"key": "exceptions", "label": "AI Exceptions (Discrepancies, Verifications, Ground Truth, Alerts & Faults)", "group": "Application Navigation"},
     {"key": "history", "label": "History (7-Day Real-Time Audit & Activity Log)", "group": "Application Navigation"},
     {"key": "reports", "label": "Reports (Reconciliation & PDF/Excel/CSV/JSON Exports)", "group": "Application Navigation"},
     {"key": "settings", "label": "Settings (System, Gateway & API Config)", "group": "Supporting Pages"},
@@ -151,7 +153,7 @@ def _default_allowed(role_name: str, module_key: str) -> bool:
     if "viewer" in r or "auditor" in r:
         return module_key in ("dashboard", "history", "reports", "help")
     # Default Operator
-    return module_key in ("dashboard", "inventory", "wms_portal", "monitoring", "exceptions", "history", "help")
+    return module_key in ("dashboard", "inventory", "wms", "monitoring", "exceptions", "history", "help")
 
 
 def _ensure_rbac_seeded(db: Session) -> List[Role]:
@@ -234,7 +236,9 @@ def create_user(data: Dict[str, Any], db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=400, detail="User with this email already exists")
     
-    role_name = data.get("role", "Warehouse Operator")
+    role_name = (data.get("role") or "Administrator").strip()
+    if "admin" not in role_name.lower():
+        raise HTTPException(status_code=403, detail="Only Administrator accounts can be created")
     from app.models.user import Role
     role = db.query(Role).filter(Role.role_name == role_name).first()
     if not role:

@@ -26,7 +26,10 @@ class ReadReliabilityModel:
         self.calibrated_model: Optional[CalibratedClassifierCV] = None
         self.feature_importances: Dict[str, float] = {}
         self.is_trained = False
-        self._init_and_train_baseline_model()
+
+    def ensure_trained(self):
+        if not self.is_trained:
+            self._init_and_train_baseline_model()
 
     def _init_and_train_baseline_model(self):
         """Trains Gradient Boosting model and wraps in probability calibration."""
@@ -196,6 +199,7 @@ class ReadReliabilityModel:
         Calculates read-reliability state, calibrated probability, feature contributions,
         and side-by-side comparison with the deterministic rules baseline.
         """
+        self.ensure_trained()
         reader_online = features.get("reader_health", 1.0) > 0.5
         total_reads = features.get("total_reads", 0)
         last_seen = features.get("last_seen_seconds", 9999.0)
