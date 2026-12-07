@@ -4,7 +4,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 os.environ["OMP_NUM_THREADS"] = "1"
 import asyncio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query, status, Depends
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, Query, status, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Dict, Any, Optional
 
@@ -65,31 +65,40 @@ from app.models import Base
 from app.core.database import engine
 Base.metadata.create_all(bind=engine)
 
-# Safe SQLite column migrations for new audit fields
+# Safe column migrations for SQLite and PostgreSQL/Supabase
 with engine.connect() as conn:
     try:
-        cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(audit_logs)").fetchall()]
-        if cols and "actor" not in cols:
-            conn.exec_driver_sql("ALTER TABLE audit_logs ADD COLUMN actor VARCHAR(100) DEFAULT 'system'")
-        if cols and "prev_hash" not in cols:
-            conn.exec_driver_sql("ALTER TABLE audit_logs ADD COLUMN prev_hash VARCHAR(64)")
-        if cols and "entry_hash" not in cols:
-            conn.exec_driver_sql("ALTER TABLE audit_logs ADD COLUMN entry_hash VARCHAR(64)")
+        if engine.dialect.name == "sqlite":
+            cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(audit_logs)").fetchall()]
+            if cols and "actor" not in cols:
+                conn.exec_driver_sql("ALTER TABLE audit_logs ADD COLUMN actor VARCHAR(100) DEFAULT 'system'")
+            if cols and "prev_hash" not in cols:
+                conn.exec_driver_sql("ALTER TABLE audit_logs ADD COLUMN prev_hash VARCHAR(64)")
+            if cols and "entry_hash" not in cols:
+                conn.exec_driver_sql("ALTER TABLE audit_logs ADD COLUMN entry_hash VARCHAR(64)")
 
-        # Discrepancy decoupled states & provenance (W6, W2)
-        disc_cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(discrepancies)").fetchall()]
-        if disc_cols and "predicted_state" not in disc_cols:
-            conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN predicted_state VARCHAR(50) DEFAULT 'uncertain_verify'")
-        if disc_cols and "workflow_status" not in disc_cols:
-            conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN workflow_status VARCHAR(50) DEFAULT 'new'")
-        if disc_cols and "is_simulated" not in disc_cols:
-            conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN is_simulated BOOLEAN DEFAULT 0")
-        if disc_cols and "validation_status" not in disc_cols:
-            conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN validation_status VARCHAR(50) DEFAULT 'experimental'")
+            disc_cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(discrepancies)").fetchall()]
+            if disc_cols and "predicted_state" not in disc_cols:
+                conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN predicted_state VARCHAR(50) DEFAULT 'uncertain_verify'")
+            if disc_cols and "workflow_status" not in disc_cols:
+                conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN workflow_status VARCHAR(50) DEFAULT 'new'")
+            if disc_cols and "is_simulated" not in disc_cols:
+                conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN is_simulated BOOLEAN DEFAULT 0")
+            if disc_cols and "validation_status" not in disc_cols:
+                conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN validation_status VARCHAR(50) DEFAULT 'experimental'")
 
-        user_cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(users)").fetchall()]
-        if user_cols and "avatar_url" not in user_cols:
-            conn.exec_driver_sql("ALTER TABLE users ADD COLUMN avatar_url TEXT")
+            user_cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(users)").fetchall()]
+            if user_cols and "avatar_url" not in user_cols:
+                conn.exec_driver_sql("ALTER TABLE users ADD COLUMN avatar_url TEXT")
+        else:
+            conn.exec_driver_sql("ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS actor VARCHAR(100) DEFAULT 'system'")
+            conn.exec_driver_sql("ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS prev_hash VARCHAR(64)")
+            conn.exec_driver_sql("ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS entry_hash VARCHAR(64)")
+            conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN IF NOT EXISTS predicted_state VARCHAR(50) DEFAULT 'uncertain_verify'")
+            conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN IF NOT EXISTS workflow_status VARCHAR(50) DEFAULT 'new'")
+            conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN IF NOT EXISTS is_simulated BOOLEAN DEFAULT FALSE")
+            conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN IF NOT EXISTS validation_status VARCHAR(50) DEFAULT 'experimental'")
+            conn.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT")
 
         conn.commit()
     except Exception:

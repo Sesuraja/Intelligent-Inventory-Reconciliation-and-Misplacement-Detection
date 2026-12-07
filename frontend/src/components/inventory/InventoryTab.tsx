@@ -327,15 +327,6 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                 {filteredProducts.length} of {products.length} SKUs Listed
               </span>
             </div>
-
-            <div className="flex items-center space-x-3 w-full sm:w-auto justify-end">
-              <button
-                onClick={() => { setActiveSubView('wms'); onNavigateSubPage?.('inventory-wms'); }}
-                className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
-              >
-                Open WMS operations →
-              </button>
-            </div>
           </div>
 
           {/* Master Product Catalog Table */}
