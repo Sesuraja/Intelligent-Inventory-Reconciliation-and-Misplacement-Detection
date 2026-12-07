@@ -107,12 +107,46 @@ class RFIDEventCollector:
             normalized_events = []
             source_tag = "SIMULATION" if mode == OperatingMode.SIMULATION else "PHYSICAL"
 
-            # Map antenna ports to DB Antenna records
+            # Map antenna ports to DB Antenna records (auto-provision if missing so FK never fails)
+            from app.models.location import Shelf
+            shelves = db.query(Shelf).order_by(Shelf.id.asc()).all()
             antennas = db.query(Antenna).all()
+            if not antennas:
+                reader = db.query(Reader).first()
+                if not reader:
+                    reader = Reader(
+                        reader_code=settings.RFID_READER_ID,
+                        name=f"Fixed Reader ({settings.RFID_READER_ID})",
+                        model="Aperture UHF Gateway",
+                        ip_address=settings.RFID_READER_HOST,
+                        port=settings.RFID_READER_PORT,
+                        protocol=settings.RFID_READER_PROTOCOL,
+                        status="ONLINE",
+                        last_heartbeat=now,
+                        location_desc="Main Warehouse",
+                    )
+                    db.add(reader)
+                    db.flush()
+                for p_num in (1, 2):
+                    s_obj = shelves[p_num - 1] if p_num - 1 < len(shelves) else (shelves[0] if shelves else None)
+                    ant = Antenna(
+                        reader_id=reader.id,
+                        port_number=p_num,
+                        antenna_code=f"ANT-{p_num:02d}",
+                        shelf_id=s_obj.id if s_obj else None,
+                        tx_power_dbm=30.0,
+                        gain_dbi=6.0,
+                        purpose="SHELF_MONITORING",
+                        is_active=True,
+                    )
+                    db.add(ant)
+                db.flush()
+                antennas = db.query(Antenna).all()
+
             port_to_id = {ant.port_number: ant.id for ant in antennas}
             shelf_map = {ant.port_number: ant.shelf_id for ant in antennas}
-            default_ant_id = antennas[0].id if antennas else 1
-            default_shelf_id = antennas[0].shelf_id if antennas and antennas[0].shelf_id else 1
+            default_ant_id = antennas[0].id
+            default_shelf_id = antennas[0].shelf_id or (shelves[0].id if shelves else 1)
 
             # Auto-sync live physical tags & inventory directly from real API host telemetry
             from app.models.rfid_tag import RFIDTag

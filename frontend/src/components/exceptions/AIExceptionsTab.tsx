@@ -108,7 +108,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
             aria-pressed={activeSubView === 'ground-truth'}
             onClick={() => handleSubNav('ground-truth', 'exceptions-ground-truth')}
           >
-            <Layers className="w-3.5 h-3.5 text-purple-600" />
+            <Layers className="w-3.5 h-3.5 text-[#ff4f05]" />
             <span>Session & Ground Truth</span>
           </button>
 

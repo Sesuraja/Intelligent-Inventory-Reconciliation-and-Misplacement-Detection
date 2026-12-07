@@ -162,9 +162,9 @@ async def set_operating_mode(payload: Dict[str, Any]):
     from datetime import datetime, timezone
 
     new_mode_str = payload.get("mode", "").upper()
-    if new_mode_str not in ("SIMULATION", "PHYSICAL", "OFFLINE"):
+    if new_mode_str not in ("PHYSICAL", "OFFLINE"):
         from fastapi import HTTPException
-        raise HTTPException(status_code=400, detail="Invalid mode. Must be 'SIMULATION', 'PHYSICAL', or 'OFFLINE'")
+        raise HTTPException(status_code=400, detail="Invalid mode. Must be 'PHYSICAL' or 'OFFLINE'")
 
     mode = mode_manager.set_mode(new_mode_str)
 

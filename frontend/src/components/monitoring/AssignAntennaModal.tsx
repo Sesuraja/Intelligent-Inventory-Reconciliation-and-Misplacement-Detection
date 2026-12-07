@@ -66,7 +66,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center text-indigo-700">
+            <div className="w-8 h-8 rounded-lg bg-[#fff0e7] flex items-center justify-center text-[#ff4f05]">
               <Radio className="w-4 h-4" />
             </div>
             <div>

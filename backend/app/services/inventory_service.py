@@ -88,11 +88,11 @@ class InventoryService:
 
         # Status distribution donut data
         status_distribution = [
-            {"name": "Correctly Located", "count": in_place_count, "color": "#0891b2"},
+            {"name": "Correctly Located", "count": in_place_count, "color": "#0fbc5f"},
             {"name": "Misplaced", "count": misplaced_count, "color": "#dc2626"},
-            {"name": "Likely Missing", "count": likely_missing_count, "color": "#64748b"},
-            {"name": "Possible Unread", "count": possible_unread_count, "color": "#cbd5e1"},
-            {"name": "Ambiguous Location", "count": ambiguous_count, "color": "#d97706"}
+            {"name": "Likely Missing", "count": likely_missing_count, "color": "#f59e0b"},
+            {"name": "Possible Unread", "count": possible_unread_count, "color": "#94a3b8"},
+            {"name": "Ambiguous Location", "count": ambiguous_count, "color": "#ff4f05"}
         ]
 
         # Shelf distribution in grouped queries

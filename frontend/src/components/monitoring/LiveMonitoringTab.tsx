@@ -54,7 +54,7 @@ export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
             aria-pressed={activeSubView === '3d'}
             onClick={() => handleSubNav('3d', 'monitoring-3d')}
           >
-            <Box className="w-3.5 h-3.5 text-cyan-600" />
+            <Box className="w-3.5 h-3.5 text-[#ff4f05]" />
             <span>3D Warehouse</span>
           </button>
 

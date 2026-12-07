@@ -73,35 +73,20 @@ class DatasetBuilder:
 
         # If no labels in test_sessions, fallback to synthetic seed or verification logs
         samples: List[Dict[str, Any]] = []
-        if labels:
-            for lbl in labels:
-                samples.append({
-                    "session_id": lbl.session_id,
-                    "epc": lbl.epc,
-                    "ground_truth_label": lbl.label,
-                    "features": {
-                        "actual_bay": lbl.actual_bay,
-                        "provenance_who": lbl.provenance_who,
-                        "provenance_method": lbl.provenance_method
-                    },
-                    "is_simulated": lbl.is_simulated
-                })
-        else:
-            # Generate structured physical-provenance baseline samples
-            from app.models.inventory import Inventory
-            items = db.query(Inventory).all()
-            dummy_session = "SESSION-SEEDED-001"
-            for it in items:
-                samples.append({
-                    "session_id": dummy_session,
-                    "epc": it.epc,
-                    "ground_truth_label": "present_correct" if it.status == "IN_PLACE" else "present_misplaced",
-                    "features": {
-                        "expected_shelf": it.expected_shelf.shelf_code if it.expected_shelf else "SHELF_A",
-                        "product_sku": it.product.sku if it.product else "UNKNOWN"
-                    },
-                    "is_simulated": True
-                })
+        if not labels:
+            raise ValueError("No ground truth labels available to build dataset.")
+        for lbl in labels:
+            samples.append({
+                "session_id": lbl.session_id,
+                "epc": lbl.epc,
+                "ground_truth_label": lbl.label,
+                "features": {
+                    "actual_bay": lbl.actual_bay,
+                    "provenance_who": lbl.provenance_who,
+                    "provenance_method": lbl.provenance_method
+                },
+                "is_simulated": lbl.is_simulated
+            })
 
         if not samples:
             raise ValueError("No ground truth or inventory samples available to build dataset.")

@@ -10,16 +10,16 @@ interface DashboardTabProps {
 }
 
 const statusColors: Record<string, string> = {
-  'Correctly Located': '#0891b2',
+  'Correctly Located': '#0fbc5f',
   'Misplaced': '#dc2626',
-  'Likely Missing': '#64748b',
-  'Possible Unread': '#cbd5e1',
-  'Ambiguous Location': '#d97706',
+  'Likely Missing': '#f59e0b',
+  'Possible Unread': '#94a3b8',
+  'Ambiguous Location': '#ff4f05',
 };
 
 const shelfSeries = [
-  { key: 'expected_count', label: 'Expected', color: '#1e40af' },
-  { key: 'observed_count', label: 'Observed', color: '#0891b2' },
+  { key: 'expected_count', label: 'Expected', color: '#ff4f05' },
+  { key: 'observed_count', label: 'Observed', color: '#f59e0b' },
   { key: 'misplaced_count', label: 'Misplaced', color: '#dc2626' },
 ];
 
@@ -64,11 +64,11 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
 
   const review = hasModuleAccess('exceptions');
   const metrics = [
-    { label: 'Registered tags', count: kpis.total_tags, detail: kpis.total_products + ' master SKUs', icon: Package },
-    { label: 'In place', count: kpis.correctly_located, detail: 'On expected shelf', icon: CheckCircle2 },
-    { label: 'Misplaced', count: kpis.misplaced, detail: 'Wrong shelf detected', icon: MapPin, filter: 'MISPLACED' },
-    { label: 'Likely missing', count: kpis.likely_missing, detail: 'Awaiting check', icon: Search, filter: 'LIKELY_MISSING' },
-    { label: 'Ambiguous', count: kpis.ambiguous, detail: 'Conflicting reads', icon: GitBranch, filter: 'AMBIGUOUS' },
+    { label: 'Registered tags', count: kpis.total_tags, detail: kpis.total_products + ' master SKUs', icon: Package, iconColor: 'text-[#ff4f05]', barColor: '#ff4f05' },
+    { label: 'In place', count: kpis.correctly_located, detail: 'On expected shelf', icon: CheckCircle2, iconColor: 'text-[#0fbc5f]', barColor: '#0fbc5f' },
+    { label: 'Misplaced', count: kpis.misplaced, detail: 'Wrong shelf detected', icon: MapPin, iconColor: 'text-[#dc2626]', barColor: '#dc2626', filter: 'MISPLACED' },
+    { label: 'Likely missing', count: kpis.likely_missing, detail: 'Awaiting check', icon: Search, iconColor: 'text-[#f59e0b]', barColor: '#f59e0b', filter: 'LIKELY_MISSING' },
+    { label: 'Ambiguous', count: kpis.ambiguous, detail: 'Conflicting reads', icon: GitBranch, iconColor: 'text-[#ff702f]', barColor: '#ff702f', filter: 'AMBIGUOUS' },
   ];
 
   const distribution = status_distribution.map((item) => ({
@@ -79,27 +79,27 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
 
   return (
     <div className="space-y-5">
-      {/* WareSync KPI Strip with Orange 5-Bar Mini Graphics */}
+      {/* WareSync KPI Strip with Color-Matched 5-Bar Mini Graphics */}
       <div className="kpi-strip">
-        {metrics.map(({ label, count, detail, icon: Icon, filter }, idx) => {
+        {metrics.map(({ label, count, detail, icon: Icon, iconColor, barColor, filter }, idx) => {
           const bars = miniBarShapes[idx % miniBarShapes.length];
           const content = (
             <>
               <span className="metric-head">
-                <Icon size={15} className="text-[#6b655e]" />
+                <Icon size={15} className={iconColor} />
                 <span>{label}</span>
               </span>
               <div className="flex items-end justify-between gap-3">
                 <strong>{count.toLocaleString()}</strong>
                 <div className="metric-bars" aria-hidden="true">
                   {bars.map((h, i) => (
-                    <span key={i} style={{ height: `${h}px` }} />
+                    <span key={i} style={{ height: `${h}px`, background: barColor }} />
                   ))}
                 </div>
               </div>
               <small className="flex items-center justify-between gap-1">
                 <span>{detail}</span>
-                {filter && review && <ArrowUpRight size={13} className="text-[#ff4f05]" />}
+                {filter && review && <ArrowUpRight size={13} style={{ color: barColor }} />}
               </small>
             </>
           );
@@ -211,7 +211,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
               <p className="mt-0.5 text-xs text-slate-500">In-place vs. misplaced trend over recent scans</p>
             </div>
             <div className="chart-key">
-              <span><i className="chart-dot bg-[#0891b2]" />In place</span>
+              <span><i className="chart-dot bg-[#0fbc5f]" />In place</span>
               <span><i className="chart-dot bg-[#dc2626]" />Misplaced</span>
             </div>
           </div>
@@ -220,8 +220,8 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
               <AreaChart data={discrepancy_trends} margin={{ top: 8, left: -18, right: 12, bottom: 4 }}>
                 <defs>
                   <linearGradient id="gradInPlace" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0891b2" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="#0891b2" stopOpacity={0.01} />
+                    <stop offset="0%" stopColor="#0fbc5f" stopOpacity={0.22} />
+                    <stop offset="100%" stopColor="#0fbc5f" stopOpacity={0.01} />
                   </linearGradient>
                   <linearGradient id="gradMisplaced" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#dc2626" stopOpacity={0.24} />
@@ -236,10 +236,10 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                   type="monotone"
                   dataKey="in_place"
                   name="In place"
-                  stroke="#0891b2"
+                  stroke="#0fbc5f"
                   fill="url(#gradInPlace)"
                   strokeWidth={2.25}
-                  activeDot={{ r: 4, fill: '#0891b2', stroke: '#ffffff', strokeWidth: 2 }}
+                  activeDot={{ r: 4, fill: '#0fbc5f', stroke: '#ffffff', strokeWidth: 2 }}
                   isAnimationActive={false}
                 />
                 <Area
@@ -268,7 +268,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
               {review && (
                 <button
                   onClick={() => onNavigateTab('exceptions')}
-                  className="rounded-full p-2 text-[#4d439f] transition-colors hover:bg-[#f0edff]"
+                  className="rounded-full p-2 text-[#ff4f05] transition-colors hover:bg-[#fff0e7]"
                   aria-label="Open verification and exceptions"
                 >
                   <ArrowUpRight size={17} />
@@ -292,14 +292,14 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
               </ul>
             ) : (
               <div className="mt-4 rounded-2xl bg-[var(--inset)] p-4 text-sm">
-                <ClipboardCheck size={18} className="mb-2 text-[#4d439f]" />
+                <ClipboardCheck size={18} className="mb-2 text-[#ff4f05]" />
                 <strong className="text-[#222222]">No verifications yet</strong>
                 <p className="mt-1 text-xs text-slate-500">Completed shelf checks appear here with the EPC and operator.</p>
               </div>
             )}
           </div>
 
-          <div className="rounded-2xl border border-[#e2dcf8] bg-[#f4f1fd] p-4">
+          <div className="rounded-2xl border border-[#f4cbb4] bg-[#fff5ef] p-4">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#ff4f05]">
               <Sparkles size={14} />
               <span>AI Optimization Insight</span>
@@ -312,7 +312,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
             {review && (kpis.misplaced > 0 || kpis.ambiguous > 0) && (
               <button
                 onClick={() => onNavigateTab('exceptions')}
-                className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#4d439f] hover:underline"
+                className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#ff4f05] hover:underline"
               >
                 <span>Review exceptions</span>
                 <ArrowUpRight size={13} />

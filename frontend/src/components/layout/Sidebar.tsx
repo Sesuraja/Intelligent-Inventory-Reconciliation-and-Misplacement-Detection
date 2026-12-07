@@ -69,9 +69,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, openE
           return <div key={group.name} className={groupIndex > 0 ? 'mt-4 border-t border-slate-200 pt-4' : ''}>
             <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{group.name}</p>
             <div className="space-y-0.5">
-              {items.map(({id,label,icon: Icon}) => <button key={id} onClick={() => open(id)} aria-current={id === currentTab ? 'page' : undefined} className="rail-link">
-                <Icon strokeWidth={1.75}/><span>{label}</span>{id === 'exceptions' && openExceptionsCount > 0 && <span className="ml-auto rounded-full bg-[#ff4f05] px-2 py-0.5 text-[11px] font-semibold text-white">{openExceptionsCount}</span>}
-              </button>)}
+              {items.map(({id,label,icon: Icon}) => {
+                const isActive = id === currentTab;
+                return (
+                  <button key={id} onClick={() => open(id)} aria-current={isActive ? 'page' : undefined} className="rail-link">
+                    <Icon strokeWidth={1.75}/><span>{label}</span>
+                    {id === 'exceptions' && openExceptionsCount > 0 && (
+                      <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold ${isActive ? 'bg-white text-[#ff4f05]' : 'bg-[#ff4f05] text-white'}`}>
+                        {openExceptionsCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>;
         })}

@@ -42,16 +42,6 @@ export const HelpDocsView: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href="/wms-portal"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="action-secondary"
-          >
-            <Boxes className="w-3.5 h-3.5 text-blue-600" />
-            <span>Open Basic WMS</span>
-            <ExternalLink className="w-3 h-3 opacity-70" />
-          </a>
-          <a
             href="/docs"
             target="_blank"
             rel="noopener noreferrer"
@@ -74,10 +64,10 @@ export const HelpDocsView: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-slate-50 border border-[#ebe8e4] p-4 rounded-xl space-y-2">
+          <div className="bg-slate-50 border border-[#ebe8e4] p-4 rounded-xl space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="metric-icon tone-brand font-semibold">1</span>
-              <Radio className="w-4 h-4 text-blue-600" />
+              <span className="inline-grid size-7 place-items-center rounded-full bg-[#ff4f05] text-white text-xs font-bold shadow-xs">1</span>
+              <Radio className="w-4 h-4 text-[#ff4f05]" />
             </div>
             <strong className="text-slate-900 block text-xs">Configure Readers &amp; Antennas</strong>
             <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -85,20 +75,20 @@ export const HelpDocsView: React.FC = () => {
             </p>
           </div>
 
-          <div className="bg-slate-50 border border-[#ebe8e4] p-4 rounded-xl space-y-2">
+          <div className="bg-slate-50 border border-[#ebe8e4] p-4 rounded-xl space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="metric-icon tone-brand font-semibold">2</span>
-              <Boxes className="w-4 h-4 text-indigo-600" />
+              <span className="inline-grid size-7 place-items-center rounded-full bg-[#ff4f05] text-white text-xs font-bold shadow-xs">2</span>
+              <Boxes className="w-4 h-4 text-[#ff4f05]" />
             </div>
             <strong className="text-slate-900 block text-xs">Register Stock &amp; Assign EPCs</strong>
             <p className="text-[11px] text-slate-600 leading-relaxed">
-              Manage shelves and cartons in <strong>/wms-portal</strong> or <strong>Inventory → EPC / Tags</strong> to bind live tags to expected shelves.
+              Manage shelves and cartons in <strong>Inventory → EPC / Tags</strong> to bind live tags to expected shelves.
             </p>
           </div>
 
-          <div className="bg-slate-50 border border-[#ebe8e4] p-4 rounded-xl space-y-2">
+          <div className="bg-slate-50 border border-[#ebe8e4] p-4 rounded-xl space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="metric-icon tone-brand font-semibold">3</span>
+              <span className="inline-grid size-7 place-items-center rounded-full bg-[#ff4f05] text-white text-xs font-bold shadow-xs">3</span>
               <AlertTriangle className="w-4 h-4 text-amber-600" />
             </div>
             <strong className="text-slate-900 block text-xs">Monitor 3D Racks &amp; Exceptions</strong>
@@ -107,9 +97,9 @@ export const HelpDocsView: React.FC = () => {
             </p>
           </div>
 
-          <div className="bg-slate-50 border border-[#ebe8e4] p-4 rounded-xl space-y-2">
+          <div className="bg-slate-50 border border-[#ebe8e4] p-4 rounded-xl space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="metric-icon tone-brand font-semibold">4</span>
+              <span className="inline-grid size-7 place-items-center rounded-full bg-[#ff4f05] text-white text-xs font-bold shadow-xs">4</span>
               <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
             </div>
             <strong className="text-slate-900 block text-xs">7-Day History &amp; Exports</strong>
@@ -133,14 +123,14 @@ export const HelpDocsView: React.FC = () => {
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
             <div className="flex items-center space-x-2 font-bold text-slate-900">
-              <Boxes className="w-4 h-4 text-purple-600" />
+              <Boxes className="w-4 h-4 text-[#ff4f05]" />
               <span>Inventory</span>
             </div>
             <p className="text-slate-600">Manage Products &amp; SKUs, EPC / Tag assignments, authorized movements, Readers, and Antenna ports.</p>
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
             <div className="flex items-center space-x-2 font-bold text-slate-900">
-              <Box className="w-4 h-4 text-cyan-600" />
+              <Box className="w-4 h-4 text-[#ff4f05]" />
               <span>Live Monitoring</span>
             </div>
             <p className="text-slate-600">3D Warehouse Rack Twin with blinking tags, Raw Event Stream, and live Alerts &amp; Faults feed.</p>
@@ -154,7 +144,7 @@ export const HelpDocsView: React.FC = () => {
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
             <div className="flex items-center space-x-2 font-bold text-slate-900">
-              <History className="w-4 h-4 text-indigo-600" />
+              <History className="w-4 h-4 text-[#ff4f05]" />
               <span>History &amp; Reports</span>
             </div>
             <p className="text-slate-600">7-day stored reconciliation snapshots, movement/audit timelines, and customizable PDF/Excel/CSV/JSON exports.</p>
@@ -226,7 +216,7 @@ export const HelpDocsView: React.FC = () => {
               <div key={path} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200/70 gap-2">
                 <div className="flex items-center space-x-2 min-w-0">
                   <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                    method === 'POST' ? 'bg-blue-100 text-blue-800' : method === 'WS' ? 'bg-purple-100 text-purple-800' : 'bg-emerald-100 text-emerald-800'
+                    method === 'POST' ? 'bg-[#fff0e7] text-[#b13a09]' : method === 'WS' ? 'bg-[#fef3c7] text-[#b45309]' : 'bg-[#e7f7ee] text-[#047857]'
                   }`}>
                     {method}
                   </span>

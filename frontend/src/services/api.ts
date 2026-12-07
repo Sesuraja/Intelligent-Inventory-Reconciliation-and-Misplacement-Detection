@@ -197,6 +197,19 @@ export const api = {
 
   // Readers & Antennas
   getReaders: () => fetchCachedJSON<ReaderItem[]>('/readers', 15000),
+  createReader: (data: { reader_code: string; name?: string; ip_address?: string; port?: number; protocol?: string; status?: string; location_desc?: string }) => {
+    invalidateApiCache('/readers');
+    invalidateApiCache('/dashboard');
+    return fetchJSON<ReaderItem>('/readers', { method: 'POST', body: JSON.stringify(data) });
+  },
+  updateReaderStatus: (id: number, status: 'ONLINE' | 'OFFLINE') => {
+    invalidateApiCache('/readers');
+    invalidateApiCache('/dashboard');
+    return fetchJSON<{ success: boolean; id: number; reader_code: string; status: string }>(`/readers/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  },
   getAntennas: () => fetchCachedJSON<AntennaItem[]>('/antennas', 15000),
   assignAntenna: (data: { reader_id: number; port_number: number; shelf_id: number; antenna_code?: string; tx_power_dbm?: number; gain_dbi?: number; purpose?: string }) => {
     invalidateApiCache('/antennas');

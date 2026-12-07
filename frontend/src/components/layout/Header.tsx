@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Menu, Warehouse, ChevronRight,
+  Menu, Warehouse, Boxes, Radio, AlertTriangle, History, BarChart3, Settings, Users, BookOpen,
   Building2,
   RefreshCw,
   Bell,
   Volume2,
   VolumeX,
-  AlertTriangle,
   EyeOff,
   HelpCircle
 } from 'lucide-react';
@@ -30,22 +29,44 @@ interface HeaderProps {
   onNavigateExceptions?: (filter?: string) => void;
 }
 
-const pages: Record<NavigationTab, [string,string]> = {
-  dashboard: ['Warehouse overview', 'RFID inventory, shelf accuracy and exceptions across your warehouse.'],
-  inventory: ['Inventory', 'Products, EPC tags, shelf assignments and warehouse master records.'],
-  wms: ['WMS operations', 'Manage master stock and authorised movements.'],
-  monitoring: ['Live monitoring', 'Reader health, antenna coverage and incoming RFID observations.'],
-  exceptions: ['AI exceptions', 'Compare shelf evidence and verify inventory discrepancies.'],
-  history: ['History', 'Reconciliation snapshots, movements and operator decisions.'],
-  reports: ['Reports', 'Filter reconciliation records and export your results.'],
-  settings: ['Settings', 'Manage hardware, branding and data retention.'],
-  users: ['User & roles', 'Manage operator accounts and access by role.'],
-  help: ['Help & documentation', 'Hardware setup, operator workflows and troubleshooting.'],
+const pages: Record<NavigationTab, [string, string, React.ComponentType<{ size?: number; className?: string }>]> = {
+  dashboard: ['Warehouse Overview', 'RFID inventory, shelf accuracy and exceptions across your warehouse.', Warehouse],
+  inventory: ['Inventory', 'Products, EPC tags, shelf assignments and warehouse master records.', Boxes],
+  wms: ['WMS Operations', 'Manage master stock and authorised movements.', Boxes],
+  monitoring: ['Live Monitoring', 'Reader health, antenna coverage and incoming RFID observations.', Radio],
+  exceptions: ['AI Exceptions', 'Compare shelf evidence and verify inventory discrepancies.', AlertTriangle],
+  history: ['History', 'Reconciliation snapshots, movements and operator decisions.', History],
+  reports: ['Reports', 'Filter reconciliation records and export your results.', BarChart3],
+  settings: ['Settings', 'Manage hardware, branding and data retention.', Settings],
+  users: ['User & Roles', 'Manage operator accounts and access by role.', Users],
+  help: ['Help & Documentation', 'Hardware setup, operator workflows and troubleshooting.', BookOpen],
 };
 
 export function PageHeading({ tab }: { tab: NavigationTab }) {
-  const [title, description] = pages[tab];
-  return <div className="page-heading"><div><h1>{title}</h1><p>{description}</p></div></div>;
+  const [title, description, Icon] = pages[tab];
+  return (
+    <section className="relative mb-5 overflow-hidden rounded-[20px] border border-[#f5b496] bg-[#ff4f05] text-white shadow-sm">
+      <img
+        src="/warehouse-login-hero.jpg?v=3"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 h-full w-full object-cover object-center opacity-35 sm:w-2/3"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#ff4f05] via-[#ff5e1a]/95 to-[#ff7a3d]/35"
+      />
+      <div className="relative z-10 flex items-center gap-3.5 px-4 py-3.5 sm:gap-4 sm:px-7 sm:py-5">
+        <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/15 backdrop-blur-xs sm:size-11 sm:rounded-2xl">
+          <Icon size={20} className="text-white" />
+        </div>
+        <div className="min-w-0">
+          <h1 className="text-lg font-bold tracking-tight text-white sm:text-2xl">{title}</h1>
+          <p className="mt-0.5 text-xs text-white/90 sm:text-sm line-clamp-2">{description}</p>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -91,16 +112,16 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Right: Telemetry Badges & Quick Action Controls */}
-        <div className="flex items-center space-x-2 sm:space-x-3">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
 
           {/* Live WebSocket & Reader/Gateway Status Pill */}
-          <div role="status" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs">
+          <div role="status" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs">
             <span
               className={`w-2 h-2 rounded-full ${
                 isLiveConnected && readerOnline ? 'bg-[var(--online)]' : 'bg-rose-500'
               }`}
             />
-            <span className="whitespace-nowrap font-medium text-slate-700 text-xs">
+            <span className="hidden sm:inline whitespace-nowrap font-medium text-slate-700 text-xs">
               {!isLiveConnected ? 'Stream offline' : !readerOnline ? 'Reader offline' : 'Live stream'}
             </span>
           </div>
@@ -112,9 +133,9 @@ export const Header: React.FC<HeaderProps> = ({
               aria-pressed={soundEnabled}
               onClick={onToggleSound}
               title={soundEnabled ? 'Mute Anomaly Alert Sound' : 'Enable Anomaly Alert Sound'}
-              className={`p-2 rounded-lg border transition cursor-pointer ${
+              className={`p-2 rounded-full border transition cursor-pointer ${
                 soundEnabled
-                  ? 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100'
+                  ? 'bg-[#fff0e7] text-[#ff4f05] border-[#f4cbb4] hover:bg-[#ffe4d4]'
                   : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -131,15 +152,15 @@ export const Header: React.FC<HeaderProps> = ({
               aria-expanded={showAlertsMenu}
               aria-label="Active anomaly notifications"
               title="Active Anomaly Notifications"
-              className={`relative p-2 rounded-lg border transition cursor-pointer ${
+              className={`relative p-2 rounded-full border transition cursor-pointer ${
                 totalAlerts > 0
-                  ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                  ? 'bg-[#fff0e7] text-[#ff4f05] border-[#f4cbb4] hover:bg-[#ffe4d4]'
                   : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-800'
               }`}
             >
               <Bell className="w-4 h-4" />
               {totalAlerts > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff4f05] text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-xs">
                   {totalAlerts}
                 </span>
               )}
@@ -186,13 +207,13 @@ export const Header: React.FC<HeaderProps> = ({
                       setShowAlertsMenu(false);
                       onNavigateExceptions?.('AMBIGUOUS');
                     }}
-                    className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-purple-50/60 transition text-left cursor-pointer"
+                    className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-amber-50/60 transition text-left cursor-pointer"
                   >
                     <span className="flex items-center space-x-2 text-slate-700 font-medium">
-                      <HelpCircle className="w-3.5 h-3.5 text-purple-500" />
+                      <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
                       <span>Ambiguous Overlap</span>
                     </span>
-                    <span className="font-mono font-bold text-purple-700">{ambiguousCount}</span>
+                    <span className="font-mono font-bold text-amber-700">{ambiguousCount}</span>
                   </button>
                 </div>
                 <div className="px-4 py-2 bg-slate-50 border-t border-slate-200 flex justify-end">
@@ -216,7 +237,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={onRefresh}
               title="Refresh Data"
-              className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition"
+              className="p-2 text-slate-500 hover:text-[#ff4f05] hover:bg-[#fff0e7] rounded-full transition"
             >
               <RefreshCw className="w-4 h-4" />
             </button>

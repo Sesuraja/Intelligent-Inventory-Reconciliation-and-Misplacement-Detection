@@ -1,114 +1,89 @@
-import { Radio } from 'lucide-react';
-
-function WarehouseCrate({ variant = 'std' }: { variant?: 'std' | 'misplaced' | 'missing' }) {
-  if (variant === 'missing') {
-    return (
-      <div className="crate3d crate-missing">
-        <span className="face face-top" />
-        <span className="face face-front" />
-        <span className="face face-right" />
-        <span className="crate-badge badge-missing">Missing</span>
-      </div>
-    );
-  }
-  return (
-    <div className={`crate3d crate-${variant}`}>
-      <span className="face face-top" />
-      <span className="face face-front" />
-      <span className="face face-right" />
-      {variant === 'misplaced' && <span className="crate-badge badge-misplaced">Misplaced</span>}
-    </div>
-  );
-}
+import { AlertTriangle, Wifi, ScanBarcode, Layers, BarChart2, Monitor } from 'lucide-react';
 
 export function ShelfScanPreview() {
   return (
-    <aside className="orange-showcase" aria-label="3D misplacement and missing tag detection preview">
-      <div className="showcase-glow showcase-glow-top" aria-hidden="true" />
-      <div className="showcase-glow showcase-glow-bottom" aria-hidden="true" />
+    <aside className="hero-showcase" aria-label="Intelligent Inventory & Misplacement Detection">
+      <img
+        src="/warehouse-login-hero.jpg?v=3"
+        alt=""
+        aria-hidden="true"
+        className="hero-bg-img"
+        fetchPriority="high"
+      />
+      <div className="hero-scrim" aria-hidden="true" />
+      <div className="hero-scan-sweep" aria-hidden="true" />
+      <svg className="hero-curve" viewBox="0 0 80 600" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,0 L80,0 C20,170 20,430 80,600 L0,600 Z" fill="#ffffff" />
+      </svg>
 
-      <div className="showcase-top">
-        <span className="showcase-pill">
-          <span className="showcase-dot" />
-          RFID Misplacement & Missing Detection
-        </span>
-        <span className="showcase-icon-badge" aria-hidden="true">
-          <Radio size={18} />
-        </span>
-      </div>
-
-      <div className="warehouse3d-viewport" aria-hidden="true">
-        <div className="warehouse3d-scene">
-          {/* 3D Floor & Aisle Tracks */}
-          <div className="floor3d">
-            <div className="aisle-track aisle-track-1" />
-            <div className="aisle-track aisle-track-2" />
+      {/* Animated HUD: Misplacement Detected & RFID Target */}
+      <div className="hero-hud" aria-hidden="true">
+        <div className="hud-card">
+          <div className="hud-grid">
+            <span className="hud-cell" />
+            <span className="hud-cell" />
+            <span className="hud-cell" />
+            <span className="hud-cell" />
+            <span className="hud-cell" />
+            <span className="hud-cell" />
+            <span className="hud-cell is-alert" />
+            <span className="hud-cell" />
+            <span className="hud-cell" />
+            <span className="hud-cell" />
+            <span className="hud-cell is-alert" />
+            <span className="hud-cell is-alert-soft" />
           </div>
-
-          {/* Rack A: Expected vs Missing Package Slot */}
-          <div className="rack3d rack-pos-a">
-            <div className="rack-level rack-level-1">
-              <WarehouseCrate variant="std" />
-              <WarehouseCrate variant="std" />
-              <WarehouseCrate variant="std" />
-            </div>
-            <div className="rack-level rack-level-2">
-              <WarehouseCrate variant="std" />
-              <WarehouseCrate variant="missing" />
-              <WarehouseCrate variant="std" />
-            </div>
+          <div className="hud-alert-box">
+            <span className="hud-alert-icon">
+              <AlertTriangle size={20} />
+            </span>
+            <strong>Misplacement<br />Detected</strong>
           </div>
+        </div>
 
-          {/* Rack B: Misplaced Package Detected */}
-          <div className="rack3d rack-pos-b">
-            <div className="rack-level rack-level-1">
-              <WarehouseCrate variant="std" />
-              <WarehouseCrate variant="misplaced" />
-              <WarehouseCrate variant="std" />
-            </div>
-            <div className="rack-level rack-level-2">
-              <WarehouseCrate variant="std" />
-              <WarehouseCrate variant="std" />
-              <WarehouseCrate variant="std" />
-            </div>
-          </div>
+        <span className="hud-link-line" />
 
-          {/* Rack C: Normal Verified Stock */}
-          <div className="rack3d rack-pos-c">
-            <div className="rack-level rack-level-1">
-              <WarehouseCrate variant="std" />
-              <WarehouseCrate variant="std" />
-              <WarehouseCrate variant="std" />
-            </div>
-            <div className="rack-level rack-level-2">
-              <WarehouseCrate variant="std" />
-              <WarehouseCrate variant="std" />
-              <WarehouseCrate variant="std" />
-            </div>
-          </div>
-
-          {/* Moving 3D RFID AGV Scanner Bot */}
-          <div className="agv3d">
-            <span className="agv-pulse" />
-            <span className="agv-beam" />
-            <div className="agv-body">
-              <span className="face face-top" />
-              <span className="face face-front" />
-              <span className="face face-right" />
-            </div>
-            <div className="agv-beacon" />
+        <div className="hud-rfid-target">
+          <Wifi size={22} className="hud-wifi" />
+          <div className="hud-bracket">
+            <i className="corner tl" />
+            <i className="corner tr" />
+            <i className="corner bl" />
+            <i className="corner br" />
+            <span className="hud-bracket-laser" />
+            <span className="hud-tag-chip" />
           </div>
         </div>
       </div>
 
-      <div className="showcase-footer">
-        <div className="showcase-legend" aria-hidden="true">
-          <span><i className="legend-dot legend-ok" />Verified</span>
-          <span><i className="legend-dot legend-misplaced" />Misplaced</span>
-          <span><i className="legend-dot legend-missing" />Missing</span>
+      {/* Headline + Bottom Feature Strip */}
+      <div className="hero-bottom">
+        <div className="hero-copy">
+          <span className="hero-bar" aria-hidden="true" />
+          <div>
+            <h2>Intelligent Inventory &amp;<br />Misplacement Detection</h2>
+            <p>Real-time RFID monitoring, AI analysis and smart warehouse insights.</p>
+          </div>
         </div>
-        <h2>Misplacement &amp; Missing Tag Detection</h2>
-        <p>Spot misplaced packages on wrong shelves and missing RFID tags automatically.</p>
+
+        <div className="hero-features">
+          <div className="hero-feature">
+            <ScanBarcode size={20} />
+            <span>RFID Tracking</span>
+          </div>
+          <div className="hero-feature is-highlight">
+            <Layers size={20} />
+            <span>Inventory Control</span>
+          </div>
+          <div className="hero-feature">
+            <BarChart2 size={20} />
+            <span>AI Exceptions</span>
+          </div>
+          <div className="hero-feature">
+            <Monitor size={20} />
+            <span>Reports</span>
+          </div>
+        </div>
       </div>
     </aside>
   );

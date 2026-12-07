@@ -4,6 +4,8 @@ from typing import List, Dict, Any
 from datetime import datetime, timezone
 
 from app.core.database import get_db
+from app.api.v1.auth import get_current_user
+from app.models.user import User
 from app.models.reader import Reader, Antenna, AntennaCalibration
 from app.models.location import Shelf
 from app.schemas.reader import ReaderResponse, AntennaResponse, CalibrationConfig, AntennaAssignRequest
@@ -47,6 +49,111 @@ def get_readers(db: Session = Depends(get_db)):
             antennas=ant_list
         ))
     return results
+
+@router.post("/readers", response_model=ReaderResponse)
+def create_reader(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Creates or updates a fixed UHF RFID reader in the database."""
+    reader_code = str(payload.get("reader_code") or "").strip()
+    if not reader_code:
+        raise HTTPException(status_code=400, detail="reader_code is required")
+
+    existing = db.query(Reader).filter(Reader.reader_code == reader_code).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Reader '{reader_code}' already exists")
+
+    status_val = str(payload.get("status") or "ONLINE").upper()
+    if status_val not in ("ONLINE", "OFFLINE"):
+        status_val = "ONLINE"
+
+    reader = Reader(
+        reader_code=reader_code,
+        name=str(payload.get("name") or f"Fixed Reader ({reader_code})").strip(),
+        model=str(payload.get("model") or "Aperture UHF Gateway").strip(),
+        ip_address=str(payload.get("ip_address") or "gateway.apertureventurestudio.com").strip(),
+        port=int(payload.get("port") or 443),
+        protocol=str(payload.get("protocol") or "HTTP_GATEWAY").strip(),
+        status=status_val,
+        last_heartbeat=datetime.now(timezone.utc) if status_val == "ONLINE" else None,
+        location_desc=str(payload.get("location_desc") or "Main Warehouse").strip(),
+        company_id=current_user.company_id or 1,
+    )
+    db.add(reader)
+    db.commit()
+    db.refresh(reader)
+
+    # Auto-provision default antenna ports mapped to existing shelves so live RFID events ingest immediately
+    shelves = db.query(Shelf).order_by(Shelf.id.asc()).all()
+    created_ants = []
+    for port_num in (1, 2):
+        shelf_obj = shelves[port_num - 1] if port_num - 1 < len(shelves) else (shelves[0] if shelves else None)
+        ant = Antenna(
+            reader_id=reader.id,
+            port_number=port_num,
+            antenna_code=f"ANT-{port_num:02d}",
+            shelf_id=shelf_obj.id if shelf_obj else None,
+            tx_power_dbm=30.0,
+            gain_dbi=6.0,
+            purpose="SHELF_MONITORING",
+            is_active=True,
+        )
+        db.add(ant)
+        created_ants.append(ant)
+    db.commit()
+
+    ant_responses = []
+    for ant in created_ants:
+        db.refresh(ant)
+        ant_responses.append(AntennaResponse(
+            id=ant.id,
+            reader_id=ant.reader_id,
+            antenna_code=ant.antenna_code,
+            port_number=ant.port_number,
+            shelf_id=ant.shelf_id,
+            shelf_code=ant.shelf.shelf_code if ant.shelf else None,
+            tx_power_dbm=ant.tx_power_dbm,
+            gain_dbi=ant.gain_dbi,
+            beam_angle_deg=ant.beam_angle_deg,
+            is_active=ant.is_active,
+            purpose=ant.purpose,
+            recent_read_count=0,
+            median_rssi=None,
+        ))
+
+    return ReaderResponse(
+        id=reader.id,
+        reader_code=reader.reader_code,
+        name=reader.name,
+        model=reader.model,
+        ip_address=reader.ip_address,
+        port=reader.port,
+        protocol=reader.protocol,
+        status=reader.status,
+        last_heartbeat=reader.last_heartbeat,
+        location_desc=reader.location_desc,
+        antennas=ant_responses,
+    )
+
+
+@router.patch("/readers/{reader_id}/status")
+def update_reader_status(reader_id: int, payload: Dict[str, Any], db: Session = Depends(get_db)):
+    """Updates a reader's ONLINE/OFFLINE status in the database."""
+    reader = db.query(Reader).filter(Reader.id == reader_id).first()
+    if not reader:
+        raise HTTPException(status_code=404, detail="Reader not found")
+    new_status = str(payload.get("status") or "").upper()
+    if new_status not in ("ONLINE", "OFFLINE"):
+        raise HTTPException(status_code=400, detail="status must be ONLINE or OFFLINE")
+    reader.status = new_status
+    if new_status == "ONLINE":
+        reader.last_heartbeat = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(reader)
+    return {"success": True, "id": reader.id, "reader_code": reader.reader_code, "status": reader.status}
+
 
 @router.get("/antennas", response_model=List[AntennaResponse])
 def get_antennas(db: Session = Depends(get_db)):

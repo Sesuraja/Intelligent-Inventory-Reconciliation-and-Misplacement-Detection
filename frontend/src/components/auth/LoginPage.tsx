@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, AlertCircle, ArrowRight, LoaderCircle } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle, ArrowRight, LoaderCircle, User, Lock } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAppSettings } from '../../context/SettingsContext';
 
@@ -51,7 +51,7 @@ export const LoginPage: React.FC = () => {
     } catch (err: any) {
       setError(
         err?.message === 'Authentication failed'
-          ? 'Invalid company code, email/username, or password.'
+          ? 'Invalid email/username, or password.'
           : err?.message || 'Sign-in failed.'
       );
     } finally {
@@ -61,33 +61,38 @@ export const LoginPage: React.FC = () => {
 
   return (
     <main className="sign-in">
-      <div className="signin-layout">
+      <div className="signin-card">
         <div className="signin-column">
           <header className="signin-brand"><CompanyBrand /></header>
           <section className="signin-form-section" aria-labelledby="signin-title">
-            <h1 id="signin-title">Sign in</h1>
+            <h1 id="signin-title">Sign In</h1>
+            <span className="signin-accent-bar" aria-hidden="true" />
             <p className="signin-intro">Sign in to continue to your warehouse.</p>
             <form onSubmit={handleSubmit} className="signin-form" aria-busy={loading}>
               {error && <p role="alert" className="signin-message tone-danger"><AlertCircle size={17} />{error}</p>}
               <div className="signin-field">
-                <label htmlFor="login-id">Email or username</label>
-                <input
-                  id="login-id"
-                  type="text"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="name@company.com"
-                  required
-                  value={email}
-                  onChange={event => setEmail(event.target.value)}
-                />
+                <div className="signin-input-wrap">
+                  <User size={18} className="signin-input-icon" aria-hidden="true" />
+                  <input
+                    id="login-id"
+                    aria-label="Email or username"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="Email or username"
+                    required
+                    value={email}
+                    onChange={event => setEmail(event.target.value)}
+                  />
+                </div>
               </div>
               <div className="signin-field">
-                <label htmlFor="login-password">Password</label>
-                <div className="signin-password">
+                <div className="signin-input-wrap signin-password">
+                  <Lock size={18} className="signin-input-icon" aria-hidden="true" />
                   <input
                     id="login-password"
+                    aria-label="Password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     placeholder="••••••••"
@@ -97,6 +102,7 @@ export const LoginPage: React.FC = () => {
                   />
                   <button
                     type="button"
+                    className="signin-eye-btn"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(value => !value)}
                   >
@@ -117,7 +123,7 @@ export const LoginPage: React.FC = () => {
                 Contact your administrator to reset your password.
               </p>
               <button type="submit" disabled={loading} className="action-primary signin-submit">
-                <span>{loading ? 'Signing in…' : 'Sign in'}</span>
+                <span className="signin-submit-label">{loading ? 'Signing in…' : 'Sign In'}</span>
                 {loading ? <LoaderCircle size={18} className="animate-spin" /> : <ArrowRight size={18} className="signin-arrow" />}
               </button>
             </form>
