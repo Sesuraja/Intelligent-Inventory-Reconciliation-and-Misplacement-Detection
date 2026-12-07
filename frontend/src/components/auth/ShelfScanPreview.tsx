@@ -30,7 +30,7 @@ export function ShelfScanPreview() {
       <div className="showcase-top">
         <span className="showcase-pill">
           <span className="showcase-dot" />
-          RFID Anomaly Detection
+          RFID Misplacement & Missing Detection
         </span>
         <span className="showcase-icon-badge" aria-hidden="true">
           <Radio size={18} />

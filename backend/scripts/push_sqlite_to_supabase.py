@@ -65,6 +65,9 @@ def push_database(sqlite_path: str, target_url: str, truncate: bool = True, max_
         print("Cleared target tables.", flush=True)
 
     with src_engine.connect() as src_conn:
+        valid_discrepancy_ids = {
+            r[0] for r in src_conn.execute(text("SELECT id FROM discrepancies")).fetchall()
+        }
         for table in tables:
             stmt = table.select()
             if max_telemetry_rows > 0 and table.name in TELEMETRY_TABLES and "id" in table.c:
@@ -76,6 +79,10 @@ def push_database(sqlite_path: str, target_url: str, truncate: bool = True, max_
                 rows = list(reversed(rows))
 
             row_dicts = [dict(r) for r in rows]
+            if table.name == "ai_predictions":
+                row_dicts = [r for r in row_dicts if r.get("discrepancy_id") in valid_discrepancy_ids]
+                if not row_dicts:
+                    continue
             with dst_engine.begin() as dst_conn:
                 for i in range(0, len(row_dicts), 1000):
                     stmt_ins = pg_insert(table).values(row_dicts[i : i + 1000]).on_conflict_do_nothing()
