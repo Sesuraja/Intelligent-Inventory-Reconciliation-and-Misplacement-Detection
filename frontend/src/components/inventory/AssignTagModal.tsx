@@ -9,6 +9,15 @@ interface AssignTagModalProps {
   onSuccess: () => void;
   products: ProductItem[];
   shelves: ShelfItem[];
+  availableTags?: Array<{
+    epc: string;
+    product_id?: number;
+    product_name?: string;
+    product_sku?: string;
+    expected_location_id?: number;
+    expected_shelf_code?: string;
+    status?: string;
+  }>;
   initialTag?: { epc?: string; product_id?: number; expected_shelf_id?: number } | null;
 }
 
@@ -18,9 +27,11 @@ export const AssignTagModal: React.FC<AssignTagModalProps> = ({
   onSuccess,
   products,
   shelves,
+  availableTags = [],
   initialTag
 }) => {
   const [epc, setEpc] = useState('');
+  const [customEpcMode, setCustomEpcMode] = useState(false);
   const [boxId, setBoxId] = useState('');
   const [productId, setProductId] = useState<number>(products[0]?.id || 0);
   const [shelfId, setShelfId] = useState<number>(shelves[0]?.id || 0);
@@ -30,13 +41,15 @@ export const AssignTagModal: React.FC<AssignTagModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setEpc(initialTag?.epc || '');
+      const initialEpc = initialTag?.epc || availableTags[0]?.epc || '';
+      setEpc(initialEpc);
+      setCustomEpcMode(availableTags.length === 0);
       setBoxId('');
       setProductId(initialTag?.product_id || products[0]?.id || 0);
       setShelfId(initialTag?.expected_shelf_id || shelves[0]?.id || 0);
       setError(null);
     }
-  }, [isOpen, initialTag, products, shelves]);
+  }, [isOpen, initialTag, products, shelves, availableTags]);
 
   if (!isOpen) return null;
 
@@ -114,17 +127,56 @@ export const AssignTagModal: React.FC<AssignTagModalProps> = ({
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
-              Serialized Tag EPC (Gen2 UHF) <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. EPC-9025 or 3034257BF400B7800004FB12"
-              value={epc}
-              onChange={(e) => setEpc(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
-              required
-            />
+            <div className="flex items-center justify-between mb-1">
+              <label className="block font-semibold text-slate-700">
+                Serialized Tag EPC (Gen2 UHF) <span className="text-rose-500">*</span>
+              </label>
+              {availableTags.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextCustom = !customEpcMode;
+                    setCustomEpcMode(nextCustom);
+                    if (!nextCustom && availableTags[0]) {
+                      setEpc(availableTags[0].epc);
+                    } else if (nextCustom) {
+                      setEpc('');
+                    }
+                  }}
+                  className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                >
+                  {customEpcMode ? `Select from ${availableTags.length} Tags` : '+ Enter Custom EPC'}
+                </button>
+              )}
+            </div>
+            {!customEpcMode && availableTags.length > 0 ? (
+              <select
+                value={epc}
+                onChange={(e) => {
+                  const chosen = e.target.value;
+                  setEpc(chosen);
+                  const found = availableTags.find((t) => t.epc === chosen);
+                  if (found?.product_id) setProductId(found.product_id);
+                  if (found?.expected_location_id) setShelfId(found.expected_location_id);
+                }}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+              >
+                {availableTags.map((t) => (
+                  <option key={t.epc} value={t.epc}>
+                    {t.epc} — {t.product_name || 'Unassigned'} ({t.expected_shelf_code || 'N/A'})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                placeholder="e.g. EPC-9025 or 3034257BF400B7800004FB12"
+                value={epc}
+                onChange={(e) => setEpc(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                required
+              />
+            )}
           </div>
 
           <div>

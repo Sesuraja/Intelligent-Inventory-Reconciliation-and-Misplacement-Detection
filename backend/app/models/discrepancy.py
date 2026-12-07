@@ -37,6 +37,7 @@ class Discrepancy(Base):
     workflow_status = Column(String(50), default="new", nullable=True)  # new, ai_analyzed, pending_verification, verified, resolved
     is_simulated = Column(Boolean, default=False, nullable=True)
     validation_status = Column(String(50), default="experimental", nullable=True)  # experimental, domain_validated, retired
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, default=1, index=True)
 
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
     resolved_at = Column(DateTime, nullable=True)

@@ -10,6 +10,7 @@ class Warehouse(Base):
     name = Column(String(100), nullable=False)
     code = Column(String(50), unique=True, index=True, nullable=False)
     description = Column(String(255), nullable=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, default=1, index=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     zones = relationship("Zone", back_populates="warehouse", cascade="all, delete-orphan")

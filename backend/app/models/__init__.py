@@ -1,4 +1,5 @@
 from app.core.database import Base
+from app.models.company import Company
 from app.models.user import User, Role, RolePermission
 from app.models.location import Warehouse, Zone, Shelf, Bin
 from app.models.product import Product
@@ -36,6 +37,7 @@ from app.models.system_setting import SystemSetting
 
 __all__ = [
     "Base",
+    "Company",
     "User",
     "Role",
     "RolePermission",

@@ -415,6 +415,30 @@ def main() -> None:
                     except Exception:
                         pass
 
+                    # Non-blocking background GitHub Release update check
+                    def _bg_update_check() -> None:
+                        try:
+                            from app.core.updater import check_github_release, download_and_launch_installer
+                            info = check_github_release(timeout=4.0)
+                            if info.get("update_available") and info.get("download_url"):
+                                ver = info.get("latest_version")
+                                res = ctypes.windll.user32.MessageBoxW(
+                                    0,
+                                    f"A new application update (v{ver}) is available.\n\nDownload and install now?",
+                                    APP_TITLE,
+                                    0x00000004 | 0x00000040,  # MB_YESNO | MB_ICONINFORMATION
+                                )
+                                if res == 6:  # IDYES
+                                    download_and_launch_installer(info["download_url"], info.get("asset_name"))
+                                    try:
+                                        window.destroy()
+                                    except Exception:
+                                        pass
+                        except Exception:
+                            pass
+
+                    threading.Thread(target=_bg_update_check, daemon=True).start()
+
             webview.start(navigate_when_ready, icon=icon_path, private_mode=False)
         except Exception as exc:
             print(f"Native WebView unavailable ({exc}), falling back to default browser.")

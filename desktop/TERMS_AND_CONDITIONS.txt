@@ -1,0 +1,23 @@
+END-USER LICENSE AGREEMENT & TERMS AND CONDITIONS
+Intelligent Inventory Reconciliation and Misplacement Detection (v1.2.0)
+
+PLEASE READ THESE TERMS AND CONDITIONS CAREFULLY BEFORE INSTALLING OR USING THIS SOFTWARE.
+
+1. GRANT OF LICENSE
+You are granted a non-exclusive, non-transferable license to install and use the "Intelligent Inventory Reconciliation and Misplacement Detection" desktop software on Windows workstations for warehouse inventory tracking, UHF RFID telemetry monitoring, misplacement analysis, and reconciliation reporting.
+
+2. DATA STORAGE & PRIVACY
+- Operational data, inventory records, user accounts, and audit logs are stored locally in a per-user SQLite database (%LOCALAPPDATA%\SmartWarehouseAnalytics\inventory_rfid.db) unless explicitly configured to connect to an external database.
+- Live UHF RFID telemetry is retrieved from the configured gateway endpoint. You are responsible for ensuring authorized network and hardware access within your facility.
+
+3. HUMAN-IN-THE-LOOP VERIFICATION POLICY
+- AI location inference, read-reliability predictions, and root-cause explanations are decision-support tools.
+- Official Warehouse Management System (WMS) stock adjustments and physical discrepancy resolutions should be verified by authorized personnel.
+
+4. RESTRICTIONS
+You may not reverse-engineer, decompile, or redistribute unauthorized modified copies of the software or bypass authentication and role-based access controls.
+
+5. DISCLAIMER OF WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+BY CLICKING "I ACCEPT THE AGREEMENT" AND CONTINUING INSTALLATION, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO BE BOUND BY THESE TERMS AND CONDITIONS.

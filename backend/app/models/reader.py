@@ -16,6 +16,7 @@ class Reader(Base):
     status = Column(String(30), default="ONLINE")   # ONLINE, OFFLINE, RECONNECTING, ERROR
     last_heartbeat = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     location_desc = Column(String(200), nullable=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, default=1, index=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     antennas = relationship("Antenna", back_populates="reader", cascade="all, delete-orphan")

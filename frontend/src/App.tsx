@@ -12,7 +12,6 @@ import { LiveMonitoringTab } from './components/monitoring/LiveMonitoringTab';
 import { AIExceptionsTab } from './components/exceptions/AIExceptionsTab';
 import { HistoryTab } from './components/history/HistoryTab';
 import { ReportsTab } from './components/reports/ReportsTab';
-import { BasicWMSPortal } from './components/wms/BasicWMSPortal';
 import { LoginPage } from './components/auth/LoginPage';
 import { useAppSettings } from './context/SettingsContext';
 import {
@@ -54,7 +53,7 @@ const playAnomalyChime = () => {
 
 const pathToTab = (pathname: string): NavigationTab => {
   const clean = pathname.replace(/^\/+/, '').split('/')[0].toLowerCase();
-  if (clean === 'wms' || clean === 'wms-portal') return 'wms';
+  if (clean === 'wms' || clean === 'wms-portal') return 'inventory';
   if (clean === 'inventory') return 'inventory';
   if (clean === 'monitoring' || clean === 'live' || clean === 'live-monitoring') return 'monitoring';
   if (clean === 'exceptions' || clean === 'ai-exceptions') return 'exceptions';
@@ -435,10 +434,6 @@ function AuthenticatedApp() {
               onSelectDiscrepancy={(id) => handleNavigateTab('exceptions', 'exceptions-discrepancies')}
               onOpenSettings={handleOpenSettings}
             />
-          )}
-
-          {currentTab === 'wms' && (
-            <BasicWMSPortal embedded />
           )}
 
           {currentTab === 'inventory' && (

@@ -16,6 +16,7 @@ class RFIDTag(Base):
     # Hierarchy: Pallet -> Carton -> Product Item
     pallet_id = Column(String(50), nullable=True, index=True)
     carton_id = Column(String(50), nullable=True, index=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, default=1, index=True)
 
     assigned_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     retired_at = Column(DateTime, nullable=True)

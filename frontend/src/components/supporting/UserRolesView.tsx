@@ -114,13 +114,12 @@ export const UserRolesView: React.FC = () => {
     showFeedback(`Switched active user to ${user.name} (${user.role})`);
   };
 
-  const adminRoles = roles.filter((r) => r.role_name.toLowerCase().includes('admin'));
-  const defaultAdminRoleName = adminRoles[0]?.role_name || 'Administrator';
+  const defaultRoleName = roles[0]?.role_name || 'Administrator';
 
   const handleOpenAdd = () => {
     setFormName('');
     setFormEmail('');
-    setFormRole(defaultAdminRoleName);
+    setFormRole(defaultRoleName);
     setFormPassword('');
     setFormError(null);
     setShowAddModal(true);
@@ -603,20 +602,14 @@ export const UserRolesView: React.FC = () => {
                 <select
                   value={formRole}
                   onChange={(e) => setFormRole(e.target.value)}
-                  disabled={!editingUser && adminRoles.length <= 1}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden disabled:bg-slate-100 disabled:text-slate-700"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
                 >
-                  {(editingUser ? roles : adminRoles.length > 0 ? adminRoles : [{ id: 0, role_name: defaultAdminRoleName, description: '', user_count: 0 }]).map((r) => (
+                  {roles.map((r) => (
                     <option key={r.id} value={r.role_name}>
                       {r.role_name}
                     </option>
                   ))}
                 </select>
-                {!editingUser && (
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    New accounts can only be created with the Administrator role.
-                  </p>
-                )}
               </div>
 
               {!editingUser && (

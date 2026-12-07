@@ -383,10 +383,13 @@ export const api = {
     return fetchJSON<any>('/auth/permissions', { method: 'PUT', body: JSON.stringify(data) });
   },
   getMe: () => fetchJSON<any>('/auth/me'),
-  login: async (email: string, pass: string) => {
+  login: async (email: string, pass: string, companyCode?: string) => {
     const formData = new URLSearchParams();
     formData.append('username', email);
     formData.append('password', pass);
+    if (companyCode && companyCode.trim()) {
+      formData.append('company_code', companyCode.trim().toUpperCase());
+    }
     const baseUrl = getBaseUrl();
     const res = await fetch(`${baseUrl}/auth/login`, {
       method: 'POST',
@@ -395,6 +398,25 @@ export const api = {
     });
     if (!res.ok) throw new Error('Authentication failed');
     const data = await res.json();
+    if (data?.access_token && typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('app_auth_token', data.access_token);
+      } catch {}
+    }
+    return data;
+  },
+  registerCompany: async (payload: {
+    company_code: string;
+    company_name: string;
+    store_code: string;
+    admin_name: string;
+    admin_email: string;
+    admin_password: string;
+  }) => {
+    const data = await fetchJSON<any>('/auth/register-company', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
     if (data?.access_token && typeof window !== 'undefined') {
       try {
         localStorage.setItem('app_auth_token', data.access_token);

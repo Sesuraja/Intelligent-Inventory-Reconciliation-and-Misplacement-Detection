@@ -13,9 +13,11 @@ export type NavigationTab =
 export type SubPageId =
   // 1. Dashboard (1 Page)
   | 'dashboard-home'
-  // 2. Inventory (4 Pages)
+  // 2. Inventory (6 Pages)
   | 'inventory-products'
   | 'inventory-tags'
+  | 'inventory-shelves'
+  | 'inventory-wms'
   | 'inventory-readers'
   | 'inventory-antennas'
   // 3. Live Monitoring (2 Pages)
@@ -280,6 +282,10 @@ export interface AuthUser {
   name: string;
   email: string;
   role: string;
+  company_id?: number;
+  company_code?: string;
+  company_name?: string;
+  store_code?: string;
   avatarUrl?: string;
   token?: string;
   created_at?: string;

@@ -526,7 +526,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
             </div>
           </div>
 
-          {/* Section 5: Database Cleanup & Retention */}
+          {/* Section 5: Database Cleanup & Retention (Administrator Only) */}
+          {(settings.currentUser?.role || '').toLowerCase().includes('admin') && (
           <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center space-x-2.5">
@@ -534,7 +535,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                 <h3 className="font-bold text-sm text-slate-900">Database Delete &amp; Retention</h3>
               </div>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                REAL-TIME PURGE
+                ADMIN ONLY
               </span>
             </div>
 
@@ -580,6 +581,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
               </div>
             )}
           </div>
+          )}
 
           {/* Section 6: Current User Credentials */}
           <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-3">

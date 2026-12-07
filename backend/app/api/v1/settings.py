@@ -6,6 +6,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.system_setting import SystemSetting
+from app.models.user import User
+from app.api.v1.auth import get_current_user
 from app.services.audit_service import audit_service
 from app.services.inventory_service import InventoryService
 from app.core.config import settings as app_settings
@@ -127,11 +129,15 @@ class PurgeDatabaseRequest(BaseModel):
 async def purge_old_database_records(
     body: PurgeDatabaseRequest,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Deletes historical telemetry, movements, predictions, logs, and resolved discrepancies
-    older than `days` days (1..7+) and commits immediately in real time.
+    older than `days` days (1..7+) and commits immediately in real time (Administrator only).
     """
+    caller_role = (current_user.role.role_name if current_user and current_user.role else "").lower()
+    if "admin" not in caller_role:
+        raise HTTPException(status_code=403, detail="Only Administrator can purge database records")
     if body.days < 1 or body.days > 365:
         raise HTTPException(status_code=400, detail="days must be between 1 and 365")
 

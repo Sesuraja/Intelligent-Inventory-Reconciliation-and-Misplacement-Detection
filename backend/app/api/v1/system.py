@@ -66,3 +66,31 @@ def reseed_system_data(db: Session = Depends(get_db)):
         details={"status": "synchronized_live_hardware"}
     )
     return {"status": "success", "message": "Live Aperture UHF RFID Gateway telemetry synchronized."}
+
+
+@router.get("/check-update")
+def check_system_update():
+    """Checks GitHub Releases for a newer application version."""
+    from app.core.updater import check_github_release
+    return check_github_release()
+
+
+@router.post("/install-update")
+def install_system_update():
+    """Downloads and launches the latest Setup.exe from GitHub Releases."""
+    from app.core.updater import check_github_release, download_and_launch_installer
+    info = check_github_release()
+    if not info.get("success"):
+        raise HTTPException(status_code=502, detail=info.get("error") or "Failed to check GitHub Releases")
+    if not info.get("update_available"):
+        return {"success": True, "updated": False, "message": "Already running the latest version.", **info}
+    dl_url = info.get("download_url")
+    if not dl_url:
+        raise HTTPException(status_code=404, detail="No Windows .exe installer asset found in the latest GitHub Release.")
+    installer_path = download_and_launch_installer(dl_url, info.get("asset_name"))
+    return {
+        "success": True,
+        "updated": True,
+        "installer_path": str(installer_path),
+        "message": f"Update v{info['latest_version']} downloaded and installer launched.",
+    }

@@ -357,8 +357,9 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
       )}
 
         {/* Split Workspace */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs">
-          {/* Left Directory Rail: Shelves & Products/Cartons */}
+        <div className={embedded ? 'text-xs' : 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs'}>
+          {/* Left Directory Rail (hidden when embedded in Inventory where Shelves & Products have dedicated tabs) */}
+          {!embedded && (
           <aside className="lg:col-span-3 space-y-4">
             {/* Shelves Card */}
             <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
@@ -561,9 +562,10 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
               </div>
             </div>
           </aside>
+          )}
 
           {/* Right Main Workspace */}
-          <section className="lg:col-span-9 space-y-4">
+          <section className={embedded ? 'space-y-4' : 'lg:col-span-9 space-y-4'}>
             {/* Quick Assign Card */}
             <form
               onSubmit={handleAssignSubmit}

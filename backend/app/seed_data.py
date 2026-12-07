@@ -13,6 +13,7 @@ from sqlalchemy import text
 
 from app.core.database import SessionLocal, Base, engine
 from app.core.config import settings
+from app.models.company import Company
 from app.models.user import Role
 from app.models.location import Warehouse, Zone, Shelf
 from app.models.product import Product
@@ -69,6 +70,21 @@ def _migrate_schema():
                         conn.execute(text("ALTER TABLE wms_transactions ADD COLUMN approved_by VARCHAR(100)"))
                     if "approved_at" not in col_tx:
                         conn.execute(text("ALTER TABLE wms_transactions ADD COLUMN approved_at DATETIME"))
+
+                # Multi-company (company_id) column migrations
+                for tbl in (
+                    "users",
+                    "warehouses",
+                    "readers",
+                    "products",
+                    "rfid_tags",
+                    "inventory",
+                    "discrepancies",
+                    "system_settings",
+                ):
+                    cols_tbl = [r[1] for r in conn.execute(text(f"PRAGMA table_info({tbl})")).fetchall()]
+                    if cols_tbl and "company_id" not in cols_tbl:
+                        conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN company_id INTEGER DEFAULT 1"))
     except Exception as e:
         print(f"Schema migration notice: {e}")
 
@@ -84,6 +100,16 @@ def seed_database():
     db: Session = SessionLocal()
 
     try:
+        # 0. Ensure default Company exists for backward compatibility
+        if db.query(Company).count() == 0:
+            db.add(Company(
+                company_code="DEFAULT",
+                company_name="Main Logistics Distribution Facility",
+                store_code="FAC-01",
+                is_active=True,
+            ))
+            db.commit()
+
         # 1. System Roles (only if completely empty)
         if db.query(Role).count() == 0:
             for rname, rdesc in [

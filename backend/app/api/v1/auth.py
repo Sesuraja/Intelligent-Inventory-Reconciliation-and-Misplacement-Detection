@@ -1,13 +1,14 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Form
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from datetime import timedelta
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 
 from app.core.database import get_db
 from app.core.security import verify_password, create_access_token, decode_access_token
 from app.core.config import settings
+from app.models.company import Company
 from app.models.user import User, Role, RolePermission
 from app.models.discrepancy import VerificationLog
 from app.models.audit import AuditLog
@@ -62,26 +63,72 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
         )
     return user
 
+def _get_company_meta(db: Session, company_id: Optional[int]) -> Dict[str, Any]:
+    cid = company_id or 1
+    comp = db.query(Company).filter(Company.id == cid).first()
+    if not comp:
+        comp = db.query(Company).first()
+    if not comp:
+        return {"company_id": cid, "company_code": "DEFAULT", "company_name": "Main Warehouse", "store_code": "FAC-01"}
+    return {
+        "company_id": comp.id,
+        "company_code": comp.company_code,
+        "company_name": comp.company_name,
+        "store_code": comp.store_code or "FAC-01",
+    }
+
+
 @router.post("/login")
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+def login(
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    company_code: Optional[str] = Form(None),
+    db: Session = Depends(get_db),
+):
     """
     Authenticates user credentials against bcrypt hashes and issues a cryptographically signed JWT.
-    Rejects any unverified password attempts.
+    Supports optional company_code (or 'COMPANY_CODE:username') for multi-company tenant isolation.
     """
-    clean_login = (form_data.username or "").strip().lower()
-    user = db.query(User).filter(
+    raw_user = (form_data.username or "").strip()
+    resolved_code = (company_code or "").strip().upper()
+    if not resolved_code and ":" in raw_user:
+        prefix, rest = raw_user.split(":", 1)
+        resolved_code = prefix.strip().upper()
+        raw_user = rest.strip()
+
+    clean_login = raw_user.lower()
+    query = db.query(User).filter(
         (func.lower(User.email) == clean_login) | (func.lower(User.name) == clean_login)
-    ).first()
+    )
+
+    if resolved_code:
+        comp = db.query(Company).filter(func.upper(Company.company_code) == resolved_code, Company.is_active == True).first()
+        if not comp:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid company code, username, or password",
+                headers={"WWW-Authenticate": "Bearer"}
+            )
+        query = query.filter(User.company_id == comp.id)
+
+    user = query.first()
     if not user or not verify_password(form_data.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+            detail="Invalid company code, username, or password" if resolved_code else "Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"}
         )
-    
+
+    c_meta = _get_company_meta(db, user.company_id)
     role_name = user.role.role_name if user.role else "Warehouse Operator"
     access_token = create_access_token(
-        data={"sub": user.email, "role": role_name, "uid": user.id}
+        data={
+            "sub": user.email,
+            "role": role_name,
+            "uid": user.id,
+            "cid": c_meta["company_id"],
+            "company_code": c_meta["company_code"],
+            "store_code": c_meta["store_code"],
+        }
     )
     return {
         "access_token": access_token,
@@ -90,8 +137,108 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
             "id": user.id,
             "name": user.name,
             "email": user.email,
-            "role": role_name
+            "role": role_name,
+            **c_meta,
         }
+    }
+
+
+@router.post("/register-company")
+def register_company(payload: Dict[str, Any], db: Session = Depends(get_db)):
+    """
+    Onboards a new isolated company/store tenant with its own Administrator account.
+    """
+    from app.core.security import get_password_hash
+    from app.models.location import Warehouse, Zone, Shelf
+    from app.models.system_setting import SystemSetting
+
+    company_code = (payload.get("company_code") or "").strip().upper()
+    company_name = (payload.get("company_name") or "").strip()
+    store_code = (payload.get("store_code") or "FAC-01").strip().upper()
+    admin_name = (payload.get("admin_name") or "").strip()
+    admin_email = (payload.get("admin_email") or "").strip().lower()
+    admin_password = str(payload.get("admin_password") or "")
+
+    if not company_code or not company_name or not admin_name or not admin_email or len(admin_password) < 6:
+        raise HTTPException(status_code=400, detail="company_code, company_name, admin_name, admin_email, and password (min 6 chars) are required")
+
+    if db.query(Company).filter(func.upper(Company.company_code) == company_code).first():
+        raise HTTPException(status_code=400, detail=f"Company code '{company_code}' already exists")
+    if db.query(User).filter(func.lower(User.email) == admin_email).first():
+        raise HTTPException(status_code=400, detail="Email is already registered")
+
+    _ensure_rbac_seeded(db)
+    admin_role = db.query(Role).filter(func.lower(Role.role_name).contains("admin")).first()
+    if not admin_role:
+        admin_role = Role(role_name="Administrator", description="Full system access")
+        db.add(admin_role)
+        db.flush()
+
+    comp = Company(
+        company_code=company_code,
+        company_name=company_name,
+        store_code=store_code,
+        is_active=True,
+    )
+    db.add(comp)
+    db.flush()
+
+    wh = Warehouse(name=f"{company_name} Primary Warehouse", code=f"WH-{company_code}", company_id=comp.id)
+    db.add(wh)
+    db.flush()
+    zone = Zone(warehouse_id=wh.id, name="Zone A", code="ZONE-A")
+    db.add(zone)
+    db.flush()
+    db.add(Shelf(zone_id=zone.id, shelf_code=f"{company_code}-SHELF-A", name="Primary Shelf A"))
+
+    db.add(SystemSetting(
+        key=f"category.branding.{comp.id}",
+        category="branding",
+        company_id=comp.id,
+        value={
+            "company_name": company_name,
+            "brand_name": company_name,
+            "brand_subtitle": f"{company_code} • {store_code}",
+            "facility_code": store_code,
+        },
+        description=f"Branding for {company_code}",
+        last_modified_by=admin_email,
+    ))
+
+    user = User(
+        name=admin_name,
+        email=admin_email,
+        password_hash=get_password_hash(admin_password),
+        role_id=admin_role.id,
+        company_id=comp.id,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    access_token = create_access_token(
+        data={
+            "sub": user.email,
+            "role": admin_role.role_name,
+            "uid": user.id,
+            "cid": comp.id,
+            "company_code": comp.company_code,
+            "store_code": comp.store_code,
+        }
+    )
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": admin_role.role_name,
+            "company_id": comp.id,
+            "company_code": comp.company_code,
+            "company_name": comp.company_name,
+            "store_code": comp.store_code,
+        },
     }
 
 @router.post("/refresh")
@@ -118,20 +265,21 @@ def logout(current_user: User = Depends(get_current_user)):
     return {"success": True, "message": f"User {current_user.email} successfully logged out"}
 
 @router.get("/me")
-def get_me(current_user: User = Depends(get_current_user)):
+def get_me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Returns the authenticated user profile and permissions."""
+    c_meta = _get_company_meta(db, current_user.company_id)
     return {
         "id": current_user.id,
         "name": current_user.name,
         "email": current_user.email,
         "role": current_user.role.role_name if current_user.role else "Warehouse Operator",
-        "created_at": current_user.created_at
+        "created_at": current_user.created_at,
+        **c_meta,
     }
 
 NAV_MODULES: List[Dict[str, str]] = [
     {"key": "dashboard", "label": "Dashboard (KPIs & Overview)", "group": "Application Navigation"},
-    {"key": "wms", "label": "WMS Operations (Master Stock & Transactions)", "group": "Application Navigation"},
-    {"key": "inventory", "label": "Inventory (Products, Tags, Readers, Antennas, Cycle Counts)", "group": "Application Navigation"},
+    {"key": "inventory", "label": "Inventory (Products, Tags, WMS Operations, Readers, Antennas)", "group": "Application Navigation"},
     {"key": "monitoring", "label": "Live Monitoring (3D Warehouse & Event Stream)", "group": "Application Navigation"},
     {"key": "exceptions", "label": "AI Exceptions (Discrepancies, Verifications, Ground Truth, Alerts & Faults)", "group": "Application Navigation"},
     {"key": "history", "label": "History (7-Day Real-Time Audit & Activity Log)", "group": "Application Navigation"},
@@ -153,7 +301,7 @@ def _default_allowed(role_name: str, module_key: str) -> bool:
     if "viewer" in r or "auditor" in r:
         return module_key in ("dashboard", "history", "reports", "help")
     # Default Operator
-    return module_key in ("dashboard", "inventory", "wms", "monitoring", "exceptions", "history", "help")
+    return module_key in ("dashboard", "inventory", "monitoring", "exceptions", "history", "help")
 
 
 def _ensure_rbac_seeded(db: Session) -> List[Role]:
@@ -195,10 +343,11 @@ def _ensure_rbac_seeded(db: Session) -> List[Role]:
 
 
 @router.get("/users")
-def get_users(db: Session = Depends(get_db)):
-    """Returns all registered users and roles with live database activity counts."""
+def get_users(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Returns registered users in the caller's company with live database activity counts."""
     _ensure_rbac_seeded(db)
-    users = db.query(User).order_by(User.id.asc()).all()
+    cid = current_user.company_id or 1
+    users = db.query(User).filter((User.company_id == cid) | (User.company_id.is_(None))).order_by(User.id.asc()).all()
     from sqlalchemy import func
     ver_counts = dict(
         db.query(VerificationLog.verified_by_user_id, func.count(VerificationLog.id))
@@ -227,18 +376,24 @@ def get_users(db: Session = Depends(get_db)):
     ]
 
 @router.post("/users")
-def create_user(data: Dict[str, Any], db: Session = Depends(get_db)):
-    """Creates a new warehouse user with role-based authorization."""
+def create_user(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Creates a new warehouse user (Administrator only; can assign any role)."""
+    caller_role = (current_user.role.role_name if current_user and current_user.role else "").lower()
+    if "admin" not in caller_role:
+        raise HTTPException(status_code=403, detail="Only Administrator can create user accounts")
+
     email = data.get("email")
     if not email:
         raise HTTPException(status_code=400, detail="Email is required")
     existing = db.query(User).filter(User.email == email).first()
     if existing:
         raise HTTPException(status_code=400, detail="User with this email already exists")
-    
-    role_name = (data.get("role") or "Administrator").strip()
-    if "admin" not in role_name.lower():
-        raise HTTPException(status_code=403, detail="Only Administrator accounts can be created")
+
+    role_name = (data.get("role") or "Warehouse Operator").strip()
     from app.models.user import Role
     role = db.query(Role).filter(Role.role_name == role_name).first()
     if not role:
@@ -253,7 +408,8 @@ def create_user(data: Dict[str, Any], db: Session = Depends(get_db)):
         name=data.get("name", email.split("@")[0]),
         email=email,
         password_hash=get_password_hash(pwd),
-        role_id=role.id
+        role_id=role.id,
+        company_id=current_user.company_id or 1,
     )
     db.add(user)
     db.commit()

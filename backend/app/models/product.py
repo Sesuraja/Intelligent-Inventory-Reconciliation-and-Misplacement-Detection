@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, Text
+from sqlalchemy import Column, Integer, String, Float, DateTime, Text, ForeignKey
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 from app.core.database import Base
@@ -14,6 +14,7 @@ class Product(Base):
     unit_cost = Column(Float, default=0.0)
     min_stock = Column(Integer, default=5)
     description = Column(Text, nullable=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, default=1, index=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     tags = relationship("RFIDTag", back_populates="product", cascade="all, delete-orphan")

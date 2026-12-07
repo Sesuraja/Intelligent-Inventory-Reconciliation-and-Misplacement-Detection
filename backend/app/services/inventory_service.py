@@ -16,25 +16,37 @@ from app.models.rfid_event import RFIDEvent
 class InventoryService:
     """Provides data access and calculations for Inventory and Dashboard."""
 
-    _cached_summary: Optional[Dict[str, Any]] = None
-    _cached_summary_ts: float = 0.0
+    _cached_summaries: Dict[int, Dict[str, Any]] = {}
+    _cached_summary_ts: Dict[int, float] = {}
 
     @classmethod
     def invalidate_cache(cls) -> None:
-        cls._cached_summary = None
-        cls._cached_summary_ts = 0.0
+        cls._cached_summaries.clear()
+        cls._cached_summary_ts.clear()
+
+    @staticmethod
+    def _tenant_filter(model, cid: int):
+        if cid == 1:
+            return (model.company_id == 1) | (model.company_id.is_(None))
+        return model.company_id == cid
 
     @classmethod
-    def get_dashboard_summary(cls, db: Session, force_refresh: bool = False) -> Dict[str, Any]:
+    def get_dashboard_summary(cls, db: Session, force_refresh: bool = False, company_id: int = 1) -> Dict[str, Any]:
+        cid = company_id or 1
         now_ts = time.time()
-        if not force_refresh and cls._cached_summary is not None and (now_ts - cls._cached_summary_ts) < 4.0:
-            return cls._cached_summary
+        if not force_refresh and cid in cls._cached_summaries and (now_ts - cls._cached_summary_ts.get(cid, 0.0)) < 4.0:
+            return cls._cached_summaries[cid]
 
-        total_products = db.query(Product).count()
-        total_tags = db.query(RFIDTag).filter(RFIDTag.status == "ACTIVE").count()
+        total_products = db.query(Product).filter(cls._tenant_filter(Product, cid)).count()
+        total_tags = db.query(RFIDTag).filter(RFIDTag.status == "ACTIVE", cls._tenant_filter(RFIDTag, cid)).count()
 
         # Grouped Status counts in 1 query
-        status_rows = db.query(Inventory.status, func.count(Inventory.id)).group_by(Inventory.status).all()
+        status_rows = (
+            db.query(Inventory.status, func.count(Inventory.id))
+            .filter(cls._tenant_filter(Inventory, cid))
+            .group_by(Inventory.status)
+            .all()
+        )
         status_map = {row[0]: row[1] for row in status_rows}
         in_place_count = status_map.get("IN_PLACE", 0)
         misplaced_count = status_map.get("MISPLACED", 0)
@@ -43,16 +55,21 @@ class InventoryService:
         ambiguous_count = status_map.get("AMBIGUOUS", 0)
 
         pending_verification_count = db.query(Discrepancy).filter(
-            Discrepancy.status.in_(["NEW", "AI_ANALYZED", "PENDING_VERIFICATION"])
+            Discrepancy.status.in_(["NEW", "AI_ANALYZED", "PENDING_VERIFICATION"]),
+            cls._tenant_filter(Discrepancy, cid),
         ).count()
 
         total_tracked = in_place_count + misplaced_count + likely_missing_count + possible_unread_count + ambiguous_count
         accuracy_pct = round((in_place_count / total_tracked * 100.0), 1) if total_tracked > 0 else 0.0
 
         # Readers and Antennas
-        readers_total = db.query(Reader).count()
-        readers_online = db.query(Reader).filter(Reader.status == "ONLINE").count()
-        active_antennas = db.query(Antenna).filter(Antenna.is_active == True).count()
+        readers_q = db.query(Reader).filter(cls._tenant_filter(Reader, cid))
+        readers_total = readers_q.count()
+        readers_online = readers_q.filter(Reader.status == "ONLINE").count()
+        active_antennas = db.query(Antenna).join(Reader).filter(
+            Antenna.is_active == True,
+            cls._tenant_filter(Reader, cid),
+        ).count()
 
         kpis = {
             "total_products": total_products,
@@ -79,14 +96,31 @@ class InventoryService:
         ]
 
         # Shelf distribution in grouped queries
-        shelves = db.query(Shelf).all()
-        exp_rows = db.query(Inventory.expected_location_id, func.count(Inventory.id)).group_by(Inventory.expected_location_id).all()
+        shelves = (
+            db.query(Shelf)
+            .join(Zone, Shelf.zone_id == Zone.id)
+            .join(Warehouse, Zone.warehouse_id == Warehouse.id)
+            .filter(cls._tenant_filter(Warehouse, cid))
+            .all()
+        )
+        exp_rows = (
+            db.query(Inventory.expected_location_id, func.count(Inventory.id))
+            .filter(cls._tenant_filter(Inventory, cid))
+            .group_by(Inventory.expected_location_id)
+            .all()
+        )
         exp_map = {r[0]: r[1] for r in exp_rows}
 
-        obs_rows = db.query(Inventory.observed_location_id, func.count(Inventory.id)).group_by(Inventory.observed_location_id).all()
+        obs_rows = (
+            db.query(Inventory.observed_location_id, func.count(Inventory.id))
+            .filter(cls._tenant_filter(Inventory, cid))
+            .group_by(Inventory.observed_location_id)
+            .all()
+        )
         obs_map = {r[0]: r[1] for r in obs_rows}
 
         mis_rows = db.query(Inventory.observed_location_id, func.count(Inventory.id)).filter(
+            cls._tenant_filter(Inventory, cid),
             Inventory.observed_location_id.isnot(None),
             Inventory.observed_location_id != Inventory.expected_location_id
         ).group_by(Inventory.observed_location_id).all()
@@ -206,7 +240,7 @@ class InventoryService:
             "latest_verifications": latest_verifications
         }
 
-        cls._cached_summary = summary_result
-        cls._cached_summary_ts = time.time()
+        cls._cached_summaries[cid] = summary_result
+        cls._cached_summary_ts[cid] = time.time()
         return summary_result
 

@@ -13,6 +13,7 @@ class Inventory(Base):
     observed_location_id = Column(Integer, ForeignKey("shelves.id"), nullable=True)
     status = Column(String(50), default="IN_PLACE")
     confidence = Column(Float, default=1.0)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, default=1, index=True)
     last_reconciled_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     last_observed_at = Column(DateTime, nullable=True)
 

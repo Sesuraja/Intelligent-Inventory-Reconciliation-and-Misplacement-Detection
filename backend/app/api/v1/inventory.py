@@ -4,6 +4,9 @@ from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone
 
 from app.core.database import get_db
+from app.api.v1.auth import get_current_user
+from app.models.user import User
+from app.services.inventory_service import InventoryService
 from app.models.inventory import Inventory, InventoryMovement
 from app.models.product import Product
 from app.models.rfid_tag import RFIDTag, TagAssignmentHistory
@@ -26,9 +29,11 @@ def get_inventory(
     status: Optional[str] = Query(None),
     shelf: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    query = db.query(Inventory).options(
+    cid = current_user.company_id or 1
+    query = db.query(Inventory).filter(InventoryService._tenant_filter(Inventory, cid)).options(
         joinedload(Inventory.product),
         joinedload(Inventory.expected_shelf),
         joinedload(Inventory.observed_shelf)
@@ -105,15 +110,16 @@ def get_inventory_item(id: int, db: Session = Depends(get_db)):
     )
 
 @router.get("/products", response_model=List[ProductResponse])
-def get_products(db: Session = Depends(get_db)):
-    return db.query(Product).all()
+def get_products(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    cid = current_user.company_id or 1
+    return db.query(Product).filter(InventoryService._tenant_filter(Product, cid)).all()
 
 @router.post("/products", response_model=ProductResponse)
-def create_product(product_in: ProductCreate, db: Session = Depends(get_db)):
+def create_product(product_in: ProductCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     existing = db.query(Product).filter(Product.sku == product_in.sku).first()
     if existing:
         raise HTTPException(status_code=400, detail="Product with this SKU already exists")
-    prod = Product(**product_in.dict())
+    prod = Product(**product_in.dict(), company_id=current_user.company_id or 1)
     db.add(prod)
     db.commit()
     db.refresh(prod)

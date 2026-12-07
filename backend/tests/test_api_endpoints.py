@@ -321,3 +321,67 @@ def test_dynamic_system_settings_and_users():
     assert res_post.json()["settings"]["brand_name"] == "Dynamic RFID AIoT"
     assert res_post.json()["settings"]["company_name"] == "Enterprise Logistics Hub #9"
 
+
+def test_multi_company_isolation_and_company_code_login():
+    # Register Company A and Company B
+    res_a = client.post("/api/v1/auth/register-company", json={
+        "company_code": "COMP-A",
+        "company_name": "Alpha Logistics",
+        "store_code": "STORE-A1",
+        "admin_name": "SharedManager",
+        "admin_email": "admin@alpha.test",
+        "admin_password": "Password123!"
+    })
+    assert res_a.status_code == 200
+    tok_a = res_a.json()["access_token"]
+    assert res_a.json()["user"]["company_code"] == "COMP-A"
+
+    res_b = client.post("/api/v1/auth/register-company", json={
+        "company_code": "COMP-B",
+        "company_name": "Beta Retail",
+        "store_code": "STORE-B1",
+        "admin_name": "SharedManager",
+        "admin_email": "admin@beta.test",
+        "admin_password": "Password456!"
+    })
+    assert res_b.status_code == 200
+    tok_b = res_b.json()["access_token"]
+    assert res_b.json()["user"]["company_code"] == "COMP-B"
+
+    # Both companies can log in with the same username "SharedManager" disambiguated by company_code
+    login_a = client.post("/api/v1/auth/login", data={
+        "username": "SharedManager",
+        "password": "Password123!",
+        "company_code": "COMP-A"
+    })
+    assert login_a.status_code == 200
+    assert login_a.json()["user"]["company_code"] == "COMP-A"
+    assert login_a.json()["user"]["store_code"] == "STORE-A1"
+
+    login_b = client.post("/api/v1/auth/login", data={
+        "username": "SharedManager",
+        "password": "Password456!",
+        "company_code": "COMP-B"
+    })
+    assert login_b.status_code == 200
+    assert login_b.json()["user"]["company_code"] == "COMP-B"
+
+    # Create a product in Company A and verify Company B cannot see it
+    prod_a = client.post(
+        "/api/v1/products",
+        headers={"Authorization": f"Bearer {tok_a}"},
+        json={"sku": "ALPHA-ONLY-001", "name": "Alpha Box", "category": "Sensors", "unit_cost": 50.0}
+    )
+    assert prod_a.status_code == 200
+
+    list_a = client.get("/api/v1/products", headers={"Authorization": f"Bearer {tok_a}"}).json()
+    list_b = client.get("/api/v1/products", headers={"Authorization": f"Bearer {tok_b}"}).json()
+    assert any(p["sku"] == "ALPHA-ONLY-001" for p in list_a)
+    assert not any(p["sku"] == "ALPHA-ONLY-001" for p in list_b)
+
+    # Users list is isolated per company
+    users_a = client.get("/api/v1/auth/users", headers={"Authorization": f"Bearer {tok_a}"}).json()
+    users_b = client.get("/api/v1/auth/users", headers={"Authorization": f"Bearer {tok_b}"}).json()
+    assert all(u["email"] != "admin@beta.test" for u in users_a)
+    assert all(u["email"] != "admin@alpha.test" for u in users_b)
+

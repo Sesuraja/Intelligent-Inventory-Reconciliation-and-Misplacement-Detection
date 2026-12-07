@@ -44,12 +44,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       color: 'text-blue-400'
     },
     {
-      id: 'wms' as NavigationTab,
-      label: 'WMS Operations',
-      icon: ClipboardList,
-      color: 'text-cyan-400'
-    },
-    {
       id: 'inventory' as NavigationTab,
       label: 'Inventory',
       icon: Boxes,

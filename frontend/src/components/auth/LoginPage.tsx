@@ -17,7 +17,7 @@ import { api } from '../../services/api';
 import { useAppSettings } from '../../context/SettingsContext';
 
 export const LoginPage: React.FC = () => {
-  const { settings, setCurrentUser, refreshRbac } = useAppSettings();
+  const { settings, setCurrentUser, updateSettings, refreshRbac } = useAppSettings();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -38,18 +38,28 @@ export const LoginPage: React.FC = () => {
       if (typeof window !== 'undefined' && window.location.pathname !== '/') {
         window.history.replaceState({}, '', '/');
       }
+      if (user.company_name || user.store_code) {
+        updateSettings({
+          ...(user.company_name ? { companyName: user.company_name, brandName: user.company_name } : {}),
+          ...(user.store_code ? { facilityCode: user.store_code } : {}),
+        });
+      }
       setCurrentUser({
         id: user.id || 0,
         name: user.name || email.trim(),
         email: user.email || email.trim(),
         role: user.role || 'Warehouse Operator',
+        company_id: user.company_id,
+        company_code: user.company_code,
+        company_name: user.company_name,
+        store_code: user.store_code,
         token: res.access_token || 'authenticated'
       });
       await refreshRbac();
     } catch (err: any) {
       setError(
         err?.message === 'Authentication failed'
-          ? 'Invalid email or password.'
+          ? 'Invalid company code, email/username, or password.'
           : err?.message || 'Sign-in failed.'
       );
     } finally {
@@ -192,7 +202,7 @@ export const LoginPage: React.FC = () => {
 
               {forgotNotice && (
                 <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs">
-                  Contact your Warehouse Administrator to reset your account password.
+                  Contact your Company Administrator to reset your account password.
                 </div>
               )}
 
@@ -200,12 +210,12 @@ export const LoginPage: React.FC = () => {
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                   <input
-                    type="email"
+                    type="text"
                     required
                     autoFocus
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Email / Username"
+                    placeholder="Email or Username"
                     className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition"
                   />
                 </div>

@@ -5,6 +5,9 @@ from typing import List, Optional
 from datetime import datetime, timezone
 
 from app.core.database import get_db
+from app.api.v1.auth import get_current_user
+from app.models.user import User
+from app.services.inventory_service import InventoryService
 from app.models.discrepancy import Discrepancy, VerificationLog
 from app.models.inventory import Inventory
 from app.models.ai_model import AIPrediction
@@ -44,9 +47,11 @@ def get_exceptions(
     status: Optional[str] = Query(None),
     shelf: Optional[str] = Query(None),
     type: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    query = db.query(Discrepancy).options(
+    cid = current_user.company_id or 1
+    query = db.query(Discrepancy).filter(InventoryService._tenant_filter(Discrepancy, cid)).options(
         joinedload(Discrepancy.inventory_item).joinedload(Inventory.product),
         joinedload(Discrepancy.expected_shelf),
         joinedload(Discrepancy.observed_shelf),

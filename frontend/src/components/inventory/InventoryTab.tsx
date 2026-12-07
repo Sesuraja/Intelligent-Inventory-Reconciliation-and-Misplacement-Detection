@@ -24,9 +24,12 @@ import { EmptyState } from '../common/EmptyState';
 import { AssignTagModal } from './AssignTagModal';
 import { CreateProductModal } from './CreateProductModal';
 import { EditProductModal } from './EditProductModal';
+import { CreateShelfModal } from './CreateShelfModal';
+import { EditShelfModal } from './EditShelfModal';
 import { AssignAntennaModal } from '../monitoring/AssignAntennaModal';
 import { ReaderStatusView } from '../monitoring/ReaderStatusView';
 import { AntennaStatusView } from '../monitoring/AntennaStatusView';
+import { BasicWMSPortal } from '../wms/BasicWMSPortal';
 import { useAppSettings } from '../../context/SettingsContext';
 import { Edit2, Trash2, RefreshCw, ExternalLink } from 'lucide-react';
 
@@ -61,11 +64,13 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
   const [productSearchQuery, setProductSearchQuery] = useState('');
   const [selectedShelf, setSelectedShelf] = useState<string>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
-  const [activeSubView, setActiveSubView] = useState<'products' | 'tags' | 'readers' | 'antennas'>('products');
+  const [activeSubView, setActiveSubView] = useState<'products' | 'tags' | 'shelves' | 'wms' | 'readers' | 'antennas'>('products');
   const [selectedPortForAntenna, setSelectedPortForAntenna] = useState(1);
 
   useEffect(() => {
     if (subPage === 'inventory-tags') setActiveSubView('tags');
+    else if (subPage === 'inventory-shelves') setActiveSubView('shelves');
+    else if (subPage === 'inventory-wms') setActiveSubView('wms');
     else if (subPage === 'inventory-readers') setActiveSubView('readers');
     else if (subPage === 'inventory-antennas') setActiveSubView('antennas');
     else if (subPage === 'inventory-products') setActiveSubView('products');
@@ -78,6 +83,8 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
   const [showCreateProductModal, setShowCreateProductModal] = useState(false);
   const [showAssignAntennaModal, setShowAssignAntennaModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
+  const [showCreateShelfModal, setShowCreateShelfModal] = useState(false);
+  const [editingShelf, setEditingShelf] = useState<ShelfItem | null>(null);
 
   // Movement Modal State
   const [moveEpc, setMoveEpc] = useState('');
@@ -101,6 +108,17 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
       loadData();
     } catch (err: any) {
       alert(`Error deleting tag: ${err.message}`);
+    }
+  };
+
+  const handleDeleteShelf = async (id: number, shelfCode?: string) => {
+    if (!window.confirm(`Are you sure you want to delete Shelf ${shelfCode || id}?`)) return;
+    try {
+      await api.deleteShelf(id);
+      loadData();
+      onRefreshData?.();
+    } catch (err: any) {
+      alert(`Error deleting shelf: ${err.message}`);
     }
   };
 
@@ -213,6 +231,26 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
             EPC / Tags ({items.length})
           </button>
           <button
+            onClick={() => { setActiveSubView('shelves'); onNavigateSubPage?.('inventory-shelves'); }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              activeSubView === 'shelves'
+                ? 'bg-white text-indigo-900 shadow-xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Shelves ({shelves.length})
+          </button>
+          <button
+            onClick={() => { setActiveSubView('wms'); onNavigateSubPage?.('inventory-wms'); }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              activeSubView === 'wms'
+                ? 'bg-white text-cyan-900 shadow-xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            WMS Operations
+          </button>
+          <button
             onClick={() => { setActiveSubView('readers'); onNavigateSubPage?.('inventory-readers'); }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
               activeSubView === 'readers'
@@ -235,19 +273,51 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {activeSubView === 'tags' && (
+          {activeSubView === 'products' && (
             <button
-              onClick={() => {
-                if (filteredItems.length > 0) {
-                  setMoveEpc(filteredItems[0].epc);
-                }
-                setShowMoveModal(true);
-              }}
-              className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition"
+              onClick={() => setShowCreateProductModal(true)}
+              className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
             >
-              <ArrowRightLeft className="w-3.5 h-3.5" />
-              <span>Log Movement</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Product</span>
             </button>
+          )}
+
+          {activeSubView === 'shelves' && (
+            <button
+              onClick={() => setShowCreateShelfModal(true)}
+              className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Shelf</span>
+            </button>
+          )}
+
+          {activeSubView === 'tags' && (
+            <>
+              <button
+                onClick={() => {
+                  setAssignTagInitial(null);
+                  setShowAssignTagModal(true);
+                }}
+                className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Assign Tag</span>
+              </button>
+              <button
+                onClick={() => {
+                  if (filteredItems.length > 0) {
+                    setMoveEpc(filteredItems[0].epc);
+                  }
+                  setShowMoveModal(true);
+                }}
+                className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+              >
+                <ArrowRightLeft className="w-3.5 h-3.5" />
+                <span>Log Movement</span>
+              </button>
+            </>
           )}
 
           <button
@@ -282,9 +352,12 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
             </div>
 
             <div className="flex items-center space-x-3 w-full sm:w-auto justify-end">
-              <span className="text-[11px] text-slate-400">
-                Manage SKUs &amp; Boxes in <strong className="text-blue-600">WMS Operations</strong>
-              </span>
+              <button
+                onClick={() => { setActiveSubView('wms'); onNavigateSubPage?.('inventory-wms'); }}
+                className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+              >
+                Open WMS Operations →
+              </button>
             </div>
           </div>
 
@@ -543,6 +616,92 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
         </div>
       )}
 
+      {/* View: Shelves (Separate Management) */}
+      {activeSubView === 'shelves' && (
+        <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Warehouse Shelves &amp; Zones</h3>
+              <p className="text-[11px] text-slate-500">Add, edit, or remove physical storage shelves and inspect assigned antennas.</p>
+            </div>
+            <span className="text-xs font-mono text-slate-500">{shelves.length} Total Shelves</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
+                  <th className="py-3 px-4">Shelf Code</th>
+                  <th className="py-3 px-4">Name</th>
+                  <th className="py-3 px-4">Zone</th>
+                  <th className="py-3 px-4">Antenna Port</th>
+                  <th className="py-3 px-4">Capacity</th>
+                  <th className="py-3 px-4">Assigned Boxes</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-700">
+                {shelves.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12">
+                      <EmptyState
+                        title="No Shelves Configured"
+                        description="Click Add Shelf to create a warehouse storage shelf."
+                      />
+                    </td>
+                  </tr>
+                ) : (
+                  shelves.map((s) => {
+                    const ant = antennas.find((a) => a.shelf_id === s.id);
+                    const boxCount = items.filter((i) => i.expected_location_id === s.id).length;
+                    return (
+                      <tr key={s.id} className="hover:bg-slate-50/70 transition">
+                        <td className="py-3 px-4 font-mono font-bold text-slate-900">{s.shelf_code}</td>
+                        <td className="py-3 px-4 font-semibold text-slate-800">{s.name || '—'}</td>
+                        <td className="py-3 px-4 text-slate-600">{(s as any).zone_name || `Zone #${s.zone_id || 1}`}</td>
+                        <td className="py-3 px-4">
+                          {ant ? (
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[11px] font-semibold">
+                              {ant.antenna_code} (P{ant.port_number})
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 text-[11px]">Unassigned</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 font-mono text-slate-600">{s.capacity}</td>
+                        <td className="py-3 px-4 font-mono font-semibold text-blue-700">{boxCount}</td>
+                        <td className="py-3 px-4 text-right">
+                          <div className="inline-flex items-center space-x-1">
+                            <button
+                              onClick={() => setEditingShelf(s)}
+                              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
+                              title="Edit Shelf"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteShelf(s.id, s.shelf_code)}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                              title="Delete Shelf"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* View: WMS Operations */}
+      {activeSubView === 'wms' && (
+        <BasicWMSPortal embedded />
+      )}
+
       {/* View: Readers */}
       {activeSubView === 'readers' && (
         <ReaderStatusView
@@ -662,6 +821,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
         onSuccess={loadData}
         products={products}
         shelves={shelves}
+        availableTags={items}
         initialTag={assignTagInitial}
       />
 
@@ -681,6 +841,30 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
         shelves={shelves}
         readers={readers}
         initialPort={selectedPortForAntenna}
+      />
+
+      {/* Create Shelf Modal */}
+      <CreateShelfModal
+        isOpen={showCreateShelfModal}
+        onClose={() => setShowCreateShelfModal(false)}
+        antennas={antennas}
+        onSuccess={() => {
+          loadData();
+          onRefreshData?.();
+        }}
+      />
+
+      {/* Edit Shelf Modal */}
+      <EditShelfModal
+        isOpen={!!editingShelf}
+        onClose={() => setEditingShelf(null)}
+        onSuccess={() => {
+          loadData();
+          onRefreshData?.();
+        }}
+        shelf={editingShelf}
+        antennas={antennas}
+        onDelete={(id) => handleDeleteShelf(id, editingShelf?.shelf_code)}
       />
 
     </div>

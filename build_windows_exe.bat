@@ -24,7 +24,8 @@ if errorlevel 1 (
 )
 
 echo.
-echo [3/3] Packaging Windows Desktop Application (.exe)...
+echo [3/4] Packaging Single-File Windows Desktop Application (.exe)...
+if exist "dist\Intelligent Inventory Reconciliation and Misplacement Detection" rmdir /s /q "dist\Intelligent Inventory Reconciliation and Misplacement Detection"
 python -m PyInstaller --noconfirm --clean desktop\SmartWarehouseAnalytics.spec
 if errorlevel 1 (
     echo [ERROR] PyInstaller build failed.
@@ -32,8 +33,25 @@ if errorlevel 1 (
 )
 
 echo.
+echo [4/4] Building Windows Setup Installer (.exe)...
+set "ISCC_PATH="
+if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC_PATH=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
+if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set "ISCC_PATH=%ProgramFiles%\Inno Setup 6\ISCC.exe"
+if exist "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" set "ISCC_PATH=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
+if defined ISCC_PATH (
+    "%ISCC_PATH%" desktop\installer.iss
+    if errorlevel 1 (
+        echo [ERROR] Inno Setup build failed.
+        exit /b 1
+    )
+) else (
+    echo [WARN] Inno Setup 6 not found; skipping Setup.exe creation.
+)
+
+echo.
 echo ========================================================================
 echo   BUILD COMPLETE!
-echo   Executable: dist\Intelligent Inventory Reconciliation and Misplacement Detection\Intelligent Inventory Reconciliation and Misplacement Detection.exe
+echo   App Executable : dist\Intelligent Inventory Reconciliation and Misplacement Detection.exe
+echo   Setup Installer: dist\Intelligent Inventory Reconciliation and Misplacement Detection Setup.exe
 echo ========================================================================
 endlocal
