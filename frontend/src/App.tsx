@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sidebar } from './components/layout/Sidebar';
-import { Header } from './components/layout/Header';
+import { Header, PageHeading } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { SettingsModal } from './components/layout/SettingsModal';
 import { SettingsPage } from './components/settings/SettingsPage';
@@ -89,7 +89,7 @@ export function App() {
 }
 
 function AuthenticatedApp() {
-  const { settings } = useAppSettings();
+  const { settings, hasModuleAccess } = useAppSettings();
 
   const [currentTab, setCurrentTab] = useState<NavigationTab>(() => {
     if (typeof window !== 'undefined') {
@@ -110,6 +110,13 @@ function AuthenticatedApp() {
   });
   const [navNonce, setNavNonce] = useState(0);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [summaryError, setSummaryError] = useState(false);
+  const [summaryTime, setSummaryTime] = useState<Date | null>(null);
+  const receiveSummary = (value: DashboardSummary) => {
+    setSummary(value);
+    setSummaryError(false);
+    setSummaryTime(new Date());
+  };
   const [readers, setReaders] = useState<ReaderItem[]>([]);
   const [antennas, setAntennas] = useState<AntennaItem[]>([]);
   const [shelves, setShelves] = useState<ShelfItem[]>([]);
@@ -197,7 +204,7 @@ function AuthenticatedApp() {
     try {
       // 1. Fetch KPI summary immediately for instantaneous dashboard render
       const sum = await api.getDashboardSummary();
-      setSummary(sum);
+      receiveSummary(sum);
       if (sum.recent_events && sum.recent_events.length > 0) {
         setLiveEvents(sum.recent_events);
       } else {
@@ -234,7 +241,8 @@ function AuthenticatedApp() {
         api.getShelves(),
         api.getRFIDEvents(50)
       ]);
-      if (sumRes.status === 'fulfilled') setSummary(sumRes.value);
+      if (sumRes.status === 'fulfilled') receiveSummary(sumRes.value);
+      else setSummaryError(true);
       if (antsRes.status === 'fulfilled') setAntennas(antsRes.value || []);
       if (rdsRes.status === 'fulfilled') setReaders(rdsRes.value || []);
       if (shsRes.status === 'fulfilled') setShelves(shsRes.value || []);
@@ -250,7 +258,7 @@ function AuthenticatedApp() {
     try {
       // Fast polling hits summary endpoint
       const sum = await api.getDashboardSummary();
-      setSummary(sum);
+      receiveSummary(sum);
     } catch (err) {
       console.error('Error refreshing summary:', err);
     }
@@ -373,9 +381,9 @@ function AuthenticatedApp() {
   }, [misplacedCount, missingCount, ambiguousCount, soundEnabled, summary?.kpis]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans antialiased">
+    <div className="workspace flex font-sans antialiased">
       
-      {/* Dark Navy Sidebar (Left Navigation) */}
+      {/* Workspace navigation */}
       <Sidebar
         currentTab={currentTab}
         currentSubPage={currentSubPage}
@@ -388,7 +396,7 @@ function AuthenticatedApp() {
       />
 
       {/* Main Content Area (Offset by sidebar width on lg screens) */}
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
+      <div className="workspace-body flex-1 flex flex-col min-w-0">
         
         {/* Top Header */}
         <Header
@@ -404,7 +412,7 @@ function AuthenticatedApp() {
           ambiguousCount={ambiguousCount}
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
-          onNavigateExceptions={(filter) => handleNavigateTab('exceptions', 'exceptions-discrepancies', filter)}
+          onNavigateExceptions={hasModuleAccess('exceptions') ? (filter) => handleNavigateTab('exceptions', 'exceptions-discrepancies', filter) : undefined}
         />
 
         {/* Reader Outage Warning Banner if Offline */}
@@ -426,13 +434,16 @@ function AuthenticatedApp() {
         )}
 
         {/* Tab Content Page */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          {currentTab === 'dashboard' && (
+        <main className="workspace-main">
+          <PageHeading tab={currentTab} />
+          {currentTab === 'dashboard' && summaryError && <div role="status" className="tone-warn mb-4 rounded-xl px-4 py-3 text-sm">
+            {summaryTime ? 'Inventory update unavailable. Last updated ' + summaryTime.toLocaleTimeString() + '.' : 'Inventory data is unavailable.'}
+            <button onClick={loadSummary} className="ml-2 font-semibold underline">Retry</button>
+          </div>}
+          {currentTab === 'dashboard' && (summary || !summaryError) && (
             <DashboardTab
               summary={summary}
               onNavigateTab={(tab, filter) => handleNavigateTab(tab, undefined, filter)}
-              onSelectDiscrepancy={(id) => handleNavigateTab('exceptions', 'exceptions-discrepancies')}
-              onOpenSettings={handleOpenSettings}
             />
           )}
 
@@ -501,8 +512,8 @@ function AuthenticatedApp() {
         <Footer />
 
         {/* Live Anomaly Notification Toast */}
-        {anomalyToast && (anomalyToast.misplaced > 0 || anomalyToast.missing > 0 || anomalyToast.ambiguous > 0) && (
-          <div className="fixed bottom-5 right-5 z-50 max-w-sm w-full bg-white border border-amber-300 rounded-2xl shadow-xl p-4 animate-in fade-in slide-in-from-bottom-2">
+        {hasModuleAccess('exceptions') && anomalyToast && (anomalyToast.misplaced > 0 || anomalyToast.missing > 0 || anomalyToast.ambiguous > 0) && (
+          <div className="fixed bottom-4 right-4 z-40 max-w-sm w-[calc(100%-2rem)] bg-white border border-amber-300 rounded-2xl shadow-xl p-4 animate-in fade-in slide-in-from-bottom-2">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start space-x-3">
                 <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">

@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   AlertTriangle,
   Search,
-  Filter,
+  X,
   ArrowRight,
   ShieldCheck,
   CheckCircle2,
@@ -30,59 +30,36 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
   onNavigateDetail,
   initialFilter
 }) => {
-  const normalizeFilter = (f?: string) => {
-    if (!f) return 'ALL';
-    if (['AMBIGUOUS', 'POSSIBLE_UNREAD', 'uncertain_verify'].includes(f)) return 'UNCERTAIN';
-    return f;
-  };
-
-  const [filterType, setFilterType] = useState<string>(() => normalizeFilter(initialFilter));
+  const [filterType, setFilterType] = useState(initialFilter || 'ALL');
   const [searchQuery, setSearchQuery] = useState('');
-
-  useEffect(() => {
-    setFilterType(normalizeFilter(initialFilter));
-  }, [initialFilter]);
-
-  const isUncertainType = (t: string) =>
-    ['UNCERTAIN', 'POSSIBLE_UNREAD', 'AMBIGUOUS', 'uncertain_verify'].includes(t);
-
-  const filteredExceptions = exceptions.filter((exc) => {
-    const matchesFilter =
-      filterType === 'ALL' ||
-      (filterType === 'UNCERTAIN' ? isUncertainType(exc.discrepancy_type) : exc.discrepancy_type === filterType);
-    const matchesSearch =
-      exc.epc.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      exc.product_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      exc.product_sku.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesFilter && matchesSearch;
-  });
-
-  const countFor = (type: string) => {
-    if (type === 'ALL') return exceptions.length;
-    if (type === 'UNCERTAIN') return exceptions.filter((e) => isUncertainType(e.discrepancy_type)).length;
-    return exceptions.filter((e) => e.discrepancy_type === type).length;
-  };
+  const [evidence, setEvidence] = useState<DiscrepancyItem | null>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (initialFilter) setFilterType(initialFilter); }, [initialFilter]);
+  useEffect(() => { if (evidence && !drawer.current?.open) drawer.current?.showModal(); }, [evidence]);
+  const query = searchQuery.trim().toLowerCase();
+  const filteredExceptions = exceptions.filter(exc =>
+    (filterType === 'ALL' || exc.discrepancy_type === filterType) &&
+    [exc.epc, exc.product_name, exc.product_sku].some(value => value?.toLowerCase().includes(query))
+  );
+  const countFor = (type: string) => type === 'ALL' ? exceptions.length : exceptions.filter(exc => exc.discrepancy_type === type).length;
 
   return (
     <div className="space-y-6 text-xs text-slate-800">
       
       {/* Top Banner */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="work-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
             <AlertTriangle className="w-5 h-5 text-amber-500" />
-            <h3 className="text-base font-bold text-slate-900">AI Discrepancies & Anomalies</h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-              Autonomous Exception Detection
-            </span>
+            <h3 className="text-base font-bold text-slate-900">Discrepancy queue</h3>
           </div>
           <p className="text-slate-500 text-[11px] mt-1">
-            Real-time discrepancies flagged by comparing expected WMS states against probabilistic UHF antenna observations.
+            Compare the expected shelf with reader observations. Open an EPC to inspect its evidence.
           </p>
         </div>
 
         <div className="flex items-center space-x-2 text-xs font-mono">
-          <span className="text-slate-500">Unresolved Exceptions:</span>
+          <span className="text-slate-500">Unresolved</span>
           <span className="font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
             {exceptions.length} Active
           </span>
@@ -90,25 +67,22 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
       </div>
 
       {/* Filter Pills & Search */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl">
+      <div className="work-panel work-toolbar">
+        <div className="subnav">
           {[
             { id: 'ALL', label: 'All Exceptions' },
             { id: 'MISPLACED', label: 'Misplaced' },
-            { id: 'LIKELY_MISSING', label: 'Missing' },
-            { id: 'UNCERTAIN', label: 'Uncertain' },
+            { id: 'LIKELY_MISSING', label: 'Likely missing' },
+            { id: 'AMBIGUOUS', label: 'Ambiguous' },
+            { id: 'POSSIBLE_UNREAD', label: 'Possible unread' },
           ].map((pill) => {
             const count = countFor(pill.id);
             const active = filterType === pill.id;
             return (
               <button
                 key={pill.id}
+                aria-pressed={active}
                 onClick={() => setFilterType(pill.id)}
-                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                  active
-                    ? 'bg-white text-slate-900 shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
               >
                 <span>{pill.label}</span>
                 <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${active ? 'bg-slate-100 text-slate-800' : 'text-slate-400'}`}>
@@ -119,11 +93,11 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
           })}
         </div>
 
-        <div className="relative flex-1">
+        <div className="relative min-w-[min(100%,220px)] flex-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
           <input
             type="text"
-            placeholder="Search exceptions by EPC, SKU or product name..."
+            aria-label="Search exceptions by EPC, SKU or product" placeholder="Search EPC, SKU or product"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-white border border-slate-200/90 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 shadow-xs"
@@ -132,9 +106,9 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
       </div>
 
       {/* Discrepancy Table */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+      <div className="work-panel overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="work-table exception-table">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
                 <th className="py-3 px-4">Tag EPC</th>
@@ -156,7 +130,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
               ) : filteredExceptions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400 font-sans">
-                    No active exceptions found for the selected filter.
+                    {exceptions.length ? 'No items match these filters.' : 'No open discrepancies.'}
                   </td>
                 </tr>
               ) : (
@@ -179,7 +153,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex flex-col space-y-1">
-                          <StatusBadge status={exc.predicted_state || exc.discrepancy_type} />
+                          <StatusBadge status={exc.discrepancy_type} />
                           <span className="text-[10px] text-slate-500 font-mono">
                             Workflow: <strong className="uppercase text-slate-700">{exc.workflow_status || exc.status}</strong>
                           </span>
@@ -191,7 +165,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                         </div>
                       </td>
                       <td className="py-3 px-4 font-mono text-blue-600 font-semibold">
-                        ANT-0{exc.observed_antenna_id || 1}
+                        {exc.observed_antenna_id ? 'ANT-' + String(exc.observed_antenna_id).padStart(2, '0') : '—'}
                       </td>
                       <td className="py-3 px-4 font-mono font-bold text-slate-700">
                         {exc.expected_shelf_code}
@@ -210,11 +184,11 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                           onClick={(e) => {
                             e.stopPropagation();
                             onSelectException(exc);
-                            onNavigateDetail?.('exceptions-actions');
+                            setEvidence(exc);
                           }}
-                          className="px-2.5 py-1 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-600 rounded-lg text-[11px] font-semibold transition"
+                          className="action-secondary evidence-action whitespace-nowrap"
                         >
-                          Verify →
+                          View evidence
                         </button>
                       </td>
                     </tr>
@@ -227,10 +201,28 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
 
         <div className="py-3 px-4 border-t border-slate-200/80 bg-slate-50/50 flex justify-between items-center text-xs text-slate-500">
           <span>Showing {filteredExceptions.length} of {exceptions.length} exceptions</span>
-          <span className="font-mono text-blue-700 font-medium">Auto-refreshed via periodic sweep loop</span>
+          <span className="font-mono text-blue-700 font-medium">Updates automatically</span>
         </div>
       </div>
 
+      <dialog ref={drawer} className="evidence-drawer" aria-labelledby="evidence-title" onClose={() => setEvidence(null)}>
+        {evidence && <>
+          <div className="flex items-center justify-between gap-3"><h2 id="evidence-title" className="text-xl font-semibold">Shelf evidence</h2>
+            <button className="action-secondary" aria-label="Close evidence" onClick={() => drawer.current?.close()}><X size={16}/></button></div>
+          <div className="my-6"><p className="break-all font-mono text-base font-semibold">{evidence.epc}</p><p className="mb-3 text-sm text-slate-500">{evidence.product_name}</p><StatusBadge status={evidence.discrepancy_type}/></div>
+          <dl className="grid grid-cols-2 gap-3 rounded-xl bg-[var(--inset)] p-4 text-sm">
+            <div><dt>Expected shelf</dt><dd>{evidence.expected_shelf_code || 'Unassigned'}</dd></div>
+            <div><dt>Observed shelf</dt><dd>{evidence.observed_shelf_code || 'Unread'}</dd></div>
+            <div><dt>Reported</dt><dd>{new Date(evidence.created_at).toLocaleString()}</dd></div>
+            <div><dt>Workflow</dt><dd><StatusBadge status={evidence.workflow_status || evidence.status}/></dd></div>
+          </dl>
+          {evidence.root_cause && <p className="my-4 text-sm">{evidence.root_cause}</p>}
+          {!!evidence.ai_evidence?.length && <ul className="my-4 list-disc space-y-2 pl-5 text-sm">{evidence.ai_evidence.map((line,i) => <li key={i}>{line}</li>)}</ul>}
+          {!!evidence.candidate_locations?.length && <div className="my-4 text-sm"><h3 className="font-semibold">Candidate shelves</h3>{evidence.candidate_locations.map(c => <p key={c.shelf_code}>{c.shelf_code} · {Math.round(c.probability * 100)}%</p>)}</div>}
+          {evidence.recommended_action && <p className="my-4 text-sm">{evidence.recommended_action}</p>}
+          <button className="action-primary mt-6" onClick={() => { onSelectException(evidence); drawer.current?.close(); onNavigateDetail?.('exceptions-actions'); }}>Open verification <ArrowRight size={16}/></button>
+        </>}
+      </dialog>
     </div>
   );
 };

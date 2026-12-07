@@ -48,27 +48,19 @@ export const LiveMonitoringTab: React.FC<LiveMonitoringTabProps> = ({
     <div className="space-y-6">
       
       {/* Dedicated Subnavigation Tabs */}
-      <div className="bg-white border border-slate-200/90 p-3 rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
+      <div className="work-panel work-toolbar">
+        <div className="subnav module-nav">
           <button
+            aria-pressed={activeSubView === '3d'}
             onClick={() => handleSubNav('3d', 'monitoring-3d')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === '3d'
-                ? 'bg-white text-cyan-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             <Box className="w-3.5 h-3.5 text-cyan-600" />
             <span>3D Warehouse</span>
           </button>
 
           <button
+            aria-pressed={activeSubView === 'stream'}
             onClick={() => handleSubNav('stream', 'monitoring-stream')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'stream'
-                ? 'bg-white text-slate-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             <Terminal className="w-3.5 h-3.5 text-slate-700" />
             <span>Event Stream (Raw)</span>

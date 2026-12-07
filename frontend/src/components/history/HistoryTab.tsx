@@ -2,15 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   History,
   Search,
-  Download,
-  FileSpreadsheet,
-  FileText,
-  FileJson,
   RotateCw,
   Calendar,
   Columns3,
   ArrowRight
 } from 'lucide-react';
+import { ExportMenu } from '../common/ExportMenu';
 import { api, subscribeRealtimeSync } from '../../services/api';
 import { useAppSettings } from '../../context/SettingsContext';
 import { escapeHtml, downloadBlobFile, openPrintPdfWindow } from '../../utils/exportUtils';
@@ -194,61 +191,19 @@ export const HistoryTab: React.FC = () => {
   return (
     <div className="space-y-6 text-xs text-slate-800">
       {/* Top Banner + Export Actions */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="work-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
             <History className="w-5 h-5 text-indigo-600" />
-            <h3 className="text-base font-bold text-slate-900">Real-Time System &amp; Inventory History</h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-              Live Audit Trail
-            </span>
+            <h3 className="text-base font-bold text-slate-900">Activity log</h3>
           </div>
           <p className="text-slate-500 text-[11px] mt-1">
-            Unified chronological log of 7-day reconciliation snapshots, stock movements, tag assignments, verifications, and audit events.
+            Filter by event type and date to trace a tag, shelf or operator action.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={handleExportPDF}
-            disabled={exporting}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
-            title="Export Branded PDF"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>PDF</span>
-          </button>
-
-          <button
-            onClick={() => handleDownloadFile('xlsx')}
-            disabled={exporting}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
-            title="Download Excel (.xlsx)"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Excel</span>
-          </button>
-
-          <button
-            onClick={() => handleDownloadFile('csv')}
-            disabled={exporting}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
-            title="Download CSV"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>CSV</span>
-          </button>
-
-          <button
-            onClick={() => handleDownloadFile('json')}
-            disabled={exporting}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
-            title="Download JSON"
-          >
-            <FileJson className="w-3.5 h-3.5" />
-            <span>JSON</span>
-          </button>
-
+          <ExportMenu label="Export history" busy={exporting} onPdf={handleExportPDF} onFile={handleDownloadFile} />
           <button
             onClick={() => loadHistory(false)}
             className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl transition cursor-pointer"
@@ -260,20 +215,16 @@ export const HistoryTab: React.FC = () => {
       </div>
 
       {/* Category Summary Pills */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs space-y-3">
+      <div className="work-panel p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <div className="subnav module-nav">
             {(Object.keys(CATEGORY_LABELS) as HistoryCategory[]).map((cat) => {
               const count = cat === 'all' ? totalAllCount : (counts[cat] || 0);
               return (
                 <button
                   key={cat}
+                  aria-pressed={category === cat}
                   onClick={() => setCategory(cat)}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                    category === cat
-                      ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
                 >
                   {CATEGORY_LABELS[cat]} ({count})
                 </button>
@@ -282,20 +233,16 @@ export const HistoryTab: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+            <div className="subnav">
               {[1, 7, 30].map((d) => (
                 <button
                   key={d}
+                  aria-pressed={!startDate && !endDate && days === d}
                   onClick={() => {
                     setDays(d);
                     setStartDate('');
                     setEndDate('');
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                    !startDate && days === d
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
                 >
                   {d === 1 ? '24h' : `${d}d`}
                 </button>
@@ -322,6 +269,7 @@ export const HistoryTab: React.FC = () => {
             </div>
 
             <button
+              aria-expanded={showColumnPicker}
               onClick={() => setShowColumnPicker((v) => !v)}
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
                 showColumnPicker
@@ -364,23 +312,24 @@ export const HistoryTab: React.FC = () => {
       </div>
 
       {/* History Table */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+      <div className="work-panel overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1 sm:max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
             <input
               type="text"
-              placeholder="Search EPC, SKU, product, shelf, action, actor..."
+              aria-label="Search history"
+              placeholder="Search EPC, SKU, shelf, action or actor"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200/90 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none"
+              className="w-full bg-slate-50 border border-[#ebe8e4] rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none"
             />
           </div>
           <span className="text-xs text-slate-500 font-mono">{filteredRecords.length} history events</span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="work-table">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
                 {activeColumnDefs.map((col) => (

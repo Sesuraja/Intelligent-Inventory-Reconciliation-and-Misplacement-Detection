@@ -83,7 +83,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
     <div className="space-y-6 text-xs text-slate-800">
       
       {/* Top Banner */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="work-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
             <Smartphone className="w-5 h-5 text-indigo-600" />
@@ -118,7 +118,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
 
       {/* Handheld Device Status Cards */}
       {devices.length === 0 ? (
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs text-center space-y-2">
+        <div className="work-panel p-6 text-center space-y-2">
           <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400 mx-auto">
             <Smartphone className="w-5 h-5" />
           </div>
@@ -131,7 +131,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {devices.map((dev) => (
-            <div key={dev.id} className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex items-center justify-between">
+            <div key={dev.id} className="work-panel p-4 flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 border border-indigo-100 shadow-xs">
                   <Smartphone className="w-5 h-5" />
@@ -167,7 +167,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
       )}
 
       {/* Scan Sessions History */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+      <div className="work-panel overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h4 className="font-bold text-slate-900 text-xs">Mobile Scan Sessions & Physical Audits</h4>
@@ -183,7 +183,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="work-table">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
                 <th className="py-3 px-4">Session Code</th>
@@ -239,7 +239,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
       {/* New Session Modal */}
       {showNewSessionModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4 text-xs">
+          <div className="form-panel w-full max-w-md p-6 space-y-4 text-xs">
             <h3 className="text-base font-bold text-slate-900 flex items-center space-x-2">
               <Smartphone className="w-5 h-5 text-indigo-600" />
               <span>Initiate Handheld Scan Session</span>

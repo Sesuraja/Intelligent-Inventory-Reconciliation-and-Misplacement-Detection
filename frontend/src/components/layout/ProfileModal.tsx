@@ -84,16 +84,24 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
     }
 
     try {
-      let updatedUser = {
+      let updatedUser: {
+        id: number;
+        name: string;
+        email: string;
+        role: string;
+        avatarUrl?: string;
+      } = {
         id: settings.currentUser.id,
         name: name.trim(),
         email: email.trim() || settings.currentUser.email,
         role: settings.currentUser.role,
+        avatarUrl,
       };
       if (settings.currentUser.id && settings.currentUser.id > 0) {
         const res = await api.updateUser(settings.currentUser.id, {
           name: updatedUser.name,
           email: updatedUser.email,
+          avatar_url: avatarUrl ?? null,
           ...(newPassword ? { current_password: currentPassword, password: newPassword } : {}),
         });
         updatedUser = {
@@ -101,13 +109,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
           name: res.name,
           email: res.email,
           role: res.role,
+          avatarUrl: res.avatar_url ?? undefined,
         };
       }
 
       setCurrentUser({
         ...settings.currentUser,
         ...updatedUser,
-        avatarUrl
       });
 
       setCurrentPassword('');
@@ -132,7 +140,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-md overflow-hidden">
+      <div className="form-panel w-full max-w-md overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
@@ -170,7 +178,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
 
           {/* Profile Picture Upload */}
           <div className="flex items-center space-x-4 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
-            <div className="relative w-16 h-16 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-lg overflow-hidden shrink-0 border-2 border-white shadow-sm">
+            <div className="relative w-16 h-16 rounded-full bg-[#ff650f] text-white flex items-center justify-center font-bold text-lg overflow-hidden shrink-0 border-2 border-white shadow-sm">
               {avatarUrl ? (
                 <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
               ) : (
@@ -218,7 +226,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Enter your name"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-[var(--utility)]"
                 required
               />
             </div>
@@ -230,7 +238,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="operator@warehouse.io"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-[var(--utility)]"
               />
             </div>
           </div>
@@ -246,7 +254,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Current Password"
-              className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+              className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)]"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -254,14 +262,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New Password"
-                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)]"
               />
               <input
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm Password"
-                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)]"
               />
             </div>
           </div>
@@ -276,7 +284,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition cursor-pointer"
+              className="action-primary"
             >
               Save Profile
             </button>

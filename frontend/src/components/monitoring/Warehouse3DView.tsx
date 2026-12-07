@@ -198,9 +198,9 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
   return (
     <div className="space-y-4 text-xs text-slate-800">
       {/* Top Control & Telemetry Strip */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div className="work-panel p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[var(--brand-tint)] border border-[#f4cbb4] text-[var(--action)] flex items-center justify-center">
             <Box className="w-5 h-5" />
           </div>
           <div>
@@ -231,7 +231,8 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2" />
             <input
               type="text"
-              placeholder="Locate EPC, SKU, product..."
+              aria-label="Find a tag in the warehouse"
+              placeholder="Find EPC, SKU or product"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs focus:bg-white focus:outline-none w-52"
@@ -239,6 +240,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
           </div>
 
           <select
+            aria-label="Filter boxes by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
@@ -254,28 +256,28 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
 
       {/* Main White Rack Elevation + Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div className="lg:col-span-8 xl:col-span-9 bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs flex flex-col">
+        <div className="work-panel lg:col-span-8 overflow-hidden flex flex-col">
           {/* Clean Status Legend */}
           <div className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50/70">
             <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-medium">
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#ecfeff] border border-[#67e8f9] text-[#155e75]">
+                <span className="w-2 h-2 rounded-full bg-[#0891b2] animate-pulse" />
                 <span>In Place ({counts.inPlace})</span>
               </span>
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#fef2f2] border border-[#fca5a5] text-[#991b1b]">
+                <span className="w-2 h-2 rounded-full bg-[#dc2626] animate-ping" />
                 <span>Misplaced ({counts.misplaced})</span>
               </span>
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-violet-50 border border-violet-200 text-violet-800">
-                <span className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
+              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#fffbeb] border border-[#fcd34d] text-[#92400e]">
+                <span className="w-2 h-2 rounded-full bg-[#d97706] animate-pulse" />
                 <span>Ambiguous ({counts.ambiguous})</span>
               </span>
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800">
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-300 text-slate-700">
+                <span className="w-2 h-2 rounded-full bg-slate-500 animate-pulse" />
                 <span>Missing / Unread ({counts.missing})</span>
               </span>
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800 font-mono">
-                <Radio className="w-3 h-3 animate-pulse" />
+              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--line)] text-[var(--ink)] font-mono">
+                <Radio className="w-3 h-3 text-[var(--action)] animate-pulse" />
                 <span>Live Pinged: {counts.blinking}</span>
               </span>
             </div>
@@ -286,7 +288,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
           </div>
 
           {/* Crisp White Warehouse Rack Bays */}
-          <div className="p-6 bg-gradient-to-b from-slate-50/60 to-white">
+          <div className="p-3 sm:p-6 bg-[var(--inset)]">
             {loading && shelves.length === 0 ? (
               <div className="py-20 text-center text-slate-400 font-mono">Loading live warehouse racks...</div>
             ) : shelves.length === 0 ? (
@@ -310,8 +312,8 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                       onClick={() => setSelectedShelfCode(shelf.shelf_code)}
                       className={`rounded-2xl border-2 bg-white transition-all cursor-pointer overflow-hidden flex flex-col ${
                         isShelfSelected
-                          ? 'border-blue-500 shadow-[0_12px_28px_-8px_rgba(37,99,235,0.18)]'
-                          : 'border-slate-200 hover:border-blue-300 shadow-xs'
+                          ? 'border-[var(--action)] shadow-[0_12px_28px_-8px_rgba(255,79,5,0.22)]'
+                          : 'border-slate-200 hover:border-[#ff9f76] shadow-xs'
                       }`}
                     >
                       {/* Overhead Antenna & Rack Header Beam */}
@@ -356,7 +358,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                       <div
                         className={`h-1 w-full ${
                           hasActiveAntenna
-                            ? 'bg-gradient-to-r from-cyan-400 via-emerald-400 to-blue-400 opacity-80'
+                            ? 'bg-gradient-to-r from-[var(--action)] via-[#0fbc5f] to-[var(--action)] opacity-85'
                             : 'bg-slate-200'
                         }`}
                       />
@@ -381,30 +383,30 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
 
                                   const palette = isInPlace
                                     ? {
-                                        top: 'bg-emerald-200 border-emerald-400',
-                                        front: 'bg-gradient-to-b from-emerald-50 to-emerald-100 border-emerald-400 text-emerald-950',
-                                        side: 'bg-emerald-300 border-emerald-400',
-                                        led: box.isRecentlyPinged ? 'bg-cyan-500' : 'bg-emerald-500',
+                                        top: 'bg-[#67e8f9] border-[#0891b2]',
+                                        front: 'bg-gradient-to-b from-[#ecfeff] to-[#cffafe] border-[#0891b2] text-[#164e63]',
+                                        side: 'bg-[#22d3ee] border-[#0891b2]',
+                                        led: 'bg-[#0891b2]',
                                       }
                                     : isMisplaced
                                     ? {
-                                        top: 'bg-amber-200 border-amber-400',
-                                        front: 'bg-gradient-to-b from-amber-50 to-amber-100 border-amber-400 text-amber-950',
-                                        side: 'bg-amber-300 border-amber-400',
-                                        led: 'bg-amber-500',
+                                        top: 'bg-[#fca5a5] border-[#dc2626]',
+                                        front: 'bg-gradient-to-b from-[#fef2f2] to-[#fee2e2] border-[#dc2626] text-[#7f1d1d]',
+                                        side: 'bg-[#f87171] border-[#dc2626]',
+                                        led: 'bg-[#dc2626]',
                                       }
                                     : isAmbiguous
                                     ? {
-                                        top: 'bg-violet-200 border-violet-400',
-                                        front: 'bg-gradient-to-b from-violet-50 to-violet-100 border-violet-400 text-violet-950',
-                                        side: 'bg-violet-300 border-violet-400',
-                                        led: 'bg-violet-500',
+                                        top: 'bg-[#fcd34d] border-[#d97706]',
+                                        front: 'bg-gradient-to-b from-[#fffbeb] to-[#fef3c7] border-[#d97706] text-[#78350f]',
+                                        side: 'bg-[#fbbf24] border-[#d97706]',
+                                        led: 'bg-[#d97706]',
                                       }
                                     : {
-                                        top: 'bg-rose-100 border-rose-300 border-dashed',
-                                        front: 'bg-rose-50/70 border-rose-300 border-dashed text-rose-900',
-                                        side: 'bg-rose-200/80 border-rose-300 border-dashed',
-                                        led: 'bg-rose-500',
+                                        top: 'bg-slate-200 border-slate-400 border-dashed',
+                                        front: 'bg-slate-100/80 border-slate-400 border-dashed text-slate-700',
+                                        side: 'bg-slate-300 border-slate-400 border-dashed',
+                                        led: 'bg-slate-500',
                                       };
 
                                   return (
@@ -429,7 +431,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                                         {/* 3D Front Carton Face */}
                                         <div
                                           className={`flex-1 min-w-0 border rounded-bl-md px-2 py-2 relative transition ${palette.front} ${
-                                            isSelected ? 'ring-2 ring-blue-600 ring-offset-1' : ''
+                                            isSelected ? 'ring-2 ring-[var(--action)] ring-offset-1' : ''
                                           }`}
                                         >
                                           {/* Blinking RFID Tag LED */}
@@ -475,11 +477,11 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
         </div>
 
         {/* Right Live Box & Tag Inspector */}
-        <div className="lg:col-span-4 xl:col-span-3 space-y-4">
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-4">
+        <div className="lg:col-span-4 space-y-4">
+          <div className="work-panel p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center space-x-2">
-                <Activity className="w-4 h-4 text-blue-600" />
+                <Activity className="w-4 h-4 text-[var(--action)]" />
                 <h4 className="font-bold text-slate-900 text-xs">3D Box &amp; Tag Inspector</h4>
               </div>
               {selectedBox && <StatusBadge status={selectedBox.status} />}
@@ -498,28 +500,38 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                   <div className="font-mono text-[11px] text-slate-600">SKU: {selectedBox.sku}</div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-200 font-mono text-[11px] text-slate-900 break-all">
-                  <span className="text-[9px] uppercase text-blue-600 font-bold block mb-0.5">RFID Tag EPC</span>
+                <div className="p-3 rounded-xl bg-[var(--brand-tint)]/70 border border-[#f4cbb4] font-mono text-[11px] text-slate-900 break-all">
+                  <span className="text-[9px] uppercase text-[#a13406] font-bold block mb-0.5">RFID Tag EPC</span>
                   {selectedBox.epc}
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 p-2.5 rounded-xl bg-blue-50 border border-blue-200">
-                    <span className="text-[10px] uppercase font-bold text-blue-600 block">Expected</span>
-                    <span className="font-mono font-bold text-blue-900 text-xs">{selectedBox.expectedShelfCode}</span>
+                  <div className="flex-1 p-2.5 rounded-xl bg-[#eff6ff] border border-[#93c5fd]">
+                    <span className="text-[10px] uppercase font-bold text-[#1e40af] block">Expected</span>
+                    <span className="font-mono font-bold text-[#1e40af] text-xs">{selectedBox.expectedShelfCode}</span>
                   </div>
                   <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                   <div
                     className={`flex-1 p-2.5 rounded-xl border ${
                       selectedBox.status === 'IN_PLACE'
-                        ? 'bg-emerald-50 border-emerald-200'
+                        ? 'bg-[#ecfeff] border-[#67e8f9]'
                         : selectedBox.status === 'MISPLACED'
-                        ? 'bg-amber-50 border-amber-200'
-                        : 'bg-rose-50 border-rose-200'
+                        ? 'bg-[#fef2f2] border-[#fca5a5]'
+                        : selectedBox.status === 'AMBIGUOUS' || selectedBox.status === 'uncertain_verify'
+                        ? 'bg-[#fffbeb] border-[#fcd34d]'
+                        : 'bg-slate-100 border-slate-300'
                     }`}
                   >
                     <span className="text-[10px] uppercase font-bold text-slate-500 block">Observed</span>
-                    <span className="font-mono font-bold text-slate-900 text-xs">{selectedBox.observedShelfCode}</span>
+                    <span className={`font-mono font-bold text-xs ${
+                      selectedBox.status === 'IN_PLACE'
+                        ? 'text-[#0891b2]'
+                        : selectedBox.status === 'MISPLACED'
+                        ? 'text-[#dc2626]'
+                        : selectedBox.status === 'AMBIGUOUS' || selectedBox.status === 'uncertain_verify'
+                        ? 'text-[#d97706]'
+                        : 'text-slate-700'
+                    }`}>{selectedBox.observedShelfCode}</span>
                   </div>
                 </div>
 
@@ -545,9 +557,9 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
             )}
           </div>
 
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs space-y-2.5">
+          <div className="work-panel p-4 space-y-2.5">
             <div className="flex items-center space-x-2">
-              <Layers className="w-4 h-4 text-blue-600" />
+              <Layers className="w-4 h-4 text-[var(--action)]" />
               <h4 className="font-bold text-slate-900 text-xs">Shelf Rack Telemetry</h4>
             </div>
             <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
@@ -560,14 +572,14 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                     onClick={() => setSelectedShelfCode(s.shelf_code)}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
                       selectedShelfCode === s.shelf_code
-                        ? 'bg-blue-50 border-blue-300'
+                        ? 'bg-[var(--brand-tint)] border-[#f4cbb4]'
                         : 'bg-slate-50 border-slate-200/80 hover:bg-slate-100'
                     }`}
                   >
                     <span className="font-mono font-bold text-slate-800">{s.shelf_code}</span>
                     <span className="font-mono text-[11px] text-slate-600">
                       {count} boxes{' '}
-                      {misplaced > 0 ? <strong className="text-amber-600">({misplaced} misplaced)</strong> : ''}
+                      {misplaced > 0 ? <strong className="text-[#dc2626]">({misplaced} misplaced)</strong> : ''}
                     </span>
                   </button>
                 );

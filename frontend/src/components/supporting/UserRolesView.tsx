@@ -258,11 +258,11 @@ export const UserRolesView: React.FC = () => {
   return (
     <div className="space-y-6 text-xs text-slate-800">
       {/* Top Banner */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="work-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
             <Users className="w-5 h-5 text-blue-600" />
-            <h3 className="text-base font-bold text-slate-900">User Accounts, Roles &amp; RBAC Security</h3>
+            <h3 className="text-base font-bold text-slate-900">Operator accounts and roles</h3>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
               Database-Backed RBAC
             </span>
@@ -293,7 +293,7 @@ export const UserRolesView: React.FC = () => {
           </button>
           <button
             onClick={handleOpenAdd}
-            className="flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+            className="action-primary"
           >
             <UserPlus className="w-4 h-4" />
             <span>Add User</span>
@@ -312,7 +312,7 @@ export const UserRolesView: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div
           onClick={() => setRoleFilter('ALL')}
-          className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs hover:border-blue-300 transition cursor-pointer"
+          className="work-panel p-4 hover:border-blue-300 transition cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Registered Users</span>
@@ -322,7 +322,7 @@ export const UserRolesView: React.FC = () => {
           <span className="text-[11px] text-slate-500 mt-0.5 block">Live accounts in database</span>
         </div>
 
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
+        <div className="work-panel p-4">
           <div className="flex items-center justify-between">
             <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Active Session</span>
             <Activity className="w-4 h-4 text-emerald-600" />
@@ -335,7 +335,7 @@ export const UserRolesView: React.FC = () => {
 
         <div
           onClick={() => setShowRoleModal(true)}
-          className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs hover:border-indigo-300 transition cursor-pointer"
+          className="work-panel p-4 hover:border-indigo-300 transition cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Database Roles</span>
@@ -345,7 +345,7 @@ export const UserRolesView: React.FC = () => {
           <span className="text-[11px] text-slate-500 mt-0.5 block">Click to add custom role</span>
         </div>
 
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
+        <div className="work-panel p-4">
           <div className="flex items-center justify-between">
             <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Active Nav Access</span>
             <ShieldCheck className="w-4 h-4 text-purple-600" />
@@ -358,7 +358,7 @@ export const UserRolesView: React.FC = () => {
       </div>
 
       {/* User Accounts Table */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+      <div className="work-panel overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center space-x-2">
             <h4 className="font-bold text-slate-900 text-xs">Registered Warehouse Users</h4>
@@ -395,7 +395,7 @@ export const UserRolesView: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="work-table">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
               <tr>
                 <th className="py-3 px-4">User Name</th>
@@ -468,7 +468,7 @@ export const UserRolesView: React.FC = () => {
                         ) : (
                           <button
                             onClick={() => handleSwitchUser(u)}
-                            className="px-2.5 py-1 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 rounded-lg text-[11px] font-semibold transition ml-2 cursor-pointer"
+                            className="px-2.5 py-1 bg-slate-100 hover:bg-[#ff650f] hover:text-white text-slate-700 rounded-lg text-[11px] font-semibold transition ml-2 cursor-pointer"
                           >
                             Switch User
                           </button>
@@ -484,11 +484,11 @@ export const UserRolesView: React.FC = () => {
       </div>
 
       {/* Database-Backed RBAC Navigation & Feature Matrix */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+      <div className="work-panel overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h4 className="font-bold text-slate-900 text-xs">
-              Role-Based Navigation &amp; Feature Access Matrix (Database Persisted)
+              Role permissions
             </h4>
             <p className="text-[11px] text-slate-500 mt-0.5">
               Toggle access for any latest navigation menu or feature. Changes save to SQLite and update the sidebar immediately.
@@ -500,7 +500,7 @@ export const UserRolesView: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="work-table role-matrix">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
               <tr>
                 <th className="py-3 px-4">Navigation Menu / Feature</th>
@@ -523,6 +523,8 @@ export const UserRolesView: React.FC = () => {
                     return (
                       <td key={r.id} className="py-2.5 px-3 text-center">
                         <button
+                          aria-label={r.role_name + " access to " + mod.label}
+                          aria-pressed={allowed}
                           onClick={() => togglePermission(r.role_name, mod.key)}
                           disabled={isSaving}
                           className={`w-6 h-6 rounded-md inline-flex items-center justify-center transition cursor-pointer ${
@@ -547,7 +549,7 @@ export const UserRolesView: React.FC = () => {
       {/* Add / Edit User Modal */}
       {(showAddModal || editingUser) && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden">
+          <div className="form-panel max-w-md w-full overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div className="flex items-center space-x-2">
                 <Users className="w-4 h-4 text-blue-600" />
@@ -581,7 +583,7 @@ export const UserRolesView: React.FC = () => {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="e.g. Rachel Adams"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#e4ddff] focus:outline-hidden"
                 />
               </div>
 
@@ -593,7 +595,7 @@ export const UserRolesView: React.FC = () => {
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
                   placeholder="e.g. r.adams@warehouse.io"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#e4ddff] focus:outline-hidden"
                 />
               </div>
 
@@ -602,7 +604,7 @@ export const UserRolesView: React.FC = () => {
                 <select
                   value={formRole}
                   onChange={(e) => setFormRole(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#e4ddff] focus:outline-hidden"
                 >
                   {roles.map((r) => (
                     <option key={r.id} value={r.role_name}>
@@ -620,7 +622,7 @@ export const UserRolesView: React.FC = () => {
                     value={formPassword}
                     onChange={(e) => setFormPassword(e.target.value)}
                     placeholder="Temporary password (default: Warehouse123!)"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#e4ddff] focus:outline-hidden"
                   />
                 </div>
               )}
@@ -638,7 +640,7 @@ export const UserRolesView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs"
+                  className="action-primary"
                 >
                   {editingUser ? 'Save Changes' : 'Create User'}
                 </button>
@@ -651,7 +653,7 @@ export const UserRolesView: React.FC = () => {
       {/* Add Role Modal */}
       {showRoleModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden">
+          <div className="form-panel max-w-md w-full overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div className="flex items-center space-x-2">
                 <KeyRound className="w-4 h-4 text-indigo-600" />

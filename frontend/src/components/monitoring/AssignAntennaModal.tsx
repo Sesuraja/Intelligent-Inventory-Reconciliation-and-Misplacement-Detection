@@ -62,7 +62,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-lg overflow-hidden">
+      <div className="form-panel w-full max-w-lg overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
@@ -96,7 +96,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
               <select
                 value={readerId}
                 onChange={(e) => setReaderId(parseInt(e.target.value))}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               >
                 {readers.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -116,7 +116,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
                     onClick={() => handlePortChange(port)}
                     className={`py-1.5 rounded-lg font-mono font-bold text-xs border transition ${
                       portNumber === port
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                        ? 'bg-[#ff650f] text-white border-blue-600 shadow-xs'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
@@ -135,7 +135,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
               <select
                 value={shelfId}
                 onChange={(e) => setShelfId(parseInt(e.target.value))}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               >
                 {shelves.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -151,7 +151,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
                 type="text"
                 value={antennaCode}
                 onChange={(e) => setAntennaCode(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
                 required
               />
             </div>
@@ -163,7 +163,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
               <select
                 value={txPower}
                 onChange={(e) => setTxPower(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               >
                 <option value="20.0">20.0 dBm (0.1 W)</option>
                 <option value="24.0">24.0 dBm (0.25 W)</option>
@@ -180,7 +180,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
                 step="0.5"
                 value={gain}
                 onChange={(e) => setGain(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               />
             </div>
 
@@ -189,7 +189,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
               <select
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               >
                 <option value="PRIMARY_DETECTION">Primary Detection</option>
                 <option value="CROSS_AISLE_MONITOR">Cross-Aisle Leakage</option>
@@ -209,7 +209,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-xs flex items-center space-x-1.5 transition disabled:opacity-50"
+              className="action-primary"
             >
               {submitting ? <span>Saving...</span> : <><Check className="w-3.5 h-3.5" /><span>Save Antenna Mapping</span></>}
             </button>

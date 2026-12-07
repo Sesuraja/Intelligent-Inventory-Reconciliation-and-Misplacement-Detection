@@ -138,7 +138,7 @@ export const HandheldBatchModal: React.FC<HandheldBatchModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 text-xs text-slate-800">
+      <div className="form-panel w-full max-w-lg p-6 space-y-4 text-xs text-slate-800">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 pb-3">
           <div className="flex items-center space-x-2">
@@ -241,7 +241,7 @@ export const HandheldBatchModal: React.FC<HandheldBatchModalProps> = ({
                 placeholder={'epc,shelf_code,rssi_dbm,barcode\nE28011606000020788842D21,SHELF_B,-48.2,QR-SHELF-B\n\nOr JSON:\n[{"epc": "E28011606000020788842D21", "shelf_code": "SHELF_B", "rssi_dbm": -48.2}]'}
                 value={rawContent}
                 onChange={(e) => setRawContent(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono text-[11px] text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono text-[11px] text-slate-900 focus:bg-white focus:outline-none focus:border-[var(--utility)]"
               />
               <p className="text-[10px] text-slate-500 mt-1 font-mono">
                 Columns: <span className="font-bold text-slate-700">epc, shelf_code, rssi_dbm, barcode</span> · Ex: <span className="text-slate-600">E28011606000020788842D21,SHELF_B,-48.2,QR-B</span>
@@ -257,7 +257,7 @@ export const HandheldBatchModal: React.FC<HandheldBatchModalProps> = ({
                   placeholder="https://scanner-host/api/scans/latest"
                   value={apiUrl}
                   onChange={(e) => setApiUrl(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-[var(--utility)]"
                   required
                 />
               </div>
@@ -278,7 +278,7 @@ export const HandheldBatchModal: React.FC<HandheldBatchModalProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition flex items-center space-x-1.5 shadow-xs cursor-pointer disabled:opacity-50"
+              className="action-primary"
             >
               <Upload className="w-4 h-4" />
               <span>{submitting ? 'Importing...' : inputMode === 'api' ? 'Fetch & Import' : 'Import Scan Data'}</span>

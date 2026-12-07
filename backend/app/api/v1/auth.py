@@ -138,6 +138,7 @@ def login(
             "name": user.name,
             "email": user.email,
             "role": role_name,
+            "avatar_url": user.avatar_url,
             **c_meta,
         }
     }
@@ -452,11 +453,13 @@ def update_user(id: int, updates: Dict[str, Any], db: Session = Depends(get_db))
             db.commit()
             db.refresh(role)
         user.role_id = role.id
+    if "avatar_url" in updates:
+        user.avatar_url = str(updates["avatar_url"]).strip() if updates["avatar_url"] else None
     db.add(AuditLog(
         action="USER_UPDATED",
         entity="User",
         entity_id=str(user.id),
-        details={"name": user.name, "email": user.email, "password_changed": bool(new_pwd)},
+        details={"name": user.name, "email": user.email, "password_changed": bool(new_pwd), "avatar_updated": "avatar_url" in updates},
         actor=user.name,
     ))
     db.commit()
@@ -465,7 +468,8 @@ def update_user(id: int, updates: Dict[str, Any], db: Session = Depends(get_db))
         "id": user.id,
         "name": user.name,
         "email": user.email,
-        "role": user.role.role_name if user.role else "Warehouse Operator"
+        "role": user.role.role_name if user.role else "Warehouse Operator",
+        "avatar_url": user.avatar_url,
     }
 
 @router.delete("/users/{id}")

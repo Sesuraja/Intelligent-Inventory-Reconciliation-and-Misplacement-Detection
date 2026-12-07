@@ -1,367 +1,326 @@
-import React from 'react';
-import {
-  Package,
-  CheckCircle2,
-  AlertTriangle,
-  EyeOff,
-  HelpCircle,
-  TrendingUp,
-  Layers,
-  ArrowRight,
-  ShieldCheck,
-  BarChart as BarChartIcon
-} from 'lucide-react';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  AreaChart,
-  Area
-} from 'recharts';
-import { DashboardSummary, NavigationTab, SubPageId } from '../../types';
+import { Package, CheckCircle2, MapPin, Search, GitBranch, ArrowUpRight, ClipboardCheck, Sparkles } from 'lucide-react';
+import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, AreaChart, Area } from 'recharts';
+import type { DashboardSummary, NavigationTab } from '../../types';
+import { useAppSettings } from '../../context/SettingsContext';
 import { LoadingState } from '../common/LoadingState';
 
 interface DashboardTabProps {
   summary: DashboardSummary | null;
   onNavigateTab: (tab: NavigationTab, filter?: string) => void;
-  onSelectDiscrepancy: (discrepancyId: number) => void;
-  onOpenSettings?: () => void;
-  subPage?: SubPageId;
-  onRefreshSummary?: () => void;
 }
 
-export const DashboardTab: React.FC<DashboardTabProps> = ({
-  summary,
-  onNavigateTab
-}) => {
-  if (!summary) {
-    return <LoadingState message="Loading warehouse overview KPIs and AI discrepancy feeds..." />;
-  }
+const statusColors: Record<string, string> = {
+  'Correctly Located': '#0891b2',
+  'Misplaced': '#dc2626',
+  'Likely Missing': '#64748b',
+  'Possible Unread': '#cbd5e1',
+  'Ambiguous Location': '#d97706',
+};
 
-  const {
-    kpis,
-    status_distribution,
-    discrepancy_trends,
-    shelf_distribution,
-    latest_verifications
-  } = summary;
+const shelfSeries = [
+  { key: 'expected_count', label: 'Expected', color: '#1e40af' },
+  { key: 'observed_count', label: 'Observed', color: '#0891b2' },
+  { key: 'misplaced_count', label: 'Misplaced', color: '#dc2626' },
+];
 
-  if (!kpis || kpis.total_tags === 0) {
+const axis = { stroke: '#6b655e', fontSize: 11, tickLine: false, axisLine: false };
+const tooltip = {
+  backgroundColor: '#ffffff',
+  borderRadius: 14,
+  border: '1px solid #eae6df',
+  boxShadow: '0 8px 24px rgb(34 34 34 / 8%)',
+  fontSize: 12.5,
+  color: '#222222',
+};
+const grid = <CartesianGrid vertical={false} stroke="#eae6df" strokeDasharray="3 4" />;
+
+const miniBarShapes = [
+  [12, 22, 16, 26, 18],
+  [14, 20, 26, 18, 24],
+  [18, 12, 24, 14, 22],
+  [10, 18, 14, 24, 12],
+  [16, 24, 14, 20, 16],
+];
+
+export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
+  const { hasModuleAccess } = useAppSettings();
+  if (!summary) return <LoadingState message="Loading warehouse inventory…" />;
+  const { kpis, status_distribution, discrepancy_trends, shelf_distribution, latest_verifications } = summary;
+  if (!kpis?.total_tags) {
     return (
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center shadow-xs space-y-3">
-        <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
-          <Package className="w-6 h-6" />
-        </div>
-        <h3 className="text-base font-bold text-slate-900">No RFID Tags Registered Yet</h3>
-        <p className="text-xs text-slate-500 max-w-md mx-auto">
-          Warehouse KPIs and accuracy metrics will appear automatically once RFID tags are registered or scanned by your gateway.
-        </p>
-        <div className="pt-2 flex items-center justify-center space-x-2">
-          <button
-            type="button"
-            onClick={() => onNavigateTab('inventory')}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer"
-          >
-            Go to Inventory
-          </button>
-          <a
-            href="/wms-portal"
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
-          >
-            Open WMS Portal
-          </a>
-        </div>
-      </div>
+      <section className="analysis-panel space-y-3 text-center">
+        <Package className="mx-auto text-slate-500" />
+        <h2>No registered RFID tags</h2>
+        <p className="text-sm text-slate-500">Register a tag to see shelf counts and reconciliation results.</p>
+        {hasModuleAccess('inventory') && (
+          <div className="flex flex-wrap justify-center gap-2">
+            <button className="action-primary" onClick={() => onNavigateTab('inventory')}>Go to inventory</button>
+            <a className="action-secondary" href="/wms-portal">Open WMS portal</a>
+          </div>
+        )}
+      </section>
     );
   }
 
+  const review = hasModuleAccess('exceptions');
+  const metrics = [
+    { label: 'Registered tags', count: kpis.total_tags, detail: kpis.total_products + ' master SKUs', icon: Package },
+    { label: 'In place', count: kpis.correctly_located, detail: 'On expected shelf', icon: CheckCircle2 },
+    { label: 'Misplaced', count: kpis.misplaced, detail: 'Wrong shelf detected', icon: MapPin, filter: 'MISPLACED' },
+    { label: 'Likely missing', count: kpis.likely_missing, detail: 'Awaiting check', icon: Search, filter: 'LIKELY_MISSING' },
+    { label: 'Ambiguous', count: kpis.ambiguous, detail: 'Conflicting reads', icon: GitBranch, filter: 'AMBIGUOUS' },
+  ];
+
+  const distribution = status_distribution.map((item) => ({
+    ...item,
+    color: statusColors[item.name] || item.color,
+  }));
+  const classified = distribution.reduce((total, item) => total + item.count, 0);
+
   return (
-    <div className="space-y-6">
-      {/* KPI Summary Cards Grid (5 Core WMS Metrics) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        
-        {/* Total Registered */}
-        <div className="bg-white border border-slate-200/90 p-4 rounded-xl shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Registered Tags</span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
-              <Package className="w-4 h-4" />
+    <div className="space-y-5">
+      {/* WareSync KPI Strip with Orange 5-Bar Mini Graphics */}
+      <div className="kpi-strip">
+        {metrics.map(({ label, count, detail, icon: Icon, filter }, idx) => {
+          const bars = miniBarShapes[idx % miniBarShapes.length];
+          const content = (
+            <>
+              <span className="metric-head">
+                <Icon size={15} className="text-[#6b655e]" />
+                <span>{label}</span>
+              </span>
+              <div className="flex items-end justify-between gap-3">
+                <strong>{count.toLocaleString()}</strong>
+                <div className="metric-bars" aria-hidden="true">
+                  {bars.map((h, i) => (
+                    <span key={i} style={{ height: `${h}px` }} />
+                  ))}
+                </div>
+              </div>
+              <small className="flex items-center justify-between gap-1">
+                <span>{detail}</span>
+                {filter && review && <ArrowUpRight size={13} className="text-[#ff4f05]" />}
+              </small>
+            </>
+          );
+          return filter && review ? (
+            <button key={label} className="metric" onClick={() => onNavigateTab('exceptions', filter)}>
+              {content}
+            </button>
+          ) : (
+            <div key={label} className="metric">
+              {content}
             </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-slate-900 font-mono tracking-tight">{kpis.total_tags}</div>
-            <p className="text-[11px] text-slate-500 mt-0.5">{kpis.total_products} Master SKUs</p>
-          </div>
-        </div>
-
-        {/* Correctly Located */}
-        <div className="bg-white border border-slate-200/90 p-4 rounded-xl shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-bold uppercase tracking-wider">In-Place</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-emerald-600 font-mono tracking-tight">{kpis.correctly_located}</div>
-            <p className="text-[11px] text-emerald-700 font-medium mt-0.5">Verified on Expected Shelf</p>
-          </div>
-        </div>
-
-        {/* Suspected Misplaced - Interactive */}
-        <div
-          onClick={() => onNavigateTab('exceptions', 'MISPLACED')}
-          className="bg-white border border-amber-200/90 hover:border-amber-400 p-4 rounded-xl shadow-xs flex flex-col justify-between cursor-pointer transition transform hover:-translate-y-0.5 group"
-        >
-          <div className="flex items-center justify-between text-amber-700">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Misplaced</span>
-            <div className="w-7 h-7 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600 group-hover:bg-amber-100 transition">
-              <AlertTriangle className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-amber-600 font-mono tracking-tight">{kpis.misplaced}</div>
-            <div className="flex items-center text-[11px] text-amber-700 font-semibold mt-0.5 space-x-1">
-              <span>View exceptions</span>
-              <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition" />
-            </div>
-          </div>
-        </div>
-
-        {/* Suspected Missing */}
-        <div
-          onClick={() => onNavigateTab('exceptions', 'LIKELY_MISSING')}
-          className="bg-white border border-rose-200/90 hover:border-rose-400 p-4 rounded-xl shadow-xs flex flex-col justify-between cursor-pointer transition transform hover:-translate-y-0.5 group"
-        >
-          <div className="flex items-center justify-between text-rose-700">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Missing</span>
-            <div className="w-7 h-7 rounded-lg bg-rose-50 flex items-center justify-center text-rose-600 group-hover:bg-rose-100 transition">
-              <EyeOff className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-rose-600 font-mono tracking-tight">{kpis.likely_missing}</div>
-            <p className="text-[11px] text-rose-600 font-medium mt-0.5">Unseen in Live Telemetry</p>
-          </div>
-        </div>
-
-        {/* Ambiguous - Multi-Beam Overlap */}
-        <div
-          onClick={() => onNavigateTab('exceptions', 'AMBIGUOUS')}
-          className="bg-white border border-purple-200/90 hover:border-purple-400 p-4 rounded-xl shadow-xs flex flex-col justify-between cursor-pointer transition transform hover:-translate-y-0.5 group"
-        >
-          <div className="flex items-center justify-between text-purple-700">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Ambiguous</span>
-            <div className="w-7 h-7 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600 group-hover:bg-purple-100 transition">
-              <HelpCircle className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-purple-600 font-mono tracking-tight">{kpis.ambiguous}</div>
-            <div className="flex items-center text-[11px] text-purple-700 font-semibold mt-0.5 space-x-1">
-              <span>Multi-Beam Overlap</span>
-              <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition" />
-            </div>
-          </div>
-        </div>
-
+          );
+        })}
       </div>
 
-      {/* Main Analytics Row: Donut Chart & Shelf Distribution BarChart */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* Status Breakdown Donut */}
-        <div className="bg-white border border-slate-200/90 p-5 rounded-2xl shadow-xs flex flex-col">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
-              <Layers className="w-4 h-4 text-blue-600" />
-              <span>Inventory Status Breakdown</span>
-            </h3>
+      {/* Main Analytics Grid */}
+      <div className="analysis-grid">
+        {/* Shelf Distribution */}
+        <section className="analysis-panel flex flex-col">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2>Shelf distribution</h2>
+              <p className="mt-0.5 text-xs text-slate-500">Expected vs. observed &amp; misplaced items by rack</p>
+            </div>
+            <div className="chart-key">
+              {shelfSeries.map((s) => (
+                <span key={s.key}>
+                  <i className="chart-dot" style={{ background: s.color }} />
+                  {s.label}
+                </span>
+              ))}
+            </div>
           </div>
+          <div className="min-h-64 flex-1">
+            {shelf_distribution.length ? (
+              <ResponsiveContainer width="100%" height="100%" minHeight={250}>
+                <BarChart data={shelf_distribution} margin={{ top: 10, right: 8, left: -18, bottom: 4 }} barGap={6}>
+                  {grid}
+                  <XAxis dataKey="shelf_code" {...axis} tickMargin={10} />
+                  <YAxis {...axis} allowDecimals={false} />
+                  <Tooltip contentStyle={tooltip} cursor={{ fill: '#faf8f4' }} />
+                  {shelfSeries.map((s) => (
+                    <Bar
+                      key={s.key}
+                      dataKey={s.key}
+                      name={s.label}
+                      fill={s.color}
+                      maxBarSize={36}
+                      radius={[7, 7, 0, 0]}
+                      isAnimationActive={false}
+                    />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <p className="text-sm text-slate-500">Shelf counts will appear after a shelf is assigned.</p>
+            )}
+          </div>
+        </section>
 
-          <div className="h-56 relative">
+        {/* Inventory Status Donut */}
+        <section className="analysis-panel flex flex-col justify-between">
+          <div>
+            <h2>Inventory status</h2>
+            <p className="mt-0.5 text-xs text-slate-500">Live tag classification</p>
+          </div>
+          <div className="relative my-3 h-44">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={status_distribution.filter((item) => item.name !== 'Possible Unread')}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={65}
-                  outerRadius={88}
-                  paddingAngle={3}
+                  data={distribution}
                   dataKey="count"
+                  nameKey="name"
+                  innerRadius={52}
+                  outerRadius={70}
+                  startAngle={90}
+                  endAngle={-270}
+                  paddingAngle={2}
+                  isAnimationActive={false}
                 >
-                  {status_distribution
-                    .filter((item) => item.name !== 'Possible Unread')
-                    .map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
+                  {distribution.map((d) => (
+                    <Cell key={d.name} fill={d.color} stroke="none" />
+                  ))}
                 </Pie>
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', color: '#0f172a', fontSize: '12px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                />
+                <Tooltip contentStyle={tooltip} />
               </PieChart>
             </ResponsiveContainer>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-2xl font-bold text-slate-900 font-mono leading-none">{kpis.total_tags}</span>
-              <span className="text-[10px] text-slate-400 uppercase tracking-widest mt-1">Tags</span>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <strong className="text-2xl font-bold tabular-nums text-[#222222]">{classified}</strong>
+              <small className="text-[11px] font-medium text-[#6b655e]">Classified</small>
             </div>
           </div>
+          <ul className="space-y-2 border-t border-slate-200 pt-3">
+            {distribution.map((d) => (
+              <li key={d.name} className="flex items-center gap-2.5 text-xs text-[#6b655e]">
+                <i className="chart-dot" style={{ background: d.color }} />
+                <span>{d.name === 'Correctly Located' ? 'In place' : d.name}</span>
+                <strong className="ml-auto font-semibold tabular-nums text-[#222222]">{d.count}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-          <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-            {status_distribution
-              .filter((item) => item.name !== 'Possible Unread')
-              .map((item) => (
-                <div key={item.name} className="flex items-center space-x-2">
-                  <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
-                  <span className="text-slate-600 text-[11px] truncate">{item.name}:</span>
-                  <span className="font-bold text-slate-900 font-mono text-[11px]">{item.count}</span>
-                </div>
-              ))}
-          </div>
-        </div>
-
-        {/* Shelf-Wise Inventory Distribution */}
-        <div className="bg-white border border-slate-200/90 p-5 rounded-2xl shadow-xs flex flex-col lg:col-span-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
-              <BarChartIcon className="w-4 h-4 text-indigo-600" />
-              <span>Shelf Distribution: Expected vs Observed</span>
-            </h3>
-            <div className="flex items-center space-x-3 text-xs">
-              <div className="flex items-center space-x-1.5">
-                <span className="w-2.5 h-2.5 bg-blue-500 rounded" />
-                <span className="text-slate-600">Expected</span>
-              </div>
-              <div className="flex items-center space-x-1.5">
-                <span className="w-2.5 h-2.5 bg-emerald-500 rounded" />
-                <span className="text-slate-600">Observed</span>
-              </div>
-              <div className="flex items-center space-x-1.5">
-                <span className="w-2.5 h-2.5 bg-amber-500 rounded" />
-                <span className="text-slate-600">Misplaced</span>
-              </div>
+        {/* Shift Discrepancy Timeline */}
+        <section className="analysis-panel">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2>Shift discrepancy timeline</h2>
+              <p className="mt-0.5 text-xs text-slate-500">In-place vs. misplaced trend over recent scans</p>
+            </div>
+            <div className="chart-key">
+              <span><i className="chart-dot bg-[#0891b2]" />In place</span>
+              <span><i className="chart-dot bg-[#dc2626]" />Misplaced</span>
             </div>
           </div>
-
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={shelf_distribution} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="shelf_code" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', color: '#0f172a', fontSize: '12px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                />
-                <Bar dataKey="expected_count" name="Expected" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="observed_count" name="Observed" fill="#10b981" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="misplaced_count" name="Misplaced" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Second Row: Discrepancy Timeline & Physical Ground Truth Feed */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        {/* Timeline Area Chart */}
-        <div className="bg-white border border-slate-200/90 p-5 rounded-2xl shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
-              <TrendingUp className="w-4 h-4 text-emerald-600" />
-              <span>Shift Discrepancy Timeline</span>
-            </h3>
-            <span className="text-xs text-slate-400">Shift Checkpoints (08:00 - Present)</span>
-          </div>
-
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={discrepancy_trends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <AreaChart data={discrepancy_trends} margin={{ top: 8, left: -18, right: 12, bottom: 4 }}>
                 <defs>
-                  <linearGradient id="colorInPlace" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                  <linearGradient id="gradInPlace" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#0891b2" stopOpacity={0.22} />
+                    <stop offset="100%" stopColor="#0891b2" stopOpacity={0.01} />
                   </linearGradient>
-                  <linearGradient id="colorMisplaced" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
+                  <linearGradient id="gradMisplaced" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#dc2626" stopOpacity={0.24} />
+                    <stop offset="100%" stopColor="#dc2626" stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="timestamp" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', color: '#0f172a', fontSize: '12px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                {grid}
+                <XAxis dataKey="timestamp" {...axis} tickMargin={8} />
+                <YAxis {...axis} allowDecimals={false} />
+                <Tooltip contentStyle={tooltip} />
+                <Area
+                  type="monotone"
+                  dataKey="in_place"
+                  name="In place"
+                  stroke="#0891b2"
+                  fill="url(#gradInPlace)"
+                  strokeWidth={2.25}
+                  activeDot={{ r: 4, fill: '#0891b2', stroke: '#ffffff', strokeWidth: 2 }}
+                  isAnimationActive={false}
                 />
-                <Area type="monotone" dataKey="in_place" name="In-Place" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#colorInPlace)" />
-                <Area type="monotone" dataKey="misplaced" name="Misplaced" stroke="#f59e0b" strokeWidth={2} fillOpacity={1} fill="url(#colorMisplaced)" />
+                <Area
+                  type="monotone"
+                  dataKey="misplaced"
+                  name="Misplaced"
+                  stroke="#dc2626"
+                  fill="url(#gradMisplaced)"
+                  strokeWidth={2.25}
+                  activeDot={{ r: 4, fill: '#dc2626', stroke: '#ffffff', strokeWidth: 2 }}
+                  isAnimationActive={false}
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </section>
 
-        {/* Physical Ground Truth Verification Activity */}
-        <div className="bg-white border border-slate-200/90 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+        {/* Verification Feed & Optimization Insight */}
+        <section className="analysis-panel flex flex-col justify-between gap-4">
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
-                <ShieldCheck className="w-4 h-4 text-cyan-600" />
-                <span>Physical Ground Truth Verification Feed</span>
-              </h3>
-              <button
-                onClick={() => onNavigateTab('exceptions')}
-                className="text-xs text-blue-600 hover:text-blue-800 font-semibold"
-              >
-                Inspect All
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              {latest_verifications.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-400">
-                  No manual shelf audits logged yet today. Discrepancies await operator verification.
-                </div>
-              ) : (
-                latest_verifications.map((v) => (
-                  <div key={v.id} className="bg-slate-50 p-3 rounded-xl border border-slate-200/70 text-xs flex items-center justify-between">
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="font-mono font-bold text-slate-900">{v.epc}</span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800">
-                          {v.result}
-                        </span>
-                      </div>
-                      <p className="text-slate-600 text-[11px] mt-1">{v.notes || 'Audited and confirmed by operator.'}</p>
-                    </div>
-                    <div className="text-right text-[11px] text-slate-500">
-                      <span className="font-medium text-slate-700">{v.verified_by}</span>
-                      <p className="text-[10px] text-slate-400 mt-0.5">
-                        {new Date(v.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </p>
-                    </div>
-                  </div>
-                ))
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2>Verification feed</h2>
+                <p className="mt-0.5 text-xs text-slate-500">Recent operator shelf checks</p>
+              </div>
+              {review && (
+                <button
+                  onClick={() => onNavigateTab('exceptions')}
+                  className="rounded-full p-2 text-[#4d439f] transition-colors hover:bg-[#f0edff]"
+                  aria-label="Open verification and exceptions"
+                >
+                  <ArrowUpRight size={17} />
+                </button>
               )}
             </div>
+            {latest_verifications.length ? (
+              <ul className="mt-3 divide-y divide-slate-200">
+                {latest_verifications.map((v) => (
+                  <li key={v.id} className="py-3 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="truncate font-mono text-xs text-[#222222]">{v.epc}</strong>
+                      <span className="status-pill tone-ok">{v.result}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {v.verified_by} · {new Date(v.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                    {v.notes && <p className="mt-1 text-xs text-slate-600">{v.notes}</p>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="mt-4 rounded-2xl bg-[var(--inset)] p-4 text-sm">
+                <ClipboardCheck size={18} className="mb-2 text-[#4d439f]" />
+                <strong className="text-[#222222]">No verifications yet</strong>
+                <p className="mt-1 text-xs text-slate-500">Completed shelf checks appear here with the EPC and operator.</p>
+              </div>
+            )}
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <span>Verified shelf truth automatically updates WMS master records.</span>
-            <span className="font-mono text-emerald-600 font-semibold">Supervised AI Feedback: ON</span>
+          <div className="rounded-2xl border border-[#e2dcf8] bg-[#f4f1fd] p-4">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#ff4f05]">
+              <Sparkles size={14} />
+              <span>AI Optimization Insight</span>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#3f3b36]">
+              {kpis.misplaced > 0 || kpis.ambiguous > 0
+                ? `${kpis.misplaced + kpis.ambiguous} tag(s) need shelf verification. Review exceptions to keep shelf accuracy above 95%.`
+                : 'All scanned shelves are balanced and within normal RFID read thresholds.'}
+            </p>
+            {review && (kpis.misplaced > 0 || kpis.ambiguous > 0) && (
+              <button
+                onClick={() => onNavigateTab('exceptions')}
+                className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#4d439f] hover:underline"
+              >
+                <span>Review exceptions</span>
+                <ArrowUpRight size={13} />
+              </button>
+            )}
           </div>
-        </div>
-
+        </section>
       </div>
-
     </div>
   );
-};
+}

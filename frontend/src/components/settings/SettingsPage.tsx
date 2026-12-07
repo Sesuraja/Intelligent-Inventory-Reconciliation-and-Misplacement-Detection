@@ -266,26 +266,26 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
   return (
     <div className="space-y-6 text-xs text-slate-800 pb-12">
       {/* Top Banner */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="work-panel p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2.5">
             <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
               <Settings className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">System & Gateway API Configuration</h2>
+              <h2 className="text-base font-bold text-slate-900">Configuration</h2>
               <p className="text-slate-500 text-xs mt-0.5">
-                Centralized gateway connectivity, live polling endpoints, hardware thresholds, and facility parameters
+                Save the RFID connection and facility settings for this workspace.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={resetToDefaults}
-            className="flex items-center space-x-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold transition"
+            className="action-secondary"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Defaults</span>
@@ -294,7 +294,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
             type="button"
             onClick={handleSaveAll}
             disabled={saving}
-            className="flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-xs transition"
+            className="action-primary"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? 'Saving...' : 'Save Configuration'}</span>
@@ -313,36 +313,34 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         {/* Left Column: API & Gateway Configuration (7 Cols) */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="min-w-0 lg:col-span-7 space-y-6">
 
           {/* Section 1: Aperture Gateway Connection Card */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-5">
+          <div className="work-panel p-6 space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center space-x-2.5">
                 <Globe className="w-4 h-4 text-blue-600" />
-                <h3 className="font-bold text-sm text-slate-900">Gateway API Endpoints</h3>
+                <h3 className="font-bold text-sm text-slate-900">RFID connection</h3>
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                ACTIVE GATEWAY
-              </span>
             </div>
 
             <p className="text-slate-500 text-xs">
-              Direct connection parameters for the physical Gateway device.
+              Direct connection parameters for the physical RFID device.
             </p>
 
             <div className="space-y-4">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Gateway Host URL <span className="text-rose-500">*</span>
+                <label htmlFor="settings-gateway-host" className="block font-semibold text-slate-700 mb-1">
+                  RFID Host URL <span className="text-rose-500">*</span>
                 </label>
                 <div className="flex items-center space-x-2">
                   <input
                     type="text"
+                    id="settings-gateway-host"
                     value={gatewayHost}
                     onChange={(e) => setGatewayHost(e.target.value)}
                     placeholder="https://gateway.apertureventurestudio.com"
-                    className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 transition"
+                    className="min-w-0 flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-[var(--utility)] transition"
                   />
                   <button
                     type="button"
@@ -358,37 +356,40 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Latest Telemetry Endpoint</label>
+                  <label htmlFor="settings-latest-endpoint" className="block font-semibold text-slate-700 mb-1">Latest Telemetry Endpoint</label>
                   <input
                     type="text"
+                    id="settings-latest-endpoint"
                     value={latestEndpoint}
                     onChange={(e) => setLatestEndpoint(e.target.value)}
                     placeholder="/api/v1/gateway/uhfrfid/telemetry/latest"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500 transition"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:border-[var(--utility)] transition"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">History Telemetry Endpoint</label>
+                  <label htmlFor="settings-history-endpoint" className="block font-semibold text-slate-700 mb-1">History Telemetry Endpoint</label>
                   <input
                     type="text"
+                    id="settings-history-endpoint"
                     value={historyEndpoint}
                     onChange={(e) => setHistoryEndpoint(e.target.value)}
                     placeholder="/api/v1/gateway/uhfrfid/telemetry/history"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500 transition"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:border-[var(--utility)] transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Polling Frequency (Milliseconds)</label>
+                <label htmlFor="settings-polling-interval-ms" className="block font-semibold text-slate-700 mb-1">Polling Frequency (Milliseconds)</label>
                 <div className="flex items-center space-x-3">
                   <input
                     type="number"
                     min="1000"
                     step="500"
+                    id="settings-polling-interval-ms"
                     value={pollingIntervalMs}
                     onChange={(e) => setPollingIntervalMs(parseInt(e.target.value) || 5000)}
-                    className="w-40 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 transition"
+                    className="w-40 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-[var(--utility)] transition"
                   />
                   <span className="text-slate-500 text-[11px]">
                     Current: <strong>{(pollingIntervalMs / 1000).toFixed(1)} seconds</strong> (Recommended: 3000ms – 8000ms)
@@ -400,8 +401,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
             {/* Gateway Probe Result Box */}
             {gatewayProbeResult && (
               <div className={`p-4 rounded-xl border space-y-1.5 transition animate-in fade-in duration-200 ${gatewayProbeResult.success
-                  ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
-                  : 'bg-rose-50/80 border-rose-200 text-rose-950'
+                ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
+                : 'bg-rose-50/80 border-rose-200 text-rose-950'
                 }`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2 font-bold text-xs">
@@ -426,13 +427,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
         </div>
 
         {/* Right Column: Facility Defaults & Session (5 Cols) */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="min-w-0 lg:col-span-5 space-y-6">
 
           {/* Section 4: Company & Brand Profile */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="work-panel p-6 space-y-4">
             <div className="flex items-center space-x-2.5 pb-3 border-b border-slate-100">
               <Building2 className="w-4 h-4 text-blue-600" />
-              <h3 className="font-bold text-sm text-slate-900">Company &amp; Brand Profile</h3>
+              <h3 className="font-bold text-sm text-slate-900">Company branding</h3>
             </div>
 
             {/* Logo Upload */}
@@ -445,7 +446,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                     className="w-11 h-11 rounded-xl object-cover border border-slate-300 bg-white"
                   />
                 ) : (
-                  <div className="w-11 h-11 rounded-xl bg-blue-600/10 border border-blue-200 flex items-center justify-center text-blue-600">
+                  <div className="w-11 h-11 rounded-xl bg-[#ff650f]/10 border border-blue-200 flex items-center justify-center text-blue-600">
                     <Radio className="w-5 h-5" />
                   </div>
                 )}
@@ -483,44 +484,47 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
 
             <div className="space-y-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Company Name</label>
+                <label htmlFor="settings-company-name" className="block font-semibold text-slate-700 mb-1">Company Name</label>
                 <input
                   type="text"
+                  id="settings-company-name"
                   value={companyName}
                   onChange={(e) => {
                     setCompanyName(e.target.value);
                     updateSettings({ companyName: e.target.value });
                   }}
                   placeholder="Enter company name"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-[var(--utility)]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Brand Name</label>
+                <label htmlFor="settings-brand-name" className="block font-semibold text-slate-700 mb-1">Brand Name</label>
                 <input
                   type="text"
+                  id="settings-brand-name"
                   value={brandName}
                   onChange={(e) => {
                     setBrandName(e.target.value);
                     updateSettings({ brandName: e.target.value });
                   }}
                   placeholder="Enter brand name"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-[var(--utility)]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Brand Subtitle</label>
+                <label htmlFor="settings-brand-subtitle" className="block font-semibold text-slate-700 mb-1">Brand Subtitle</label>
                 <input
                   type="text"
+                  id="settings-brand-subtitle"
                   value={brandSubtitle}
                   onChange={(e) => {
                     setBrandSubtitle(e.target.value);
                     updateSettings({ brandSubtitle: e.target.value });
                   }}
                   placeholder="e.g. UHF RFID • AI • Reconciliation"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-[var(--utility)]"
                 />
               </div>
             </div>
@@ -528,66 +532,66 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
 
           {/* Section 5: Database Cleanup & Retention (Administrator Only) */}
           {(settings.currentUser?.role || '').toLowerCase().includes('admin') && (
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <div className="flex items-center space-x-2.5">
-                <Database className="w-4 h-4 text-rose-600" />
-                <h3 className="font-bold text-sm text-slate-900">Database Delete &amp; Retention</h3>
+            <div className="work-panel retention-panel p-6 space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                <div className="flex items-center space-x-2.5">
+                  <Database className="w-4 h-4 text-rose-600" />
+                  <h3 className="font-bold text-sm text-slate-900">Data retention</h3>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                  ADMIN ONLY
+                </span>
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                ADMIN ONLY
-              </span>
-            </div>
 
-            <p className="text-slate-500 text-[11px]">
-              Delete historical telemetry, audit logs, movements, and resolved exceptions older than the selected number of days.
-            </p>
+              <p className="text-slate-500 text-[11px]">
+                Delete historical telemetry, audit logs, movements, and resolved exceptions older than the selected number of days.
+              </p>
 
-            <div className="flex items-end gap-2">
-              <div className="flex-1">
-                <label className="block font-semibold text-slate-700 mb-1">Delete Data Older Than</label>
-                <select
-                  value={purgeDays}
-                  onChange={(e) => setPurgeDays(Number(e.target.value))}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-rose-500"
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <label htmlFor="settings-purge-days" className="block font-semibold text-slate-700 mb-1">Delete Data Older Than</label>
+                  <select
+                    id="settings-purge-days"
+                    value={purgeDays}
+                    onChange={(e) => setPurgeDays(Number(e.target.value))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-rose-500"
+                  >
+                    {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                      <option key={d} value={d}>
+                        {d} {d === 1 ? 'Day' : 'Days'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={handlePurgeDatabase}
+                  disabled={purging}
+                  className="flex items-center space-x-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
                 >
-                  {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                    <option key={d} value={d}>
-                      {d} {d === 1 ? 'Day' : 'Days'}
-                    </option>
-                  ))}
-                </select>
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{purging ? 'Deleting…' : 'Delete old data'}</span>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handlePurgeDatabase}
-                disabled={purging}
-                className="flex items-center space-x-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>{purging ? 'Deleting...' : 'Submit'}</span>
-              </button>
-            </div>
 
-            {purgeResult && (
-              <div
-                className={`p-3 rounded-xl border text-[11px] font-medium ${
-                  purgeResult.success
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                    : 'bg-rose-50 border-rose-200 text-rose-800'
-                }`}
-              >
-                {purgeResult.message}
-              </div>
-            )}
-          </div>
+              {purgeResult && (
+                <div
+                  className={`p-3 rounded-xl border text-[11px] font-medium ${purgeResult.success
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-rose-50 border-rose-200 text-rose-800'
+                    }`}
+                >
+                  {purgeResult.message}
+                </div>
+              )}
+            </div>
           )}
 
           {/* Section 6: Current User Credentials */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-3">
+          <div className="work-panel p-6 space-y-3">
             <div className="flex items-center space-x-2.5 pb-2 border-b border-slate-100">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <h3 className="font-bold text-sm text-slate-900">Active Operator Session</h3>
+              <h3 className="font-bold text-sm text-slate-900">Signed-in operator</h3>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-xl space-y-1">

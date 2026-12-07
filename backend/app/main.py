@@ -87,6 +87,10 @@ with engine.connect() as conn:
         if disc_cols and "validation_status" not in disc_cols:
             conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN validation_status VARCHAR(50) DEFAULT 'experimental'")
 
+        user_cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(users)").fetchall()]
+        if user_cols and "avatar_url" not in user_cols:
+            conn.exec_driver_sql("ALTER TABLE users ADD COLUMN avatar_url TEXT")
+
         conn.commit()
     except Exception:
         pass

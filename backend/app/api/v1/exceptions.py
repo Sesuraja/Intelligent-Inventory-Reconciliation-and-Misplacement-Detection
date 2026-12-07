@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
+from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone
 
 from app.core.database import get_db
@@ -11,6 +12,7 @@ from app.services.inventory_service import InventoryService
 from app.models.discrepancy import Discrepancy, VerificationLog
 from app.models.inventory import Inventory
 from app.models.ai_model import AIPrediction
+from app.models.rfid_event import RFIDEvent
 from app.schemas.discrepancy import (
     DiscrepancyResponse, VerificationCreate,
     VerificationLogResponse, ResolveExceptionRequest
@@ -42,6 +44,36 @@ STATUS_TO_WORKFLOW_STATUS_MAP = {
     "RESOLVED": "resolved"
 }
 
+def _build_ai_evidence(
+    d: Discrepancy,
+    exp_code: str,
+    obs_code: Optional[str],
+    ai_pred: Optional[AIPrediction],
+    stats: Optional[Dict[str, Any]],
+) -> List[str]:
+    """Combines per-EPC RF telemetry with stored model evidence so each discrepancy is distinct."""
+    lines: List[str] = []
+    if stats and stats.get("reads"):
+        avg_rssi = round(stats["avg_rssi"], 1) if stats.get("avg_rssi") is not None else "—"
+        lines.append(
+            f"EPC {d.epc}: {stats['reads']} RF read(s), avg RSSI {avg_rssi} dBm — expected {exp_code}, observed {obs_code or 'Unread'}"
+        )
+    else:
+        lines.append(
+            f"EPC {d.epc}: no recent RF reads — expected {exp_code}, observed {obs_code or 'Unread'}"
+        )
+    lines.append(
+        f"Confidence: {round((d.confidence or 0) * 100, 1)}% ({d.discrepancy_type})"
+    )
+    if ai_pred and ai_pred.evidence:
+        for item in ai_pred.evidence:
+            if item not in lines:
+                lines.append(item)
+    elif not ai_pred:
+        lines.append(f"System detected discrepancy {d.discrepancy_type}")
+    return lines
+
+
 @router.get("", response_model=List[DiscrepancyResponse])
 def get_exceptions(
     status: Optional[str] = Query(None),
@@ -65,6 +97,22 @@ def get_exceptions(
         query = query.filter(Discrepancy.discrepancy_type == type)
 
     exceptions = query.order_by(Discrepancy.id.desc()).all()
+    epcs = list({d.epc for d in exceptions if d.epc})
+    rf_stats: Dict[str, Dict[str, Any]] = {}
+    if epcs:
+        rows = (
+            db.query(
+                RFIDEvent.epc,
+                func.count(RFIDEvent.id),
+                func.avg(RFIDEvent.rssi_dbm),
+            )
+            .filter(RFIDEvent.epc.in_(epcs))
+            .group_by(RFIDEvent.epc)
+            .all()
+        )
+        for epc_val, cnt, avg_rssi in rows:
+            rf_stats[epc_val] = {"reads": cnt, "avg_rssi": avg_rssi}
+
     results = []
 
     for d in exceptions:
@@ -77,7 +125,7 @@ def get_exceptions(
         if shelf and (shelf != exp_code and shelf != obs_code):
             continue
 
-        ai_pred = d.ai_predictions[0] if d.ai_predictions else None
+        ai_pred = d.ai_predictions[-1] if d.ai_predictions else None
 
         results.append(DiscrepancyResponse(
             id=d.id,
@@ -101,7 +149,7 @@ def get_exceptions(
             verification_required=d.verification_required,
             created_at=d.created_at,
             resolved_at=d.resolved_at,
-            ai_evidence=ai_pred.evidence if ai_pred else [f"System detected discrepancy {d.discrepancy_type}"],
+            ai_evidence=_build_ai_evidence(d, exp_code, obs_code, ai_pred, rf_stats.get(d.epc)),
             recommended_action=ai_pred.recommended_action if ai_pred else "VERIFY_PHYSICAL_LOCATION",
             candidate_locations=[
                 {"shelf_code": obs_code or "SHELF_C", "probability": round(d.confidence, 2)},

@@ -364,7 +364,7 @@ export const api = {
     invalidateApiCache();
     return fetchJSON<any>('/auth/users', { method: 'POST', body: JSON.stringify(data) });
   },
-  updateUser: (id: number, updates: { name?: string; email?: string; role?: string; password?: string; current_password?: string }) => {
+  updateUser: (id: number, updates: { name?: string; email?: string; role?: string; password?: string; current_password?: string; avatar_url?: string | null }) => {
     invalidateApiCache();
     return fetchJSON<any>(`/auth/users/${id}`, { method: 'PATCH', body: JSON.stringify(updates) });
   },

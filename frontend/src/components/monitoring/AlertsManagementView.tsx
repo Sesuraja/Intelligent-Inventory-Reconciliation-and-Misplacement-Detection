@@ -37,7 +37,7 @@ export const AlertsManagementView: React.FC = () => {
     <div className="space-y-6 text-xs text-slate-800">
       
       {/* Banner */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="work-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
             <Bell className="w-5 h-5 text-indigo-600" />

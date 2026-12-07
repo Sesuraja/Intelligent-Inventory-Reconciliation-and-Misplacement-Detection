@@ -96,7 +96,7 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
   return (
     <div className="space-y-6 text-xs text-slate-800">
       {/* Top Banner */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="work-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
             <ShieldCheck className="w-5 h-5 text-indigo-600" />
@@ -114,7 +114,7 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
           {onOpenBatchModal && (
             <button
               onClick={onOpenBatchModal}
-              className="flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-sans font-semibold shadow-xs transition cursor-pointer"
+              className="action-primary"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Upload / Paste / API Handheld</span>
@@ -140,7 +140,7 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
 
       {/* Session Progress Hero Card */}
       {currentSession && (
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="work-panel p-6 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center space-x-4">
             <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 border border-indigo-100 shadow-xs">
               <Layers className="w-6 h-6" />
@@ -178,14 +178,14 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
       )}
 
       {/* Sessions Table */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+      <div className="work-panel overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <h4 className="font-bold text-slate-900 text-xs">Ground-Truth Audit Sessions</h4>
           <span className="text-slate-400 text-[11px] font-mono">{sessions.length} Sessions Recorded</span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="work-table">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
               <tr>
                 <th className="py-2.5 px-4">Session Code</th>
@@ -231,7 +231,7 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
       </div>
 
       {/* 3-Way Reconciliation Comparison Ledger */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+      <div className="work-panel overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h4 className="font-bold text-slate-900 text-xs">3-Way Reconciliation Comparison Matrix</h4>
@@ -243,7 +243,7 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="work-table">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
               <tr>
                 <th className="py-2.5 px-4">Tag EPC</th>

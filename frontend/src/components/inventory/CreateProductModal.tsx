@@ -95,7 +95,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
       <div
-        className={`bg-white rounded-2xl shadow-2xl border border-slate-200/80 w-full ${
+        className={`form-panel w-full ${
           shelves.length > 0 ? 'max-w-3xl' : 'max-w-lg'
         } max-h-[90vh] flex flex-col overflow-hidden`}
       >
@@ -112,6 +112,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
           </div>
           <button
             type="button"
+            aria-label="Close dialog"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer"
           >
@@ -141,7 +142,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                       placeholder="e.g. SKU-AUTO-016"
                       value={sku}
                       onChange={(e) => setSku(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
                       required
                     />
                   </div>
@@ -153,7 +154,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition font-medium"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition font-medium"
                     >
                       <option value="Cartons & Packaging">Cartons &amp; Packaging</option>
                       <option value="Automotive">Automotive</option>
@@ -175,7 +176,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                     placeholder="e.g. Ceramic Brake Rotor Kit 350mm"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition font-medium"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition font-medium"
                     required
                   />
                 </div>
@@ -188,7 +189,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                       min="1"
                       value={minStock}
                       onChange={(e) => setMinStock(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
                     />
                   </div>
 
@@ -197,7 +198,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                     <select
                       value={unit}
                       onChange={(e) => setUnit(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition font-medium"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition font-medium"
                     >
                       <option value="units">units</option>
                       <option value="cartons">cartons</option>
@@ -214,7 +215,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                     placeholder="Optional description or handling notes..."
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition resize-none"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition resize-none"
                   />
                 </div>
               </div>
@@ -233,7 +234,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                     <select
                       value={shelfId}
                       onChange={(e) => setShelfId(Number(e.target.value))}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-blue-700 focus:outline-none focus:border-blue-500 transition"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-blue-700 focus:outline-none focus:border-[var(--utility)] transition"
                     >
                       {shelves.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -251,7 +252,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                         placeholder="e.g. E28011..."
                         value={epc}
                         onChange={(e) => setEpc(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                       />
                     </div>
                     <div>
@@ -261,7 +262,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                         placeholder="e.g. BOX-01"
                         value={boxId}
                         onChange={(e) => setBoxId(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                       />
                     </div>
                   </div>
@@ -290,7 +291,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                                       setSelectedEpcs((prev) => prev.filter((x) => x !== t.epc));
                                     }
                                   }}
-                                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                  className="rounded border-slate-300 text-blue-600 focus:ring-[#e4ddff]"
                                 />
                                 <span className="font-mono font-semibold text-slate-800">{t.epc}</span>
                               </div>
@@ -320,7 +321,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition shadow-sm flex items-center space-x-1.5 disabled:opacity-50 cursor-pointer"
+              className="action-primary"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{submitting ? 'Creating Product...' : 'Create Product SKU'}</span>

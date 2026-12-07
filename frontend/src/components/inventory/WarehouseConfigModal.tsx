@@ -131,7 +131,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="form-panel w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
@@ -144,6 +144,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
             </div>
           </div>
           <button
+            aria-label="Close dialog"
             onClick={onClose}
             className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition"
           >
@@ -169,7 +170,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex items-center space-x-1 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition"
+                className="action-primary"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save Facility</span>
@@ -183,7 +184,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
                   type="text"
                   value={warehouseName}
                   onChange={(e) => setWarehouseName(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-500 transition"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[var(--utility)] transition"
                   required
                 />
               </div>
@@ -193,7 +194,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
                   type="text"
                   value={warehouseCode}
                   onChange={(e) => setWarehouseCode(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 transition"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[var(--utility)] transition"
                   required
                 />
               </div>
@@ -205,7 +206,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
                 type="text"
                 value={warehouseDesc}
                 onChange={(e) => setWarehouseDesc(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-700 focus:outline-none focus:border-blue-500 transition"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-700 focus:outline-none focus:border-[var(--utility)] transition"
               />
             </div>
           </form>
@@ -306,7 +307,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
                 placeholder="New Zone Name (e.g. Inbound Dock Bay)"
                 value={newZoneName}
                 onChange={(e) => setNewZoneName(e.target.value)}
-                className="flex-1 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                className="flex-1 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                 required
               />
               <input
@@ -314,7 +315,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
                 placeholder="Code (e.g. ZONE_C)"
                 value={newZoneCode}
                 onChange={(e) => setNewZoneCode(e.target.value)}
-                className="w-28 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500"
+                className="w-28 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                 required
               />
               <button

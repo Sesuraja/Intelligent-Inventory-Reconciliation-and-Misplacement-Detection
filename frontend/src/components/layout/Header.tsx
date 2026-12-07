@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  Menu,
+  Menu, Warehouse, ChevronRight,
   Building2,
   RefreshCw,
   Bell,
@@ -30,6 +30,24 @@ interface HeaderProps {
   onNavigateExceptions?: (filter?: string) => void;
 }
 
+const pages: Record<NavigationTab, [string,string]> = {
+  dashboard: ['Warehouse overview', 'RFID inventory, shelf accuracy and exceptions across your warehouse.'],
+  inventory: ['Inventory', 'Products, EPC tags, shelf assignments and warehouse master records.'],
+  wms: ['WMS operations', 'Manage master stock and authorised movements.'],
+  monitoring: ['Live monitoring', 'Reader health, antenna coverage and incoming RFID observations.'],
+  exceptions: ['AI exceptions', 'Compare shelf evidence and verify inventory discrepancies.'],
+  history: ['History', 'Reconciliation snapshots, movements and operator decisions.'],
+  reports: ['Reports', 'Filter reconciliation records and export your results.'],
+  settings: ['Settings', 'Manage hardware, branding and data retention.'],
+  users: ['User & roles', 'Manage operator accounts and access by role.'],
+  help: ['Help & documentation', 'Hardware setup, operator workflows and troubleshooting.'],
+};
+
+export function PageHeading({ tab }: { tab: NavigationTab }) {
+  const [title, description] = pages[tab];
+  return <div className="page-heading"><div><h1>{title}</h1><p>{description}</p></div></div>;
+}
+
 export const Header: React.FC<HeaderProps> = ({
   currentTab,
   onOpenMobileMenu,
@@ -50,71 +68,40 @@ export const Header: React.FC<HeaderProps> = ({
   const [showAlertsMenu, setShowAlertsMenu] = useState(false);
   const totalAlerts = misplacedCount + missingCount + ambiguousCount;
 
-  const getTabTitle = () => {
-    switch (currentTab) {
-      case 'dashboard':
-        return { title: 'Warehouse Intelligence Dashboard', desc: 'Real-time UHF RFID reconciliation, inventory accuracy and anomaly alerts' };
-      case 'wms':
-        return { title: 'WMS Operations Console', desc: 'Manage shelves, antenna mappings, products/cartons, and tag-to-shelf assignments' };
-      case 'inventory':
-        return { title: 'Inventory & WMS Master Records', desc: 'Tracked products, serialized EPC tags, shelf mappings and authorized movements' };
-      case 'monitoring':
-        return { title: 'Live RFID Hardware Monitoring', desc: '2-Port live antenna sweeps, raw UHF telemetry observations, signal meters and gateway status' };
-      case 'exceptions':
-        return { title: 'AI Discrepancy & Root-Cause Exceptions', desc: 'Automated misplacement detection, empirical evidence analysis and operator ground-truth audit' };
-      case 'history':
-        return { title: 'Real-Time System & Inventory History', desc: 'Unified chronological audit trail of reconciliation snapshots, movements, tag assignments and logs' };
-      case 'reports':
-        return { title: 'Inventory Audits, Demand & Cycle Counting', desc: 'Full reconciliation logs, accuracy trends, P1 demand forecasting and risk prioritizer' };
-      case 'users':
-        return { title: 'User Roles & Access Control', desc: 'Role-based access privileges, operator accounts and system security matrix' };
-      case 'help':
-        return { title: 'Help, Documentation & System Architecture', desc: 'Hardware setup guides, OpenAPI endpoints, LLRP protocols and troubleshooting' };
-      case 'settings':
-        return { title: 'System Configuration & Settings', desc: 'Tune RF power thresholds, model parameters and external WMS API integrations' };
-      default:
-        return { title: 'Warehouse Operations', desc: 'Intelligent Inventory Reconciliation' };
-    }
-  };
-
-  const { title, desc } = getTabTitle();
+  const bell = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!showAlertsMenu) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setShowAlertsMenu(false); bell.current?.focus(); }
+    };
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !bell.current?.parentElement?.contains(event.target)) setShowAlertsMenu(false);
+    };
+    document.addEventListener('keydown', dismiss);
+    document.addEventListener('pointerdown', outside);
+    return () => { document.removeEventListener('keydown', dismiss); document.removeEventListener('pointerdown', outside); };
+  }, [showAlertsMenu]);
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-slate-200/90 shadow-xs">
-      <div className="px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
-        
-        {/* Left: Mobile Menu Toggle & Title */}
-        <div className="flex items-center space-x-3">
-          <button
-            onClick={onOpenMobileMenu}
-            className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 lg:hidden"
-            title="Open Menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          
-          <div>
-            <div className="flex items-center space-x-2">
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">
-                {title}
-              </h1>
-            </div>
-            <p className="text-xs text-slate-500 hidden sm:block mt-0.5">{desc}</p>
-          </div>
+    <header className="topbar sticky top-0 z-30">
+      <div className="px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2 text-sm">
+          <button onClick={onOpenMobileMenu} aria-controls="workspace-navigation" title="Open navigation" className="grid place-items-center xl:hidden"><Menu size={19}/></button>
+          <span className="hidden min-[540px]:block truncate font-semibold text-[var(--ink)]">{currentTab === 'dashboard' ? 'Dashboard' : pages[currentTab][0]}</span>
         </div>
 
         {/* Right: Telemetry Badges & Quick Action Controls */}
         <div className="flex items-center space-x-2 sm:space-x-3">
 
           {/* Live WebSocket & Reader/Gateway Status Pill */}
-          <div className="hidden md:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs">
+          <div role="status" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs">
             <span
               className={`w-2 h-2 rounded-full ${
-                isLiveConnected && readerOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+                isLiveConnected && readerOnline ? 'bg-[var(--online)]' : 'bg-rose-500'
               }`}
             />
-            <span className="font-semibold text-slate-700 font-mono text-[11px]">
-              {!isLiveConnected ? 'STREAM OFFLINE' : !readerOnline ? 'GATEWAY OFFLINE' : 'LIVE STREAM'}
+            <span className="whitespace-nowrap font-medium text-slate-700 text-xs">
+              {!isLiveConnected ? 'Stream offline' : !readerOnline ? 'Reader offline' : 'Live stream'}
             </span>
           </div>
 
@@ -122,6 +109,7 @@ export const Header: React.FC<HeaderProps> = ({
           {onToggleSound && (
             <button
               type="button"
+              aria-pressed={soundEnabled}
               onClick={onToggleSound}
               title={soundEnabled ? 'Mute Anomaly Alert Sound' : 'Enable Anomaly Alert Sound'}
               className={`p-2 rounded-lg border transition cursor-pointer ${
@@ -135,10 +123,13 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {/* Anomaly Notification Bell */}
-          <div className="relative">
+          {onNavigateExceptions && <div className="relative">
             <button
               type="button"
               onClick={() => setShowAlertsMenu((v) => !v)}
+              ref={bell}
+              aria-expanded={showAlertsMenu}
+              aria-label="Active anomaly notifications"
               title="Active Anomaly Notifications"
               className={`relative p-2 rounded-lg border transition cursor-pointer ${
                 totalAlerts > 0
@@ -155,7 +146,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {showAlertsMenu && (
-              <div className="absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-xs">
+              <div className="fixed right-3 top-14 sm:absolute sm:right-0 sm:top-auto mt-2 w-72 max-w-[calc(100vw-24px)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-xs">
                 <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                   <span className="font-bold text-slate-800">Active Anomaly Alerts</span>
                   <span className="font-mono text-[11px] font-semibold text-slate-500">{totalAlerts} total</span>
@@ -218,7 +209,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
               </div>
             )}
-          </div>
+          </div>}
 
           {/* Quick Refresh Button */}
           {onRefresh && (
@@ -235,7 +226,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => setShowProfileModal(true)}
-            className="hidden lg:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs cursor-pointer transition"
+            className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs cursor-pointer transition"
             title="Open Operator Profile (Edit Name, Password & Photo)"
           >
             {settings.currentUser.avatarUrl ? (
@@ -247,7 +238,7 @@ export const Header: React.FC<HeaderProps> = ({
             ) : (
               <Building2 className="w-3.5 h-3.5 text-blue-600" />
             )}
-            <span className="font-semibold text-slate-700">{settings.currentUser.name || 'Operator'}</span>
+            <span className="hidden sm:block font-semibold text-slate-700">{settings.currentUser.name || 'Operator'}</span>
           </button>
 
         </div>

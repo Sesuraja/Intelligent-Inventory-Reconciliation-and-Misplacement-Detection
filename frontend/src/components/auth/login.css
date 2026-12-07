@@ -1,0 +1,708 @@
+.sign-in {
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  padding: clamp(24px, 4vw, 56px);
+  background:
+    radial-gradient(circle at 86% 16%, rgb(255 159 118 / 20%), transparent 40%),
+    radial-gradient(circle at 12% 84%, rgb(77 67 159 / 8%), transparent 42%),
+    var(--canvas);
+}
+
+.signin-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(32px, 5vw, 72px);
+  width: min(100%, 1180px);
+  margin-inline: auto;
+}
+
+.signin-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 26px;
+  width: 100%;
+  max-width: 420px;
+  justify-self: center;
+  text-align: center;
+  animation: signin-fade-up 500ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.signin-brand,
+.signin-form-section {
+  width: 100%;
+}
+
+.signin-brand {
+  display: flex;
+  justify-content: center;
+}
+
+.signin-brand .company-brand {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.signin-brand .company-brand-mark {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+}
+
+.signin-brand .company-brand-type {
+  justify-items: center;
+  text-align: center;
+  gap: 3px;
+}
+
+.signin-brand .company-brand-type strong {
+  font-size: 20px;
+}
+
+.signin-brand .company-brand-type small {
+  font-size: 12.5px;
+}
+
+.signin-form-section h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(32px, 3vw, 42px);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -.04em;
+  text-align: center;
+}
+
+.signin-intro {
+  margin: 8px auto 26px;
+  max-width: 34ch;
+  color: var(--muted-ink);
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.signin-form {
+  display: grid;
+  gap: 18px;
+  text-align: left;
+}
+
+.signin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.signin-field > label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.signin-field input {
+  width: 100%;
+  height: 48px;
+  padding-inline: 14px;
+  border: 1px solid #c4bab0;
+  border-radius: 11px;
+  background: var(--panel);
+  font-size: 15px;
+  color: var(--ink);
+  transition: border-color 160ms, box-shadow 160ms, background-color 160ms;
+}
+
+.signin-field input::placeholder {
+  color: #9f958a;
+}
+
+.signin-field input:hover {
+  border-color: var(--control-line);
+}
+
+.signin-field input:focus {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px rgb(255 79 5 / 14%);
+  outline: none;
+}
+
+.signin-password {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.signin-password input {
+  padding-right: 48px;
+}
+
+.signin-password button {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-ink);
+  transition: color 140ms, background-color 140ms;
+}
+
+.signin-password button:hover {
+  color: var(--ink);
+  background: var(--inset);
+}
+
+.signin-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.signin-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.signin-options input {
+  accent-color: var(--action);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.signin-options button {
+  min-height: 32px;
+  font-weight: 600;
+  color: var(--action-pressed);
+}
+
+.signin-options button:hover {
+  color: var(--action);
+  text-decoration: underline;
+}
+
+.signin-message,
+.signin-help {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.signin-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.signin-message svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.signin-help {
+  color: var(--review-ink);
+  background: var(--review-bg);
+}
+
+.signin-submit {
+  width: 100%;
+  justify-content: space-between;
+  min-height: 48px;
+  padding-inline: 22px;
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 650;
+  box-shadow: 0 8px 20px rgb(255 79 5 / 22%);
+  transition: transform 160ms, background-color 160ms, box-shadow 160ms;
+}
+
+.signin-submit:hover:enabled {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgb(255 79 5 / 28%);
+}
+
+.signin-submit:hover:enabled .signin-arrow {
+  transform: translateX(3px);
+}
+
+.signin-arrow {
+  transition: transform 160ms cubic-bezier(.22, 1, .36, 1);
+}
+
+/* Right-side 3D Isometric Warehouse Showcase */
+.orange-showcase {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 540px;
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: 26px;
+  overflow: hidden;
+  background: linear-gradient(155deg, #252220 0%, #1d1b19 60%, #2a1d17 100%);
+  border: 1px solid rgb(255 159 118 / 22%);
+  color: #fffefb;
+  box-shadow: 0 24px 56px rgb(34 34 34 / 16%);
+  animation: signin-fade-up 620ms cubic-bezier(.22, 1, .36, 1) 80ms both;
+}
+
+.showcase-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(58px);
+}
+
+.showcase-glow-top {
+  width: 280px;
+  height: 280px;
+  top: -90px;
+  right: -70px;
+  background: rgb(255 79 5 / 38%);
+  animation: glow-float 7s ease-in-out infinite;
+}
+
+.showcase-glow-bottom {
+  width: 240px;
+  height: 240px;
+  bottom: -90px;
+  left: -60px;
+  background: rgb(37 99 235 / 32%);
+  animation: glow-float 9s ease-in-out infinite reverse;
+}
+
+.showcase-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.showcase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 7%);
+  border: 1px solid rgb(255 159 118 / 28%);
+  color: #ffd5bf;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.showcase-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--action);
+  animation: dot-pulse 2s infinite;
+}
+
+.showcase-icon-badge {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgb(255 79 5 / 16%);
+  border: 1px solid rgb(255 159 118 / 26%);
+  color: var(--peach);
+}
+
+/* 3D Isometric Warehouse Stage */
+.warehouse3d-viewport {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  perspective: 950px;
+  min-height: 320px;
+}
+
+.warehouse3d-scene {
+  position: relative;
+  width: 300px;
+  height: 260px;
+  transform-style: preserve-3d;
+  transform: rotateX(58deg) rotateZ(-36deg);
+  animation: scene-orbit 9s ease-in-out infinite;
+}
+
+.floor3d {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background:
+    linear-gradient(to right, rgb(148 163 184 / 9%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(148 163 184 / 9%) 1px, transparent 1px),
+    linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  background-size: 30px 30px, 30px 30px, 100% 100%;
+  border: 1.5px solid rgb(59 130 246 / 32%);
+  box-shadow: 0 24px 48px rgb(0 0 0 / 55%);
+  transform: translateZ(0);
+}
+
+.aisle-track {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgb(37 99 235 / 75%), rgb(255 79 5 / 85%), transparent);
+}
+
+.aisle-track-1 { top: 108px; }
+.aisle-track-2 { top: 182px; }
+
+/* 3D Racks */
+.rack3d {
+  position: absolute;
+  width: 196px;
+  height: 44px;
+  transform-style: preserve-3d;
+}
+
+.rack-pos-a { left: 48px; top: 36px; }
+.rack-pos-b { left: 48px; top: 124px; }
+.rack-pos-c { left: 48px; top: 202px; }
+
+.rack-level {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-inline: 10px;
+  transform-style: preserve-3d;
+  background: rgb(255 255 255 / 5%);
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 6px;
+}
+
+.rack-level-1 { transform: translateZ(6px); }
+.rack-level-2 { transform: translateZ(38px); }
+
+/* 3D Crates */
+.crate3d {
+  position: relative;
+  width: 28px;
+  height: 24px;
+  transform-style: preserve-3d;
+}
+
+.crate3d .face {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+}
+
+.crate3d .face-top {
+  transform: translateZ(22px);
+}
+
+.crate3d .face-front {
+  height: 22px;
+  transform-origin: bottom;
+  transform: translateY(2px) rotateX(-90deg);
+}
+
+.crate3d .face-right {
+  width: 22px;
+  right: 0;
+  left: auto;
+  transform-origin: right;
+  transform: rotateY(90deg);
+}
+
+.crate-std .face-top { background: #22d3ee; border: 1px solid #67e8f9; }
+.crate-std .face-front { background: #0891b2; border: 1px solid #22d3ee; }
+.crate-std .face-right { background: #0e7490; border: 1px solid #0891b2; }
+
+.crate-misplaced {
+  animation: misplaced-float 2.8s ease-in-out infinite;
+}
+.crate-misplaced .face-top { background: #f87171; border: 1px solid #fca5a5; box-shadow: 0 0 18px rgb(220 38 38 / 55%); }
+.crate-misplaced .face-front { background: #dc2626; border: 1px solid #f87171; }
+.crate-misplaced .face-right { background: #991b1b; border: 1px solid #dc2626; }
+
+.crate-missing .face-top {
+  background: rgb(225 58 60 / 14%);
+  border: 1.5px dashed #ff6b6d;
+  animation: missing-blink 2.4s ease-in-out infinite;
+}
+.crate-missing .face-front {
+  background: rgb(225 58 60 / 10%);
+  border: 1.5px dashed #ff6b6d;
+  animation: missing-blink 2.4s ease-in-out infinite;
+}
+.crate-missing .face-right {
+  background: rgb(225 58 60 / 8%);
+  border: 1.5px dashed #e13a3c;
+  animation: missing-blink 2.4s ease-in-out infinite;
+}
+
+.crate-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) translateZ(34px) rotateZ(36deg) rotateX(-58deg);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 45%);
+}
+
+.badge-misplaced {
+  background: #dc2626;
+  color: #fffefb;
+  border: 1px solid #fca5a5;
+}
+
+.badge-missing {
+  background: #2b1415;
+  color: #ff9a9c;
+  border: 1px solid #ff6b6d;
+}
+
+.showcase-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 550;
+  color: #d6cec4;
+}
+
+.showcase-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.legend-ok { background: #0891b2; border: 1px solid #67e8f9; }
+.legend-misplaced { background: #dc2626; box-shadow: 0 0 8px rgb(220 38 38 / 70%); }
+.legend-missing { background: transparent; border: 1.5px dashed #ff6b6d; }
+
+/* Animated 3D AGV RFID Bot */
+.agv3d {
+  position: absolute;
+  left: 34px;
+  top: 94px;
+  width: 32px;
+  height: 26px;
+  transform-style: preserve-3d;
+  animation: agv-patrol 6.5s ease-in-out infinite;
+}
+
+.agv-body {
+  position: relative;
+  width: 32px;
+  height: 26px;
+  transform-style: preserve-3d;
+}
+
+.agv-body .face {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+}
+
+.agv-body .face-top {
+  background: #ff702f;
+  border: 1px solid #ffb08a;
+  transform: translateZ(14px);
+}
+
+.agv-body .face-front {
+  height: 14px;
+  background: #ff4f05;
+  transform-origin: bottom;
+  transform: translateY(12px) rotateX(-90deg);
+}
+
+.agv-body .face-right {
+  width: 14px;
+  right: 0;
+  left: auto;
+  background: #b13a09;
+  transform-origin: right;
+  transform: rotateY(90deg);
+}
+
+.agv-beacon {
+  position: absolute;
+  left: 11px;
+  top: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fffefb;
+  box-shadow: 0 0 14px 4px #ff4f05;
+  transform: translateZ(18px);
+}
+
+.agv-pulse {
+  position: absolute;
+  left: -18px;
+  top: -20px;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 112 47 / 75%);
+  transform: translateZ(2px);
+  animation: agv-wave 2.2s ease-out infinite;
+}
+
+.agv-beam {
+  position: absolute;
+  left: 10px;
+  top: -54px;
+  width: 14px;
+  height: 54px;
+  background: linear-gradient(to top, rgb(255 79 5 / 55%), transparent);
+  transform: translateZ(12px);
+  filter: blur(2px);
+}
+
+.showcase-footer {
+  position: relative;
+  z-index: 2;
+  text-align: left;
+}
+
+.showcase-footer h2 {
+  margin: 0;
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+  color: #fffefb;
+}
+
+.showcase-footer p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #cbc2b8;
+}
+
+@keyframes signin-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes glow-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-12px, 14px) scale(1.08); }
+}
+
+@keyframes dot-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(255 79 5 / 65%); }
+  70% { box-shadow: 0 0 0 8px rgb(255 79 5 / 0%); }
+  100% { box-shadow: 0 0 0 0 rgb(255 79 5 / 0%); }
+}
+
+@keyframes scene-orbit {
+  0%, 100% { transform: rotateX(58deg) rotateZ(-36deg) translateY(0); }
+  50% { transform: rotateX(60deg) rotateZ(-30deg) translateY(-4px); }
+}
+
+@keyframes agv-patrol {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(206px, 0, 0); }
+  55% { transform: translate3d(206px, 74px, 0); }
+  95% { transform: translate3d(0, 74px, 0); }
+}
+
+@keyframes agv-wave {
+  0% { transform: translateZ(2px) scale(.35); opacity: .95; }
+  100% { transform: translateZ(2px) scale(1.45); opacity: 0; }
+}
+
+@keyframes misplaced-float {
+  0%, 100% { transform: translateZ(0); }
+  50% { transform: translateZ(7px); }
+}
+
+@keyframes missing-blink {
+  0%, 100% { opacity: .45; }
+  50% { opacity: .95; }
+}
+
+@media (max-width: 960px) {
+  .sign-in {
+    padding: 28px 18px;
+    align-items: start;
+  }
+  .signin-layout {
+    max-width: 480px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .signin-column {
+    max-width: 100%;
+    gap: 22px;
+  }
+  .orange-showcase {
+    min-height: 400px;
+    border-radius: 20px;
+  }
+  .warehouse3d-viewport {
+    min-height: 230px;
+  }
+  .warehouse3d-scene {
+    transform: rotateX(58deg) rotateZ(-36deg) scale(.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signin-column,
+  .orange-showcase,
+  .showcase-glow,
+  .showcase-dot,
+  .warehouse3d-scene,
+  .agv3d,
+  .agv-pulse,
+  .crate-misplaced,
+  .crate-missing .face {
+    animation: none !important;
+  }
+}

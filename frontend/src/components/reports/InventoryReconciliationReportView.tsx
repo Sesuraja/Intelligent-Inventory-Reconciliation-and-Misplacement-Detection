@@ -2,15 +2,12 @@ import React, { useState } from 'react';
 import {
   Layers,
   Search,
-  Download,
-  FileSpreadsheet,
-  FileText,
-  FileJson,
   RotateCw,
   SlidersHorizontal,
   Calendar,
   Columns3
 } from 'lucide-react';
+import { ExportMenu } from '../common/ExportMenu';
 import { StatusBadge } from '../common/StatusBadge';
 import { useAppSettings } from '../../context/SettingsContext';
 import { escapeHtml, downloadBlobFile, openPrintPdfWindow } from '../../utils/exportUtils';
@@ -215,60 +212,19 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
     <div className="space-y-6 text-xs text-slate-800">
       
       {/* Top Banner */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="work-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
             <Layers className="w-5 h-5 text-blue-600" />
-            <h3 className="text-base font-bold text-slate-900">Inventory Reconciliation Ledger</h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              Autonomous Discrepancy Reconciliation
-            </span>
+            <h3 className="text-base font-bold text-slate-900">Reconciliation ledger</h3>
           </div>
           <p className="text-slate-500 text-[11px] mt-1">
-            Historical audit trail of WMS expected states versus physical UHF RFID telemetry observations and ground-truth resolutions.
+            Compare master stock with reader observations. The export uses your selected rows and columns.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={handleExportPDF}
-            disabled={exporting}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
-            title="Export Branded PDF with Company Name & Logo"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>PDF</span>
-          </button>
-
-          <button
-            onClick={() => handleDownloadFile('xlsx')}
-            disabled={exporting}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
-            title="Download Excel (.xlsx)"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Excel</span>
-          </button>
-
-          <button
-            onClick={() => handleDownloadFile('csv')}
-            disabled={exporting}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
-            title="Download CSV"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>CSV</span>
-          </button>
-
-          <button
-            onClick={() => handleDownloadFile('json')}
-            disabled={exporting}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
-            title="Download JSON"
-          >
-            <FileJson className="w-3.5 h-3.5" />
-            <span>JSON</span>
-          </button>
+          <ExportMenu label="Export report" busy={exporting} onPdf={handleExportPDF} onFile={handleDownloadFile} />
 
           <button
             onClick={onRefresh}
@@ -281,40 +237,30 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
       </div>
 
       {/* Customize Report Controls (7-Day Real-Time History + Filters + Columns) */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs space-y-3">
+      <div className="work-panel p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-700 uppercase tracking-wider mr-1">
               <SlidersHorizontal className="w-3.5 h-3.5 text-blue-600" />
-              <span>Customize Data</span>
+              <span>Report filters</span>
             </span>
 
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+            <div className="subnav">
               <button
+                aria-pressed={filterParams.mode === 'live'}
                 onClick={() => onChangeFilterParams({ ...filterParams, mode: 'live', startDate: '', endDate: '' })}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                  filterParams.mode === 'live' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
               >
                 Live State
               </button>
               <button
+                aria-pressed={filterParams.mode === 'history' && filterParams.days === 1 && !filterParams.startDate && !filterParams.endDate}
                 onClick={() => onChangeFilterParams({ ...filterParams, mode: 'history', days: 1, startDate: '', endDate: '' })}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                  filterParams.mode === 'history' && filterParams.days === 1 && !filterParams.startDate
-                    ? 'bg-white text-blue-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
               >
                 Last 24h
               </button>
               <button
+                aria-pressed={filterParams.mode === 'history' && filterParams.days === 7 && !filterParams.startDate && !filterParams.endDate}
                 onClick={() => onChangeFilterParams({ ...filterParams, mode: 'history', days: 7, startDate: '', endDate: '' })}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                  filterParams.mode === 'history' && filterParams.days === 7 && !filterParams.startDate
-                    ? 'bg-white text-blue-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
               >
                 Last 7 Days ({historyStoredCount} stored)
               </button>
@@ -342,6 +288,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
 
           <div className="flex flex-wrap items-center gap-2">
             <select
+              aria-label="Filter report by shelf"
               value={filterParams.shelf}
               onChange={(e) => onChangeFilterParams({ ...filterParams, shelf: e.target.value })}
               className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none"
@@ -353,6 +300,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
             </select>
 
             <select
+              aria-label="Filter report by status"
               value={filterParams.status}
               onChange={(e) => onChangeFilterParams({ ...filterParams, status: e.target.value })}
               className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none"
@@ -366,6 +314,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
             </select>
 
             <button
+              aria-expanded={showColumnPicker}
               onClick={() => setShowColumnPicker((v) => !v)}
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
                 showColumnPicker
@@ -409,15 +358,15 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
 
       {/* KPI Stats Row (Live DB Metrics) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">Expected Live Tags</span>
-          <div className="text-2xl font-bold font-mono text-slate-900 mt-1">{totalExpected}</div>
+        <div className="work-panel report-metric">
+          <span className="text-sm font-medium text-slate-700">Expected Live Tags</span>
+          <strong>{totalExpected}</strong>
           <span className="text-[11px] text-slate-500 mt-0.5 block">Tracked live EPCs in database</span>
         </div>
 
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider block">Observed by Readers</span>
-          <div className="text-2xl font-bold font-mono text-blue-600 mt-1">{observedCount}</div>
+        <div className="work-panel report-metric">
+          <span className="text-sm font-medium text-slate-700">Observed by Readers</span>
+          <strong>{observedCount}</strong>
           <span className="text-[11px] text-slate-500 mt-0.5 block">
             {inPlaceCount} in-place • {misplacedCount} misplaced
           </span>
@@ -425,19 +374,19 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
       </div>
 
       {/* Live Per-Shelf Expected vs Observed Breakdown */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="work-panel p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h4 className="font-bold text-slate-900 text-sm">Live Per-Shelf Distribution (Expected vs Observed)</h4>
-            <p className="text-[11px] text-slate-400">Computed directly from live inventory &amp; gateway observations</p>
+            <h4 className="font-bold text-slate-900 text-sm">Shelf distribution</h4>
+            <p className="text-[11px] text-slate-400">Expected and observed tag counts by shelf</p>
           </div>
           <div className="flex items-center space-x-4 text-[11px] font-mono">
             <div className="flex items-center space-x-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
+              <span className="chart-dot bg-[var(--utility-light)]" />
               <span>Expected</span>
             </div>
             <div className="flex items-center space-x-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
+              <span className="chart-dot bg-[var(--online)]" />
               <span>Observed</span>
             </div>
           </div>
@@ -460,13 +409,13 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
                 <div className="space-y-1">
                   <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-slate-400 rounded-full transition-all"
+                      className="h-full bg-[var(--utility-light)] rounded-full transition-all"
                       style={{ width: `${(s.expected / maxShelfCount) * 100}%` }}
                     />
                   </div>
                   <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-blue-600 rounded-full transition-all"
+                      className="h-full bg-[var(--online)] rounded-full transition-all"
                       style={{ width: `${(s.observed / maxShelfCount) * 100}%` }}
                     />
                   </div>
@@ -478,7 +427,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
       </div>
 
       {/* Reconciliation Records Table */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+      <div className="work-panel overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1 sm:max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
@@ -487,14 +436,14 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               placeholder="Search by EPC, SKU or product..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200/90 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none"
+              className="w-full bg-slate-50 border border-[#ebe8e4] rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none"
             />
           </div>
           <span className="text-xs text-slate-500 font-mono">{filteredRows.length} items logged</span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="work-table">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
                 {activeColumnDefs.map((col) => (

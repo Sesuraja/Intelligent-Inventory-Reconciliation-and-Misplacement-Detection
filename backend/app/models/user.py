@@ -35,6 +35,7 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     role_id = Column(Integer, ForeignKey("roles.id"), nullable=False)
     company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, default=1, index=True)
+    avatar_url = Column(Text, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     role = relationship("Role", back_populates="users")

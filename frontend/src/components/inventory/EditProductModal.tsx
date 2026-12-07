@@ -66,7 +66,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-lg overflow-hidden">
+      <div className="form-panel w-full max-w-lg overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
@@ -79,6 +79,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
             </div>
           </div>
           <button
+            aria-label="Close dialog"
             onClick={onClose}
             className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition"
           >
@@ -100,7 +101,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
               type="text"
               value={sku}
               onChange={(e) => setSku(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               required
             />
           </div>
@@ -111,7 +112,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               required
             />
           </div>
@@ -122,7 +123,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
               type="text"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               required
             />
           </div>
@@ -135,7 +136,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
                 min="1"
                 value={minStock}
                 onChange={(e) => setMinStock(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
                 required
               />
             </div>
@@ -146,7 +147,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
                 type="text"
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
                 required
               />
             </div>
@@ -158,7 +159,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition resize-none"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition resize-none"
             />
           </div>
 
@@ -173,7 +174,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition disabled:opacity-50"
+              className="action-primary"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{submitting ? 'Saving...' : 'Save Changes'}</span>

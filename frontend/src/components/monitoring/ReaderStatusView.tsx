@@ -65,7 +65,7 @@ export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onR
   return (
     <div className="space-y-4 text-xs text-slate-800">
       {/* Toolbar (Matches EPC / Tags Row Design) */}
-      <div className="bg-white border border-slate-200/90 p-4 rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div className="work-panel p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[220px] max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
           <input
@@ -73,7 +73,7 @@ export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onR
             placeholder="Search reader code, host/IP, status..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200/90 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-500 transition"
+            className="w-full bg-slate-50 border border-[#ebe8e4] rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[var(--utility)] transition"
           />
         </div>
 
@@ -93,7 +93,7 @@ export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onR
       </div>
 
       {/* Readers Table (Row Design Matching Tags Table) */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+      <div className="work-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>

@@ -1,12 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, CheckCircle2, AlertTriangle, EyeOff, Radio, ShieldCheck, Smartphone, QrCode, Battery } from 'lucide-react';
 import { DiscrepancyItem, ShelfItem } from '../../types';
 import { api } from '../../services/api';
 
 interface VerificationModalProps {
-  discrepancy: DiscrepancyItem | null;
+  discrepancy: DiscrepancyItem;
   shelves: ShelfItem[];
-  isOpen: boolean;
   onClose: () => void;
   onSubmitVerification: (discrepancyId: number, result: string, actualShelfId: number | null, notes: string) => Promise<void>;
 }
@@ -14,11 +13,16 @@ interface VerificationModalProps {
 export const VerificationModal: React.FC<VerificationModalProps> = ({
   discrepancy,
   shelves,
-  isOpen,
   onClose,
   onSubmitVerification
 }) => {
-  if (!isOpen || !discrepancy) return null;
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const current = dialog.current;
+    current?.showModal();
+    return () => current?.close();
+  }, []);
 
   const [mode, setMode] = useState<'handheld' | 'override'>('handheld');
   const [selectedResult, setSelectedResult] = useState<string>('CONFIRMED_MISPLACED');
@@ -96,19 +100,19 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 text-xs text-slate-800">
+    <dialog ref={dialog} aria-labelledby="verification-title" onCancel={onClose} className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border-0 bg-transparent p-0 backdrop:bg-slate-950/40">
+      <div className="form-panel w-full max-w-lg p-6 space-y-4 text-xs text-slate-800">
         
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 pb-3">
           <div className="flex items-center space-x-2">
             <ShieldCheck className="w-5 h-5 text-emerald-600" />
             <div>
-              <h2 className="text-base font-bold text-slate-900">Physical Ground Truth Verification</h2>
+              <h2 id="verification-title" className="text-base font-bold text-slate-900">Physical ground truth verification</h2>
               <p className="text-[11px] text-slate-500">Handheld UHF scan overrides fixed-reader predictions unconditionally</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <button onClick={onClose} aria-label="Close verification" className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -359,6 +363,6 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
         </form>
 
       </div>
-    </div>
+    </dialog>
   );
 };

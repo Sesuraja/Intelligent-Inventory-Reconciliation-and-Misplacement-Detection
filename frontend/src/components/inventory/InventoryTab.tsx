@@ -208,65 +208,41 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
     <div className="space-y-6">
       
       {/* Header with Subviews & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200/90 p-4 rounded-2xl shadow-xs">
-        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
+      <div className="work-panel work-toolbar">
+        <div className="subnav module-nav">
           <button
+            aria-pressed={activeSubView === 'products'}
             onClick={() => { setActiveSubView('products'); onNavigateSubPage?.('inventory-products'); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'products'
-                ? 'bg-white text-slate-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             Products & SKUs ({products.length})
           </button>
           <button
+            aria-pressed={activeSubView === 'tags'}
             onClick={() => { setActiveSubView('tags'); onNavigateSubPage?.('inventory-tags'); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'tags'
-                ? 'bg-white text-slate-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             EPC / Tags ({items.length})
           </button>
           <button
+            aria-pressed={activeSubView === 'shelves'}
             onClick={() => { setActiveSubView('shelves'); onNavigateSubPage?.('inventory-shelves'); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'shelves'
-                ? 'bg-white text-indigo-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             Shelves ({shelves.length})
           </button>
           <button
+            aria-pressed={activeSubView === 'wms'}
             onClick={() => { setActiveSubView('wms'); onNavigateSubPage?.('inventory-wms'); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'wms'
-                ? 'bg-white text-cyan-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             WMS Operations
           </button>
           <button
+            aria-pressed={activeSubView === 'readers'}
             onClick={() => { setActiveSubView('readers'); onNavigateSubPage?.('inventory-readers'); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'readers'
-                ? 'bg-white text-blue-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             Readers
           </button>
           <button
+            aria-pressed={activeSubView === 'antennas'}
             onClick={() => { setActiveSubView('antennas'); onNavigateSubPage?.('inventory-antennas'); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'antennas'
-                ? 'bg-white text-emerald-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             Antennas
           </button>
@@ -276,7 +252,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
           {activeSubView === 'products' && (
             <button
               onClick={() => setShowCreateProductModal(true)}
-              className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+              className="action-primary"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Product</span>
@@ -286,7 +262,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
           {activeSubView === 'shelves' && (
             <button
               onClick={() => setShowCreateShelfModal(true)}
-              className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+              className="action-primary"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Shelf</span>
@@ -300,7 +276,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                   setAssignTagInitial(null);
                   setShowAssignTagModal(true);
                 }}
-                className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+                className="action-primary"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Assign Tag</span>
@@ -312,7 +288,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                   }
                   setShowMoveModal(true);
                 }}
-                className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+                className="action-secondary"
               >
                 <ArrowRightLeft className="w-3.5 h-3.5" />
                 <span>Log Movement</span>
@@ -334,16 +310,17 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
       {activeSubView === 'products' && (
         <div className="space-y-4">
           {/* Catalog Metrics & Actions Bar */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="work-panel p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center space-x-4 w-full sm:w-auto">
               <div className="relative flex-1 sm:w-80">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
                 <input
                   type="text"
-                  placeholder="Filter products by SKU, title or category..."
+                  aria-label="Search products by SKU, name or category"
+                  placeholder="Search SKU, product or category"
                   value={productSearchQuery}
                   onChange={(e) => setProductSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200/90 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-500 transition"
+                  className="w-full bg-slate-50 border border-[#ebe8e4] rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[var(--utility)] transition"
                 />
               </div>
               <span className="text-xs text-slate-500 font-medium hidden md:inline">
@@ -356,15 +333,15 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                 onClick={() => { setActiveSubView('wms'); onNavigateSubPage?.('inventory-wms'); }}
                 className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
               >
-                Open WMS Operations →
+                Open WMS operations →
               </button>
             </div>
           </div>
 
           {/* Master Product Catalog Table */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+          <div className="work-panel overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="work-table">
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
                     <th className="py-3 px-4">Master SKU</th>
@@ -459,23 +436,25 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
         <div className="space-y-4">
           
           {/* Search & Filter Bar */}
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="work-panel work-toolbar">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
               <input
                 type="text"
-                placeholder="Search by EPC, SKU, or Product Name..."
+                aria-label="Search tags by EPC, SKU or product"
+                placeholder="Search EPC, SKU or product"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-white border border-slate-200/90 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 shadow-xs"
+                className="w-full bg-white border border-[#ebe8e4] rounded-xl pl-10 pr-4 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[var(--utility)] shadow-xs"
               />
             </div>
 
             <div className="flex items-center space-x-2">
               <select
+                aria-label="Filter tags by shelf"
                 value={selectedShelf}
                 onChange={(e) => setSelectedShelf(e.target.value)}
-                className="bg-white border border-slate-200/90 rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none shadow-xs"
+                className="bg-white border border-[#ebe8e4] rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none shadow-xs"
               >
                 <option value="ALL">All Shelves ({shelves.length})</option>
                 {shelves.map((s) => (
@@ -486,9 +465,10 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
               </select>
 
               <select
+                aria-label="Filter tags by status"
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
-                className="bg-white border border-slate-200/90 rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none shadow-xs"
+                className="bg-white border border-[#ebe8e4] rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none shadow-xs"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="IN_PLACE">In-Place</option>
@@ -501,9 +481,9 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
           </div>
 
           {/* Main Inventory Table */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+          <div className="work-panel overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="work-table">
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
                     <th className="py-3 px-4">Tag EPC</th>
@@ -618,7 +598,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
 
       {/* View: Shelves (Separate Management) */}
       {activeSubView === 'shelves' && (
-        <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+        <div className="work-panel overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
             <div>
               <h3 className="text-sm font-bold text-slate-900">Warehouse Shelves &amp; Zones</h3>
@@ -627,7 +607,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
             <span className="text-xs font-mono text-slate-500">{shelves.length} Total Shelves</span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="work-table">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
                   <th className="py-3 px-4">Shelf Code</th>
@@ -734,7 +714,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
       {/* Movement Modal */}
       {showMoveModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4 text-xs">
+          <div className="form-panel w-full max-w-md p-6 space-y-4 text-xs">
             <h3 className="text-base font-bold text-slate-900 flex items-center space-x-2">
               <ArrowRightLeft className="w-4 h-4 text-blue-600" />
               <span>Record Authorized Inventory Movement</span>
@@ -794,7 +774,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 shadow-xs transition"
+                  className="action-primary"
                 >
                   Authorize Movement
                 </button>

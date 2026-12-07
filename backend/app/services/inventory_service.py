@@ -48,11 +48,11 @@ class InventoryService:
             .all()
         )
         status_map = {row[0]: row[1] for row in status_rows}
-        in_place_count = status_map.get("IN_PLACE", 0)
+        in_place_count = status_map.get("IN_PLACE", 0) + status_map.get("present_ok", 0)
         misplaced_count = status_map.get("MISPLACED", 0)
         likely_missing_count = status_map.get("LIKELY_MISSING", 0)
-        possible_unread_count = status_map.get("POSSIBLE_UNREAD", 0)
-        ambiguous_count = status_map.get("AMBIGUOUS", 0)
+        possible_unread_count = status_map.get("POSSIBLE_UNREAD", 0) + status_map.get("likely_unread", 0)
+        ambiguous_count = status_map.get("AMBIGUOUS", 0) + status_map.get("uncertain_verify", 0)
 
         pending_verification_count = db.query(Discrepancy).filter(
             Discrepancy.status.in_(["NEW", "AI_ANALYZED", "PENDING_VERIFICATION"]),
@@ -88,11 +88,11 @@ class InventoryService:
 
         # Status distribution donut data
         status_distribution = [
-            {"name": "Correctly Located", "count": in_place_count, "color": "#10b981"},
-            {"name": "Misplaced", "count": misplaced_count, "color": "#f59e0b"},
-            {"name": "Likely Missing", "count": likely_missing_count, "color": "#ef4444"},
-            {"name": "Possible Unread", "count": possible_unread_count, "color": "#6366f1"},
-            {"name": "Ambiguous Location", "count": ambiguous_count, "color": "#8b5cf6"}
+            {"name": "Correctly Located", "count": in_place_count, "color": "#0891b2"},
+            {"name": "Misplaced", "count": misplaced_count, "color": "#dc2626"},
+            {"name": "Likely Missing", "count": likely_missing_count, "color": "#64748b"},
+            {"name": "Possible Unread", "count": possible_unread_count, "color": "#cbd5e1"},
+            {"name": "Ambiguous Location", "count": ambiguous_count, "color": "#d97706"}
         ]
 
         # Shelf distribution in grouped queries
@@ -101,6 +101,7 @@ class InventoryService:
             .join(Zone, Shelf.zone_id == Zone.id)
             .join(Warehouse, Zone.warehouse_id == Warehouse.id)
             .filter(cls._tenant_filter(Warehouse, cid))
+            .order_by(Shelf.id.asc())
             .all()
         )
         exp_rows = (
@@ -121,8 +122,8 @@ class InventoryService:
 
         mis_rows = db.query(Inventory.observed_location_id, func.count(Inventory.id)).filter(
             cls._tenant_filter(Inventory, cid),
+            Inventory.status == "MISPLACED",
             Inventory.observed_location_id.isnot(None),
-            Inventory.observed_location_id != Inventory.expected_location_id
         ).group_by(Inventory.observed_location_id).all()
         mis_map = {r[0]: r[1] for r in mis_rows}
 
@@ -137,24 +138,36 @@ class InventoryService:
                 "capacity": s.capacity
             })
 
-        # Discrepancy trends computed dynamically
+        # Discrepancy trends computed from real tenant-scoped Discrepancy timestamps
         now = datetime.now(timezone.utc)
         discrepancy_trends = []
-        hour_checkpoints = [(-8, "08:00"), (-6, "10:00"), (-4, "12:00"), (-2, "14:00"), (-1, "16:00")]
-        
-        for offset_hrs, label in hour_checkpoints:
+        for offset_hrs in (-8, -6, -4, -2, -1):
             t_check = now + timedelta(hours=offset_hrs)
-            historical_discs = db.query(Discrepancy).filter(
-                Discrepancy.created_at <= t_check,
-                (Discrepancy.resolved_at.is_(None) | (Discrepancy.resolved_at > t_check))
-            ).count()
+            t_check_naive = t_check.replace(tzinfo=None)
+            label = t_check.astimezone().strftime("%H:%M")
+            hist_rows = (
+                db.query(Discrepancy.discrepancy_type, func.count(Discrepancy.id))
+                .filter(
+                    cls._tenant_filter(Discrepancy, cid),
+                    Discrepancy.created_at <= t_check_naive,
+                    (Discrepancy.resolved_at.is_(None) | (Discrepancy.resolved_at > t_check_naive)),
+                )
+                .group_by(Discrepancy.discrepancy_type)
+                .all()
+            )
+            h_map = {r[0]: r[1] for r in hist_rows}
+            h_mis = h_map.get("MISPLACED", 0)
+            h_miss = h_map.get("LIKELY_MISSING", 0)
+            h_unr = h_map.get("POSSIBLE_UNREAD", 0) + h_map.get("likely_unread", 0)
+            h_amb = h_map.get("AMBIGUOUS", 0) + h_map.get("uncertain_verify", 0)
+            h_open = h_mis + h_miss + h_unr + h_amb
             discrepancy_trends.append({
                 "timestamp": label,
-                "in_place": max(0, total_tracked - historical_discs),
-                "misplaced": max(0, min(misplaced_count, int(historical_discs * 0.6))),
-                "missing": max(0, min(likely_missing_count, int(historical_discs * 0.3))),
-                "unread": max(0, min(possible_unread_count, int(historical_discs * 0.1))),
-                "ambiguous": max(0, min(ambiguous_count, int(historical_discs * 0.1)))
+                "in_place": max(0, total_tracked - h_open),
+                "misplaced": h_mis,
+                "missing": h_miss,
+                "unread": h_unr,
+                "ambiguous": h_amb,
             })
             
         discrepancy_trends.append({

@@ -184,7 +184,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="form-panel w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
@@ -265,7 +265,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onChange={(e) => setBrandName(e.target.value)}
                       placeholder="e.g. Inventory AIoT"
                       required
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                     />
                   </div>
                   <div>
@@ -275,7 +275,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={brandSubtitle}
                       onChange={(e) => setBrandSubtitle(e.target.value)}
                       placeholder="e.g. Reconciliation & Diagnostics"
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                     />
                   </div>
                 </div>
@@ -289,7 +289,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onChange={(e) => setCompanyName(e.target.value)}
                       placeholder="e.g. Main Logistics Distribution Facility #4"
                       required
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                     />
                   </div>
                   <div>
@@ -299,7 +299,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={facilityCode}
                       onChange={(e) => setFacilityCode(e.target.value)}
                       placeholder="e.g. FAC-04"
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                     />
                   </div>
                 </div>
@@ -311,7 +311,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={systemTitle}
                     onChange={(e) => setSystemTitle(e.target.value)}
                     placeholder="e.g. Intelligent Inventory Reconciliation & Misplacement Detection System"
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                   />
                 </div>
               </div>
@@ -319,7 +319,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex justify-end space-x-2">
                 <button
                   type="submit"
-                  className="flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-xs transition"
+                  className="action-primary"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Save Branding Changes</span>
@@ -348,7 +348,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={apiHost}
                       onChange={(e) => setApiHost(e.target.value)}
                       placeholder="e.g. http://localhost:8000 (leave blank for default)"
-                      className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500"
+                      className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                     />
                     <button
                       type="button"
@@ -387,7 +387,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={wsHost}
                     onChange={(e) => setWsHost(e.target.value)}
                     placeholder="e.g. ws://localhost:8000/ws/rfid-events (leave blank to auto-detect)"
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                   />
                 </div>
               </div>
@@ -408,7 +408,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-xs transition"
+                  className="action-primary"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Save Endpoint Settings</span>
@@ -439,7 +439,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onChange={(e) => setUserName(e.target.value)}
                         placeholder="e.g. Sarah Jenkins"
                         required
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                       />
                     </div>
                     <div>
@@ -450,7 +450,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onChange={(e) => setUserEmail(e.target.value)}
                         placeholder="e.g. admin@warehouse.io"
                         required
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                       />
                     </div>
                   </div>
@@ -461,7 +461,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <select
                         value={userRole}
                         onChange={(e) => setUserRole(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                       >
                         <option value="Administrator">Administrator</option>
                         <option value="Warehouse Manager">Warehouse Manager</option>
@@ -476,7 +476,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         value={userToken}
                         onChange={(e) => setUserToken(e.target.value)}
                         placeholder="JWT token (optional)"
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-[var(--utility)]"
                       />
                     </div>
                   </div>
@@ -485,7 +485,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex justify-end">
                   <button
                     type="submit"
-                    className="flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-xs transition"
+                    className="action-primary"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>Save User Profile</span>
@@ -620,7 +620,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <button
                       onClick={() => handleRetrain(m.id)}
                       disabled={retrainingId === m.id}
-                      className="flex items-center space-x-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition self-start sm:self-auto disabled:opacity-50"
+                      className="action-primary self-start sm:self-auto"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${retrainingId === m.id ? 'animate-spin' : ''}`} />
                       <span>{retrainingId === m.id ? 'Retraining...' : 'Retrain on Verified Truth'}</span>

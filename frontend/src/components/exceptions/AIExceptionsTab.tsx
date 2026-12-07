@@ -34,6 +34,8 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
   const [selectedException, setSelectedException] = useState<DiscrepancyItem | null>(null);
   const [activeSubView, setActiveSubView] = useState<'discrepancies' | 'actions' | 'ground-truth' | 'alerts'>('discrepancies');
 
+  const [loadError, setLoadError] = useState(false);
+
   // Modals
   const [showVerificationModal, setShowVerificationModal] = useState(false);
   const [showBatchModal, setShowBatchModal] = useState(false);
@@ -59,6 +61,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
     if (!silent) setLoading(true);
     try {
       const data = await api.getExceptions();
+      setLoadError(false);
       setExceptions(data);
       setSelectedException((prev) => {
         if (prev) {
@@ -68,6 +71,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
         return data.length > 0 ? data[0] : null;
       });
     } catch (err) {
+      setLoadError(true);
       console.error('Error fetching exceptions:', err);
     } finally {
       if (!silent) setLoading(false);
@@ -82,51 +86,35 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Subnavigation Tabs */}
-      <div className="bg-white border border-slate-200/90 p-3 rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
+      <div className="work-panel work-toolbar">
+        <div className="subnav module-nav">
           <button
+            aria-pressed={activeSubView === 'discrepancies'}
             onClick={() => handleSubNav('discrepancies', 'exceptions-discrepancies')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'discrepancies'
-                ? 'bg-white text-slate-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
             <span>Discrepancies ({exceptions.length})</span>
           </button>
 
           <button
+            aria-pressed={activeSubView === 'actions'}
             onClick={() => handleSubNav('actions', 'exceptions-actions')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'actions'
-                ? 'bg-white text-emerald-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             <span>Verification & Actions</span>
           </button>
 
           <button
+            aria-pressed={activeSubView === 'ground-truth'}
             onClick={() => handleSubNav('ground-truth', 'exceptions-ground-truth')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'ground-truth'
-                ? 'bg-white text-purple-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             <Layers className="w-3.5 h-3.5 text-purple-600" />
             <span>Session & Ground Truth</span>
           </button>
 
           <button
+            aria-pressed={activeSubView === 'alerts'}
             onClick={() => handleSubNav('alerts', 'exceptions-alerts')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeSubView === 'alerts'
-                ? 'bg-white text-rose-900 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
           >
             <Bell className="w-3.5 h-3.5 text-rose-600" />
             <span>Alerts &amp; Faults</span>
@@ -140,7 +128,9 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
       </div>
 
       {/* Render Sub-Page View */}
-      {activeSubView === 'discrepancies' && (
+      <div hidden={activeSubView !== 'discrepancies'}>
+        {loadError && <p role="status" className="tone-warn rounded-xl p-3 text-sm">Exception updates unavailable. <button className="underline" onClick={() => loadExceptions(true)}>Retry</button></p>}
+        {(!loadError || exceptions.length > 0) && (
         <DiscrepanciesListView
           exceptions={exceptions}
           loading={loading}
@@ -150,8 +140,8 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
           onNavigateDetail={(subId) => {
             if (subId === 'exceptions-actions') handleSubNav('actions', 'exceptions-actions');
           }}
-        />
-      )}
+        />)}
+      </div>
 
       {activeSubView === 'actions' && (
         <VerificationActionsView
@@ -180,9 +170,9 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
       )}
 
       {/* Verification Modal */}
-      {selectedException && (
+      {showVerificationModal && selectedException && (
         <VerificationModal
-          isOpen={showVerificationModal}
+          key={selectedException.id}
           onClose={() => setShowVerificationModal(false)}
           discrepancy={selectedException}
           shelves={shelves}

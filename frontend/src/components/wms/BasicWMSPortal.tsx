@@ -19,7 +19,6 @@ import {
   Filter,
   Radio,
   LogOut,
-  Menu,
   LayoutDashboard
 } from 'lucide-react';
 import { api, subscribeRealtimeSync } from '../../services/api';
@@ -43,7 +42,6 @@ interface BasicWMSPortalProps {
 
 export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false }) => {
   const { settings, logout } = useAppSettings();
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [tags, setTags] = useState<RFIDTagItem[]>([]);
   const [products, setProducts] = useState<ProductItem[]>([]);
@@ -362,7 +360,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
           {!embedded && (
           <aside className="lg:col-span-3 space-y-4">
             {/* Shelves Card */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+            <div className="work-panel overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
                 <div className="flex items-center space-x-2">
                   <Layers className="w-3.5 h-3.5 text-blue-600" />
@@ -470,7 +468,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
             </div>
 
             {/* Products / Cartons Card */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+            <div className="work-panel overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
                 <div className="flex items-center space-x-2">
                   <Package className="w-3.5 h-3.5 text-blue-600" />
@@ -569,37 +567,33 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
             {/* Quick Assign Card */}
             <form
               onSubmit={handleAssignSubmit}
-              className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs space-y-3"
+              className="work-panel p-4 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center space-x-2">
-                  <span className="w-2 h-2 rounded-full bg-blue-600" />
+                  <span className="w-2 h-2 rounded-full bg-[var(--action)]" />
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
                     Quick Tag Assignment
                   </h2>
                 </div>
-                <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                <div className="subnav">
                   <button
                     type="button"
+                    aria-pressed={!customEpcMode}
                     onClick={() => {
                       setCustomEpcMode(false);
                       setFormEpc('');
                     }}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition cursor-pointer ${
-                      !customEpcMode ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                    }`}
                   >
                     Live Tags
                   </button>
                   <button
                     type="button"
+                    aria-pressed={customEpcMode}
                     onClick={() => {
                       setCustomEpcMode(true);
                       setFormEpc('');
                     }}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition cursor-pointer ${
-                      customEpcMode ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                    }`}
                   >
                     Manual EPC
                   </button>
@@ -690,7 +684,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                   <button
                     type="submit"
                     disabled={savingForm || products.length === 0 || shelves.length === 0}
-                    className="w-full px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs transition cursor-pointer disabled:opacity-50 shadow-2xs"
+                    className="action-primary w-full"
                   >
                     {savingForm ? '...' : 'Assign'}
                   </button>
@@ -699,7 +693,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
             </form>
 
             {/* Tag Directory Table */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+            <div className="work-panel overflow-hidden">
               {/* Filter Toolbar */}
               <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
                 <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
@@ -782,7 +776,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                   <button
                     type="submit"
                     disabled={savingBulk}
-                    className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold cursor-pointer transition"
+                    className="action-primary"
                   >
                     {savingBulk ? 'Applying...' : 'Apply to Selected'}
                   </button>
@@ -797,7 +791,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
               )}
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="work-table">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
                       <th className="py-2.5 px-3 w-9">
@@ -958,7 +952,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                                     type="button"
                                     onClick={() => handleSaveRow(item.epc)}
                                     disabled={isSaving}
-                                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-[11px] font-semibold transition cursor-pointer shadow-2xs"
+                                    className="action-primary"
                                   >
                                     {isSaving ? 'Saving...' : 'Save'}
                                   </button>
@@ -1073,75 +1067,27 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans antialiased selection:bg-blue-600 selection:text-white">
-      {isMobileSidebarOpen && (
-        <div
-          onClick={() => setIsMobileSidebarOpen(false)}
-          className="fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-xs lg:hidden"
-        />
-      )}
-      <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-[#0B132B] border-r border-slate-800/80 flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 text-slate-300 ${
-          isMobileSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
-        }`}
-      >
-        <div className="flex flex-col flex-1 overflow-y-auto sidebar-scroll">
-          <div className="p-4 border-b border-slate-800/80">
-            <div className="flex items-center space-x-3">
-              {settings.logoUrl ? (
-                <img
-                  src={settings.logoUrl}
-                  alt={settings.companyName || settings.brandName}
-                  className="w-9 h-9 rounded-xl object-cover bg-white/10 border border-slate-700 shadow-lg flex-shrink-0"
-                />
-              ) : (
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/20 flex-shrink-0">
-                  <Radio className="w-5 h-5 text-white" />
-                </div>
-              )}
-              <div className="overflow-hidden">
-                <span className="font-bold text-white text-sm tracking-tight truncate block">
-                  {settings.companyName || settings.brandName}
-                </span>
-                <p className="text-[10px] text-blue-400 font-medium truncate">
-                  {settings.brandName} • WMS Console
-                </p>
-              </div>
-            </div>
+    <div className="workspace min-h-screen">
+      <header className="topbar flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+        <div className="flex items-center gap-3">
+          {settings.logoUrl
+            ? <img src={settings.logoUrl} alt="" className="size-9 rounded-xl object-contain" />
+            : <span className="metric-icon tone-brand"><Radio size={18} /></span>}
+          <div>
+            <strong className="block text-sm">{settings.companyName || settings.brandName}</strong>
+            <span className="text-xs text-slate-500">{settings.currentUser?.name || 'Operator'} · {settings.currentUser?.role || 'Warehouse operator'}</span>
           </div>
-          <nav className="px-2.5 py-3 space-y-1 text-xs">
-            <a
-              href="/"
-              className="flex items-center space-x-2.5 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition font-medium"
-            >
-              <LayoutDashboard className="w-4 h-4 text-sky-400" />
-              <span>Back to Dashboard</span>
-            </a>
-          </nav>
         </div>
-        <div className="p-3 border-t border-slate-800/80 flex items-center justify-between">
-          <div className="min-w-0">
-            <div className="text-xs font-semibold text-white truncate">
-              {settings.currentUser?.name || 'Operator'}
-            </div>
-            <div className="text-[10px] text-slate-400 truncate">
-              {settings.currentUser?.role || 'Warehouse Operator'}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={logout}
-            title="Log Out"
-            className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 transition cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
-      </aside>
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">{content}</main>
-        <Footer />
-      </div>
+        <nav aria-label="WMS navigation" className="flex items-center gap-2">
+          <a href="/" className="action-secondary"><LayoutDashboard size={16} /> Back to dashboard</a>
+          <button type="button" onClick={logout} title="Log out" aria-label="Log out" className="action-secondary"><LogOut size={16} /></button>
+        </nav>
+      </header>
+      <main className="workspace-main">
+        <div className="page-heading"><h1>WMS operations</h1></div>
+        {content}
+      </main>
+      <Footer />
     </div>
   );
 };

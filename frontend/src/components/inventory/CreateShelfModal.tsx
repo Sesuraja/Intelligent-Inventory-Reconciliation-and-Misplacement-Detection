@@ -54,7 +54,7 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-md overflow-hidden">
+      <div className="form-panel w-full max-w-md overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
@@ -67,6 +67,7 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
             </div>
           </div>
           <button
+            aria-label="Close dialog"
             onClick={onClose}
             className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition"
           >
@@ -91,7 +92,7 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
               placeholder="e.g. SHELF_E, BAY_05"
               value={shelfCode}
               onChange={(e) => setShelfCode(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               required
             />
             <span className="text-[10px] text-slate-400 mt-1 block">
@@ -106,7 +107,7 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
               placeholder="e.g. Shelf E - High Velocity Rack"
               value={shelfName}
               onChange={(e) => setShelfName(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
             />
           </div>
 
@@ -119,7 +120,7 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
                 max="200"
                 value={capacity}
                 onChange={(e) => setCapacity(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               />
             </div>
             <div>
@@ -127,7 +128,7 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
               <select
                 value={categoryRestriction}
                 onChange={(e) => setCategoryRestriction(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               >
                 <option value="ALL">Any Category</option>
                 <option value="Electronics">Electronics</option>
@@ -148,7 +149,7 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
               <select
                 value={selectedAntennaId}
                 onChange={(e) => setSelectedAntennaId(Number(e.target.value))}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               >
                 <option value={0}>Unassigned (Assign later)</option>
                 {antennas.map((a) => (
@@ -171,7 +172,7 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-xs flex items-center space-x-1.5 transition disabled:opacity-50"
+              className="action-primary"
             >
               {submitting ? <span>Creating...</span> : <><Check className="w-3.5 h-3.5" /><span>Create Shelf</span></>}
             </button>
