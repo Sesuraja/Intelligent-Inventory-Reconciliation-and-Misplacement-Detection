@@ -45,7 +45,7 @@ const pages: Record<NavigationTab, [string, string, React.ComponentType<{ size?:
 export function PageHeading({ tab }: { tab: NavigationTab }) {
   const [title, description, Icon] = pages[tab];
   return (
-    <section className="relative mb-5 overflow-hidden rounded-[20px] border border-[#f5b496] bg-[#ff4f05] text-white shadow-sm">
+    <section className="relative mb-5 overflow-hidden rounded-[20px] border border-[#ffb894] bg-[#ff5500] text-white shadow-sm">
       <img
         src="/warehouse-login-hero.jpg?v=3"
         alt=""
@@ -54,7 +54,7 @@ export function PageHeading({ tab }: { tab: NavigationTab }) {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#ff4f05] via-[#ff5e1a]/95 to-[#ff7a3d]/35"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#ff5500] via-[#ff661a]/95 to-[#ff7a33]/35"
       />
       <div className="relative z-10 flex items-center gap-3.5 px-4 py-3.5 sm:gap-4 sm:px-7 sm:py-5">
         <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/15 backdrop-blur-xs sm:size-11 sm:rounded-2xl">
@@ -135,7 +135,7 @@ export const Header: React.FC<HeaderProps> = ({
               title={soundEnabled ? 'Mute Anomaly Alert Sound' : 'Enable Anomaly Alert Sound'}
               className={`p-2 rounded-full border transition cursor-pointer ${
                 soundEnabled
-                  ? 'bg-[#fff0e7] text-[#ff4f05] border-[#f4cbb4] hover:bg-[#ffe4d4]'
+                  ? 'bg-[#fff3eb] text-[#ff5500] border-[#ffd1b3] hover:bg-[#ffe4d4]'
                   : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -154,13 +154,13 @@ export const Header: React.FC<HeaderProps> = ({
               title="Active Anomaly Notifications"
               className={`relative p-2 rounded-full border transition cursor-pointer ${
                 totalAlerts > 0
-                  ? 'bg-[#fff0e7] text-[#ff4f05] border-[#f4cbb4] hover:bg-[#ffe4d4]'
+                  ? 'bg-[#fff3eb] text-[#ff5500] border-[#ffd1b3] hover:bg-[#ffe4d4]'
                   : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-800'
               }`}
             >
               <Bell className="w-4 h-4" />
               {totalAlerts > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff4f05] text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff5500] text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-xs">
                   {totalAlerts}
                 </span>
               )}
@@ -237,7 +237,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={onRefresh}
               title="Refresh Data"
-              className="p-2 text-slate-500 hover:text-[#ff4f05] hover:bg-[#fff0e7] rounded-full transition"
+              className="p-2 text-slate-500 hover:text-[#ff5500] hover:bg-[#fff3eb] rounded-full transition"
             >
               <RefreshCw className="w-4 h-4" />
             </button>

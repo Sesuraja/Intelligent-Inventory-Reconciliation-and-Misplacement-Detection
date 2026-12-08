@@ -215,7 +215,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
       <div className="work-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <Layers className="w-5 h-5 text-[#ff4f05]" />
+            <Layers className="w-5 h-5 text-[#ff5500]" />
             <h3 className="text-base font-bold text-slate-900">Reconciliation ledger</h3>
           </div>
           <p className="text-slate-500 text-[11px] mt-1">
@@ -241,7 +241,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-700 uppercase tracking-wider mr-1">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#ff4f05]" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#ff5500]" />
               <span>Report filters</span>
             </span>
 
@@ -318,7 +318,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               onClick={() => setShowColumnPicker((v) => !v)}
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
                 showColumnPicker
-                  ? 'bg-[#fff0e7] border-[#f4cbb4] text-[#b13a09]'
+                  ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                   : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
               }`}
             >

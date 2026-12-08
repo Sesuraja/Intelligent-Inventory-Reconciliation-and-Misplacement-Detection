@@ -60,7 +60,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
 
         <div className="flex items-center space-x-2 text-xs font-mono">
           <span className="text-slate-500">Unresolved</span>
-          <span className="font-bold text-white bg-[#ff4f05] px-2.5 py-0.5 rounded-full">
+          <span className="font-bold text-white bg-[#ff5500] px-2.5 py-0.5 rounded-full">
             {exceptions.length} Active
           </span>
         </div>
@@ -140,8 +140,8 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                     <tr
                       key={exc.id}
                       onClick={() => onSelectException(exc)}
-                      className={`hover:bg-[#fff0e7]/40 cursor-pointer transition ${
-                        isSelected ? 'bg-[#fff0e7]/70 font-semibold' : ''
+                      className={`hover:bg-[#fff3eb]/40 cursor-pointer transition ${
+                        isSelected ? 'bg-[#fff3eb]/70 font-semibold' : ''
                       }`}
                     >
                       <td className="py-3 px-4 font-mono font-bold text-slate-900">
@@ -158,7 +158,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                             Workflow: <strong className="uppercase text-slate-700">{exc.workflow_status || exc.status}</strong>
                           </span>
                           {exc.is_simulated && (
-                            <span className="inline-block bg-[#fff0e7] text-[#b13a09] text-[9px] font-bold px-1.5 py-0.2 rounded w-max">
+                            <span className="inline-block bg-[#fff3eb] text-[#b83b00] text-[9px] font-bold px-1.5 py-0.2 rounded w-max">
                               SIMULATED
                             </span>
                           )}

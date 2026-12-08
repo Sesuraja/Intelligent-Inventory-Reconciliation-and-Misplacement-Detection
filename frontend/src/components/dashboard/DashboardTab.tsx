@@ -14,11 +14,11 @@ const statusColors: Record<string, string> = {
   'Misplaced': '#dc2626',
   'Likely Missing': '#f59e0b',
   'Possible Unread': '#94a3b8',
-  'Ambiguous Location': '#ff4f05',
+  'Ambiguous Location': '#ff5500',
 };
 
 const shelfSeries = [
-  { key: 'expected_count', label: 'Expected', color: '#ff4f05' },
+  { key: 'expected_count', label: 'Expected', color: '#ff5500' },
   { key: 'observed_count', label: 'Observed', color: '#f59e0b' },
   { key: 'misplaced_count', label: 'Misplaced', color: '#dc2626' },
 ];
@@ -64,11 +64,11 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
 
   const review = hasModuleAccess('exceptions');
   const metrics = [
-    { label: 'Registered tags', count: kpis.total_tags, detail: kpis.total_products + ' master SKUs', icon: Package, iconColor: 'text-[#ff4f05]', barColor: '#ff4f05' },
+    { label: 'Registered tags', count: kpis.total_tags, detail: kpis.total_products + ' master SKUs', icon: Package, iconColor: 'text-[#ff5500]', barColor: '#ff5500' },
     { label: 'In place', count: kpis.correctly_located, detail: 'On expected shelf', icon: CheckCircle2, iconColor: 'text-[#0fbc5f]', barColor: '#0fbc5f' },
     { label: 'Misplaced', count: kpis.misplaced, detail: 'Wrong shelf detected', icon: MapPin, iconColor: 'text-[#dc2626]', barColor: '#dc2626', filter: 'MISPLACED' },
     { label: 'Likely missing', count: kpis.likely_missing, detail: 'Awaiting check', icon: Search, iconColor: 'text-[#f59e0b]', barColor: '#f59e0b', filter: 'LIKELY_MISSING' },
-    { label: 'Ambiguous', count: kpis.ambiguous, detail: 'Conflicting reads', icon: GitBranch, iconColor: 'text-[#ff702f]', barColor: '#ff702f', filter: 'AMBIGUOUS' },
+    { label: 'Ambiguous', count: kpis.ambiguous, detail: 'Conflicting reads', icon: GitBranch, iconColor: 'text-[#ff7a33]', barColor: '#ff7a33', filter: 'AMBIGUOUS' },
   ];
 
   const distribution = status_distribution.map((item) => ({
@@ -268,7 +268,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
               {review && (
                 <button
                   onClick={() => onNavigateTab('exceptions')}
-                  className="rounded-full p-2 text-[#ff4f05] transition-colors hover:bg-[#fff0e7]"
+                  className="rounded-full p-2 text-[#ff5500] transition-colors hover:bg-[#fff3eb]"
                   aria-label="Open verification and exceptions"
                 >
                   <ArrowUpRight size={17} />
@@ -292,15 +292,15 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
               </ul>
             ) : (
               <div className="mt-4 rounded-2xl bg-[var(--inset)] p-4 text-sm">
-                <ClipboardCheck size={18} className="mb-2 text-[#ff4f05]" />
+                <ClipboardCheck size={18} className="mb-2 text-[#ff5500]" />
                 <strong className="text-[#222222]">No verifications yet</strong>
                 <p className="mt-1 text-xs text-slate-500">Completed shelf checks appear here with the EPC and operator.</p>
               </div>
             )}
           </div>
 
-          <div className="rounded-2xl border border-[#f4cbb4] bg-[#fff5ef] p-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#ff4f05]">
+          <div className="rounded-2xl border border-[#ffd1b3] bg-[#fdf5f5] p-4">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#ff5500]">
               <Sparkles size={14} />
               <span>AI Optimization Insight</span>
             </div>
@@ -312,7 +312,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
             {review && (kpis.misplaced > 0 || kpis.ambiguous > 0) && (
               <button
                 onClick={() => onNavigateTab('exceptions')}
-                className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#ff4f05] hover:underline"
+                className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#ff5500] hover:underline"
               >
                 <span>Review exceptions</span>
                 <ArrowUpRight size={13} />

@@ -92,7 +92,7 @@ class InventoryService:
             {"name": "Misplaced", "count": misplaced_count, "color": "#dc2626"},
             {"name": "Likely Missing", "count": likely_missing_count, "color": "#f59e0b"},
             {"name": "Possible Unread", "count": possible_unread_count, "color": "#94a3b8"},
-            {"name": "Ambiguous Location", "count": ambiguous_count, "color": "#ff4f05"}
+            {"name": "Ambiguous Location", "count": ambiguous_count, "color": "#a31b21"}
         ]
 
         # Shelf distribution in grouped queries

@@ -41,7 +41,7 @@ const CATEGORY_LABELS: Record<HistoryCategory, string> = {
 const CATEGORY_BADGE_CLASS: Record<string, string> = {
   reconciliation: 'bg-blue-50 text-blue-700 border-blue-200',
   movements: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  tag_assignments: 'bg-[#fff0e7] text-[#b13a09] border-[#f4cbb4]',
+  tag_assignments: 'bg-[#fff3eb] text-[#b83b00] border-[#ffd1b3]',
   verifications: 'bg-amber-50 text-amber-700 border-amber-200',
   audit: 'bg-slate-100 text-slate-700 border-slate-200',
 };
@@ -194,7 +194,7 @@ export const HistoryTab: React.FC = () => {
       <div className="work-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <History className="w-5 h-5 text-[#ff4f05]" />
+            <History className="w-5 h-5 text-[#ff5500]" />
             <h3 className="text-base font-bold text-slate-900">Activity log</h3>
           </div>
           <p className="text-slate-500 text-[11px] mt-1">
@@ -273,7 +273,7 @@ export const HistoryTab: React.FC = () => {
               onClick={() => setShowColumnPicker((v) => !v)}
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
                 showColumnPicker
-                  ? 'bg-[#fff0e7] border-[#f4cbb4] text-[#b13a09]'
+                  ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                   : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -293,7 +293,7 @@ export const HistoryTab: React.FC = () => {
                   key={col.key}
                   className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition ${
                     checked
-                      ? 'bg-[#fff0e7] border-[#f4cbb4] text-[#b13a09]'
+                      ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                       : 'bg-slate-50 border-slate-200 text-slate-500'
                   }`}
                 >
@@ -301,7 +301,7 @@ export const HistoryTab: React.FC = () => {
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleColumn(col.key)}
-                    className="rounded border-slate-300 text-[#ff4f05] focus:ring-0"
+                    className="rounded border-slate-300 text-[#ff5500] focus:ring-0"
                   />
                   <span>{col.label}</span>
                 </label>

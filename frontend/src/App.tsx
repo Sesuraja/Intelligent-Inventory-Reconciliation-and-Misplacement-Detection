@@ -149,6 +149,8 @@ function AuthenticatedApp() {
   };
 
   const wsRef = useRef<WebSocket | null>(null);
+  const wsConnectedRef = useRef<boolean>(false);
+  const wsReconnectTimerRef = useRef<number | null>(null);
   const eventBufferRef = useRef<RFIDEvent[]>([]);
   const flushTimerRef = useRef<number | null>(null);
 
@@ -194,6 +196,9 @@ function AuthenticatedApp() {
       if (flushTimerRef.current) {
         clearTimeout(flushTimerRef.current);
       }
+      if (wsReconnectTimerRef.current) {
+        clearTimeout(wsReconnectTimerRef.current);
+      }
       if (wsRef.current) {
         wsRef.current.close();
       }
@@ -233,7 +238,17 @@ function AuthenticatedApp() {
   };
 
   const refreshRealtimeData = async () => {
+    const token =
+      settings.currentUser?.token ||
+      (typeof window !== 'undefined' ? localStorage.getItem('app_auth_token') : null);
+    if (!token) return;
+
     try {
+      // HTTP polling fallback when WebSocket stream is unavailable (e.g. cPanel Passenger WSGI)
+      if (!wsConnectedRef.current) {
+        await api.syncGateway().catch(() => null);
+      }
+
       const [sumRes, antsRes, rdsRes, shsRes, eventsRes] = await Promise.allSettled([
         api.getDashboardSummary(),
         api.getAntennas(),
@@ -241,8 +256,15 @@ function AuthenticatedApp() {
         api.getShelves(),
         api.getRFIDEvents(50)
       ]);
-      if (sumRes.status === 'fulfilled') receiveSummary(sumRes.value);
-      else setSummaryError(true);
+      if (sumRes.status === 'fulfilled') {
+        receiveSummary(sumRes.value);
+        setIsLiveConnected(true);
+      } else {
+        setSummaryError(true);
+        if (!wsConnectedRef.current) {
+          setIsLiveConnected(false);
+        }
+      }
       if (antsRes.status === 'fulfilled') setAntennas(antsRes.value || []);
       if (rdsRes.status === 'fulfilled') setReaders(rdsRes.value || []);
       if (shsRes.status === 'fulfilled') setShelves(shsRes.value || []);
@@ -251,6 +273,9 @@ function AuthenticatedApp() {
       }
     } catch (err) {
       console.error('Error refreshing realtime data:', err);
+      if (!wsConnectedRef.current) {
+        setIsLiveConnected(false);
+      }
     }
   };
 
@@ -291,6 +316,7 @@ function AuthenticatedApp() {
       wsRef.current = socket;
 
       socket.onopen = () => {
+        wsConnectedRef.current = true;
         setIsLiveConnected(true);
       };
 
@@ -313,12 +339,15 @@ function AuthenticatedApp() {
       };
 
       socket.onclose = () => {
-        setIsLiveConnected(false);
-        setTimeout(initWebSocket, 5000);
+        wsConnectedRef.current = false;
+        if (wsReconnectTimerRef.current) {
+          clearTimeout(wsReconnectTimerRef.current);
+        }
+        wsReconnectTimerRef.current = window.setTimeout(initWebSocket, 30000);
       };
 
       socket.onerror = () => {
-        setIsLiveConnected(false);
+        wsConnectedRef.current = false;
       };
     } catch (err) {
       console.error('WebSocket connection error:', err);

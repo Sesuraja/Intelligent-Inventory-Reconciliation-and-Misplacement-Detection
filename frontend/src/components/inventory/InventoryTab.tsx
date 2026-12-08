@@ -519,7 +519,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                         </td>
                         <td className="py-3 px-4 font-mono">
                           {tagMeta?.carton_id ? (
-                            <span className="px-2 py-0.5 rounded-md bg-[#fff0e7] text-[#b13a09] border border-[#f4cbb4] font-semibold text-[11px]">
+                            <span className="px-2 py-0.5 rounded-md bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3] font-semibold text-[11px]">
                               {tagMeta.carton_id}
                             </span>
                           ) : (

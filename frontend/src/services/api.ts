@@ -498,6 +498,7 @@ export const api = {
 
   // System Lifecycle
   reseedSystem: () => fetchJSON<any>('/system/reseed', { method: 'POST' }),
+  syncGateway: () => fetchJSON<any>('/system/sync-gateway', { method: 'POST' }),
   getSystemHealth: () => fetchJSON<any>('/system/health'),
 
   // Alerts Management Module

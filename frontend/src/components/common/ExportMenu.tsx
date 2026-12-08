@@ -72,9 +72,9 @@ export function ExportMenu({ label, busy, onPdf, onFile }: ExportMenuProps) {
               type="button"
               role="menuitem"
               onClick={() => handleSelect(id)}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#222222] transition-colors hover:bg-[#fff0e7] hover:text-[#ff4f05]"
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#222222] transition-colors hover:bg-[#fff3eb] hover:text-[#ff5500]"
             >
-              <Icon size={15} className="text-[#ff4f05]" aria-hidden="true" />
+              <Icon size={15} className="text-[#ff5500]" aria-hidden="true" />
               <span>{name}</span>
             </button>
           ))}

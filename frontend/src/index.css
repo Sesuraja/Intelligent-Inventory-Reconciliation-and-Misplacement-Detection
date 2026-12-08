@@ -9,16 +9,16 @@
   --control-line: #8c8177;
   --ink: #222222;
   --muted-ink: #6b655e;
-  --action: #ff4f05;
-  --action-hover: #e84502;
-  --action-pressed: #b13a09;
-  --brand-tint: #fff0e7;
+  --action: #ff5500;
+  --action-hover: #e04800;
+  --action-pressed: #b83b00;
+  --brand-tint: #fff3eb;
   --peach: #ff9f76;
-  --utility: #ff4f05;
-  --utility-light: #ff702f;
+  --utility: #ff5500;
+  --utility-light: #ff7a33;
   --online: #0fbc5f;
   --alert: #dc2626;
-  --expected: #ff4f05;
+  --expected: #ff5500;
   --observed: #f59e0b;
   --misplaced: #dc2626;
   --ambiguous: #d97706;
@@ -43,13 +43,13 @@
   --color-slate-700: #3f3b36;
   --color-slate-800: #2d2a26;
   --color-slate-900: #222222;
-  --color-blue-50: #fff0e7;
-  --color-blue-100: #ffe0cf;
-  --color-blue-200: #ffbfa0;
-  --color-blue-500: #ff702f;
-  --color-blue-600: #ff4f05;
-  --color-blue-700: #e54604;
-  --color-blue-800: #b13a09;
+  --color-blue-50: #fff3eb;
+  --color-blue-100: #ffe4d4;
+  --color-blue-200: #ebaeb1;
+  --color-blue-500: #ff7a33;
+  --color-blue-600: #ff5500;
+  --color-blue-700: #e04800;
+  --color-blue-800: #b83b00;
 }
 
 body {
@@ -146,7 +146,7 @@ button:disabled { cursor: not-allowed; }
   font-size: 13.5px;
   font-weight: 600;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgb(255 79 5 / 20%);
+  box-shadow: 0 4px 12px rgb(255 85 0 / 20%);
   transition: background-color 150ms, transform 150ms;
 }
 .rail-split-cta:hover { background: var(--action-hover); }
@@ -180,17 +180,17 @@ button:disabled { cursor: not-allowed; }
 }
 .company-brand-mark.has-icon,
 .company-brand-mark:has(svg) {
-  background: #fff5ef;
-  border-color: #f6cbb3;
-  color: #ff4f05;
+  background: #fdf5f5;
+  border-color: #ffd1b3;
+  color: #ff5500;
 }
 .company-brand-mark.has-image {
   padding: 3px;
-  background: #fff5ef;
-  border-color: #f6cbb3;
+  background: #fdf5f5;
+  border-color: #ffd1b3;
 }
 .company-brand-mark.has-image img {
-  filter: hue-rotate(163deg) saturate(1.75) brightness(1.03);
+  filter: hue-rotate(142deg) saturate(1.85) brightness(0.88);
 }
 .company-brand-mark img { width: 100%; height: 100%; object-fit: contain; border-radius: 7px; }
 .company-brand-type { display: grid; min-width: 0; gap: 1px; align-content: center; }
@@ -238,7 +238,7 @@ button:disabled { cursor: not-allowed; }
   background: var(--action);
   color: #ffffff;
   font-weight: 650;
-  box-shadow: 0 4px 12px rgb(255 79 5 / 24%);
+  box-shadow: 0 4px 12px rgb(255 85 0 / 24%);
 }
 .rail-link[aria-current=page] svg { color: #ffffff; }
 
@@ -377,7 +377,7 @@ button.metric:hover { border-color: #d6cec3; background: #f6f3ec; }
   background: var(--action);
   color: #ffffff;
   font-weight: 650;
-  box-shadow: 0 2px 8px rgb(255 79 5 / 22%);
+  box-shadow: 0 2px 8px rgb(255 85 0 / 22%);
 }
 .subnav button svg { color: currentColor; flex: none; }
 

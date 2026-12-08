@@ -192,28 +192,27 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
     shelves.length <= 1
       ? 'grid-cols-1 max-w-md mx-auto'
       : shelves.length === 2
-      ? 'grid-cols-1 md:grid-cols-2'
-      : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3';
+        ? 'grid-cols-1 md:grid-cols-2'
+        : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3';
 
   return (
     <div className="space-y-4 text-xs text-slate-800">
       {/* Top Control & Telemetry Strip */}
       <div className="work-panel p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-xl bg-[var(--brand-tint)] border border-[#f4cbb4] text-[var(--action)] flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[var(--brand-tint)] border border-[#ffd1b3] text-[var(--action)] flex items-center justify-center">
             <Box className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center space-x-2">
               <h3 className="text-sm font-bold text-slate-900">
-                {settings.companyName ? `${settings.companyName} — ` : ''}3D Rack &amp; Box Twin
+                {settings.companyName ? `${settings.companyName} — ` : ''}Rack &amp; Box Twin
               </h3>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                  isLiveConnected && antennas.some((a) => a.is_active !== false)
-                    ? 'bg-[#fff0e7] text-[#b13a09] border-[#f4cbb4]'
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${isLiveConnected && antennas.some((a) => a.is_active !== false)
+                    ? 'bg-[#fff3eb] text-[#b83b00] border-[#ffd1b3]'
                     : 'bg-rose-50 text-rose-700 border-rose-200'
-                }`}
+                  }`}
               >
                 {isLiveConnected && antennas.some((a) => a.is_active !== false)
                   ? 'LIVE STREAM'
@@ -221,7 +220,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-slate-500">
-              Live 3D carton bay elevation with real-time blinking RFID tags, antenna overhead beams, and misplacement tracking.
+              Live carton bay elevation with real-time blinking RFID tags, antenna overhead beams, and misplacement tracking.
             </p>
           </div>
         </div>
@@ -272,8 +271,8 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                 <span className="w-2 h-2 rounded-full bg-[#f59e0b] animate-pulse" />
                 <span>Missing / Unread ({counts.missing})</span>
               </span>
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#fff0e7] border border-[#f4cbb4] text-[#ff4f05]">
-                <span className="w-2 h-2 rounded-full bg-[#ff4f05] animate-pulse" />
+              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#fff3eb] border border-[#ffd1b3] text-[#ff5500]">
+                <span className="w-2 h-2 rounded-full bg-[#ff5500] animate-pulse" />
                 <span>Ambiguous ({counts.ambiguous})</span>
               </span>
               <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--line)] text-[var(--ink)] font-mono">
@@ -310,11 +309,10 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                     <div
                       key={shelf.id}
                       onClick={() => setSelectedShelfCode(shelf.shelf_code)}
-                      className={`rounded-2xl border-2 bg-white transition-all cursor-pointer overflow-hidden flex flex-col ${
-                        isShelfSelected
+                      className={`rounded-2xl border-2 bg-white transition-all cursor-pointer overflow-hidden flex flex-col ${isShelfSelected
                           ? 'border-[var(--action)] shadow-[0_12px_28px_-8px_rgba(255,79,5,0.22)]'
                           : 'border-slate-200 hover:border-[#ff9f76] shadow-xs'
-                      }`}
+                        }`}
                     >
                       {/* Overhead Antenna & Rack Header Beam */}
                       <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
@@ -337,11 +335,10 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                             shelfAntennas.map((ant) => (
                               <span
                                 key={ant.id}
-                                className={`px-2 py-0.5 rounded-lg border text-[10px] font-mono font-bold inline-flex items-center space-x-1 ${
-                                  ant.is_active
-                                    ? 'bg-[#fff0e7] border-[#f4cbb4] text-[#b13a09]'
+                                className={`px-2 py-0.5 rounded-lg border text-[10px] font-mono font-bold inline-flex items-center space-x-1 ${ant.is_active
+                                    ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                                     : 'bg-rose-50 border-rose-300 text-rose-700'
-                                }`}
+                                  }`}
                                 title={`UHF Antenna Port ${ant.port_number}`}
                               >
                                 <Wifi className={`w-3 h-3 ${ant.is_active ? 'animate-pulse' : ''}`} />
@@ -356,11 +353,10 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
 
                       {/* Subtle RF Beam Strip */}
                       <div
-                        className={`h-1 w-full ${
-                          hasActiveAntenna
-                            ? 'bg-gradient-to-r from-[#ff4f05] via-[#ff9f76] to-[#ff4f05] opacity-90'
+                        className={`h-1 w-full ${hasActiveAntenna
+                            ? 'bg-gradient-to-r from-[#ff5500] via-[#ff9f76] to-[#ff5500] opacity-90'
                             : 'bg-slate-200'
-                        }`}
+                          }`}
                       />
 
                       {/* Steel Rack Uprights + Shelf Tiers */}
@@ -384,38 +380,38 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
 
                                   const palette = isInPlace
                                     ? {
-                                        top: 'bg-[#a9ebc6] border-[#0fbc5f]',
-                                        front: 'bg-gradient-to-b from-[#e7f7ee] to-[#ccf2dc] border-[#0fbc5f] text-[#047857]',
-                                        side: 'bg-[#6bdca0] border-[#0fbc5f]',
-                                        led: 'bg-[#0fbc5f]',
-                                      }
+                                      top: 'bg-[#a9ebc6] border-[#0fbc5f]',
+                                      front: 'bg-gradient-to-b from-[#e7f7ee] to-[#ccf2dc] border-[#0fbc5f] text-[#047857]',
+                                      side: 'bg-[#6bdca0] border-[#0fbc5f]',
+                                      led: 'bg-[#0fbc5f]',
+                                    }
                                     : isMisplaced
-                                    ? {
+                                      ? {
                                         top: 'bg-[#fca5a5] border-[#dc2626]',
                                         front: 'bg-gradient-to-b from-[#fef2f2] to-[#fee2e2] border-[#dc2626] text-[#991b1b]',
                                         side: 'bg-[#f87171] border-[#dc2626]',
                                         led: 'bg-[#dc2626]',
                                       }
-                                    : isAmbiguous
-                                    ? {
-                                        top: 'bg-[#ff9f76] border-[#ff4f05]',
-                                        front: 'bg-gradient-to-b from-[#fff0e7] to-[#ffd8c4] border-[#ff4f05] text-[#9a2e04]',
-                                        side: 'bg-[#ff702f] border-[#ff4f05]',
-                                        led: 'bg-[#ff4f05]',
-                                      }
-                                    : isUnread
-                                    ? {
-                                        top: 'bg-slate-200 border-[#94a3b8] border-dashed',
-                                        front: 'bg-slate-100/90 border-[#94a3b8] border-dashed text-slate-700',
-                                        side: 'bg-slate-300 border-[#94a3b8] border-dashed',
-                                        led: 'bg-[#94a3b8]',
-                                      }
-                                    : {
-                                        top: 'bg-[#fde68a] border-[#f59e0b] border-dashed',
-                                        front: 'bg-[#fffbeb]/90 border-[#f59e0b] border-dashed text-[#92400e]',
-                                        side: 'bg-[#fcd34d] border-[#f59e0b] border-dashed',
-                                        led: 'bg-[#f59e0b]',
-                                      };
+                                      : isAmbiguous
+                                        ? {
+                                          top: 'bg-[#ff9f76] border-[#ff5500]',
+                                          front: 'bg-gradient-to-b from-[#fff3eb] to-[#ffd8c4] border-[#ff5500] text-[#9a2e04]',
+                                          side: 'bg-[#ff7a33] border-[#ff5500]',
+                                          led: 'bg-[#ff5500]',
+                                        }
+                                        : isUnread
+                                          ? {
+                                            top: 'bg-slate-200 border-[#94a3b8] border-dashed',
+                                            front: 'bg-slate-100/90 border-[#94a3b8] border-dashed text-slate-700',
+                                            side: 'bg-slate-300 border-[#94a3b8] border-dashed',
+                                            led: 'bg-[#94a3b8]',
+                                          }
+                                          : {
+                                            top: 'bg-[#fde68a] border-[#f59e0b] border-dashed',
+                                            front: 'bg-[#fffbeb]/90 border-[#f59e0b] border-dashed text-[#92400e]',
+                                            side: 'bg-[#fcd34d] border-[#f59e0b] border-dashed',
+                                            led: 'bg-[#f59e0b]',
+                                          };
 
                                   return (
                                     <button
@@ -426,9 +422,8 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                                         setSelectedBox(box);
                                         setSelectedShelfCode(shelf.shelf_code);
                                       }}
-                                      className={`relative group text-left transition-all cursor-pointer pt-2 pr-2 ${
-                                        !visible ? 'opacity-20 scale-95' : 'opacity-100 hover:-translate-y-1'
-                                      }`}
+                                      className={`relative group text-left transition-all cursor-pointer pt-2 pr-2 ${!visible ? 'opacity-20 scale-95' : 'opacity-100 hover:-translate-y-1'
+                                        }`}
                                       title={`${box.productName} (${box.epc})`}
                                     >
                                       {/* True 3D Top Lid */}
@@ -438,15 +433,13 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                                       <div className="flex items-stretch">
                                         {/* 3D Front Carton Face */}
                                         <div
-                                          className={`flex-1 min-w-0 border rounded-bl-md px-2 py-2 relative transition ${palette.front} ${
-                                            isSelected ? 'ring-2 ring-[var(--action)] ring-offset-1' : ''
-                                          }`}
+                                          className={`flex-1 min-w-0 border rounded-bl-md px-2 py-2 relative transition ${palette.front} ${isSelected ? 'ring-2 ring-[var(--action)] ring-offset-1' : ''
+                                            }`}
                                         >
                                           {/* Blinking RFID Tag LED */}
                                           <span
-                                            className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${palette.led} ${
-                                              isMisplaced || isAmbiguous || box.isRecentlyPinged ? 'animate-ping' : 'animate-pulse'
-                                            }`}
+                                            className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${palette.led} ${isMisplaced || isAmbiguous || box.isRecentlyPinged ? 'animate-ping' : 'animate-pulse'
+                                              }`}
                                           />
                                           <span
                                             className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${palette.led}`}
@@ -490,7 +483,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center space-x-2">
                 <Activity className="w-4 h-4 text-[var(--action)]" />
-                <h4 className="font-bold text-slate-900 text-xs">3D Box &amp; Tag Inspector</h4>
+                <h4 className="font-bold text-slate-900 text-xs">Box &amp; Tag Inspector</h4>
               </div>
               {selectedBox && <StatusBadge status={selectedBox.status} />}
             </div>
@@ -498,7 +491,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
             {!selectedBox ? (
               <div className="py-10 text-center text-slate-400 space-y-2">
                 <Box className="w-8 h-8 mx-auto text-slate-300" />
-                <p className="text-xs">Click any 3D box on a shelf rack to inspect its RFID tag, expected shelf, and live RSSI.</p>
+                <p className="text-xs">Click any box on a shelf rack to inspect its RFID tag, expected shelf, and live RSSI.</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -508,42 +501,40 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                   <div className="font-mono text-[11px] text-slate-600">SKU: {selectedBox.sku}</div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[var(--brand-tint)]/70 border border-[#f4cbb4] font-mono text-[11px] text-slate-900 break-all">
+                <div className="p-3 rounded-xl bg-[var(--brand-tint)]/70 border border-[#ffd1b3] font-mono text-[11px] text-slate-900 break-all">
                   <span className="text-[9px] uppercase text-[#a13406] font-bold block mb-0.5">RFID Tag EPC</span>
                   {selectedBox.epc}
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 p-2.5 rounded-xl bg-[#fff0e7] border border-[#f4cbb4]">
-                    <span className="text-[10px] uppercase font-bold text-[#ff4f05] block">Expected</span>
-                    <span className="font-mono font-bold text-[#b13a09] text-xs">{selectedBox.expectedShelfCode}</span>
+                  <div className="flex-1 p-2.5 rounded-xl bg-[#fff3eb] border border-[#ffd1b3]">
+                    <span className="text-[10px] uppercase font-bold text-[#ff5500] block">Expected</span>
+                    <span className="font-mono font-bold text-[#b83b00] text-xs">{selectedBox.expectedShelfCode}</span>
                   </div>
                   <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                   <div
-                    className={`flex-1 p-2.5 rounded-xl border ${
-                      selectedBox.status === 'IN_PLACE'
+                    className={`flex-1 p-2.5 rounded-xl border ${selectedBox.status === 'IN_PLACE'
                         ? 'bg-[#e7f7ee] border-[#8ce0b3]'
                         : selectedBox.status === 'MISPLACED'
-                        ? 'bg-[#fef2f2] border-[#fca5a5]'
-                        : selectedBox.status === 'AMBIGUOUS' || selectedBox.status === 'uncertain_verify'
-                        ? 'bg-[#fff0e7] border-[#f4cbb4]'
-                        : selectedBox.status === 'POSSIBLE_UNREAD' || selectedBox.status === 'likely_unread'
-                        ? 'bg-slate-100 border-slate-300'
-                        : 'bg-[#fffbeb] border-[#fcd34d]'
-                    }`}
+                          ? 'bg-[#fef2f2] border-[#fca5a5]'
+                          : selectedBox.status === 'AMBIGUOUS' || selectedBox.status === 'uncertain_verify'
+                            ? 'bg-[#fff3eb] border-[#ffd1b3]'
+                            : selectedBox.status === 'POSSIBLE_UNREAD' || selectedBox.status === 'likely_unread'
+                              ? 'bg-slate-100 border-slate-300'
+                              : 'bg-[#fffbeb] border-[#fcd34d]'
+                      }`}
                   >
                     <span className="text-[10px] uppercase font-bold text-slate-500 block">Observed</span>
-                    <span className={`font-mono font-bold text-xs ${
-                      selectedBox.status === 'IN_PLACE'
+                    <span className={`font-mono font-bold text-xs ${selectedBox.status === 'IN_PLACE'
                         ? 'text-[#047857]'
                         : selectedBox.status === 'MISPLACED'
-                        ? 'text-[#dc2626]'
-                        : selectedBox.status === 'AMBIGUOUS' || selectedBox.status === 'uncertain_verify'
-                        ? 'text-[#ff4f05]'
-                        : selectedBox.status === 'POSSIBLE_UNREAD' || selectedBox.status === 'likely_unread'
-                        ? 'text-[#64748b]'
-                        : 'text-[#d97706]'
-                    }`}>{selectedBox.observedShelfCode}</span>
+                          ? 'text-[#dc2626]'
+                          : selectedBox.status === 'AMBIGUOUS' || selectedBox.status === 'uncertain_verify'
+                            ? 'text-[#ff5500]'
+                            : selectedBox.status === 'POSSIBLE_UNREAD' || selectedBox.status === 'likely_unread'
+                              ? 'text-[#64748b]'
+                              : 'text-[#d97706]'
+                      }`}>{selectedBox.observedShelfCode}</span>
                   </div>
                 </div>
 
@@ -582,11 +573,10 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                   <button
                     key={s.id}
                     onClick={() => setSelectedShelfCode(s.shelf_code)}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
-                      selectedShelfCode === s.shelf_code
-                        ? 'bg-[var(--brand-tint)] border-[#f4cbb4]'
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition cursor-pointer ${selectedShelfCode === s.shelf_code
+                        ? 'bg-[var(--brand-tint)] border-[#ffd1b3]'
                         : 'bg-slate-50 border-slate-200/80 hover:bg-slate-100'
-                    }`}
+                      }`}
                   >
                     <span className="font-mono font-bold text-slate-800">{s.shelf_code}</span>
                     <span className="font-mono text-[11px] text-slate-600">

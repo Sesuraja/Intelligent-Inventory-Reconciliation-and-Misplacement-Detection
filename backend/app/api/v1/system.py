@@ -8,6 +8,7 @@ from app.rfid.reader_manager import reader_manager
 from app.rfid.operating_mode import mode_manager, OperatingMode
 from app.models.reader import Reader
 from app.seed_data import seed_database
+from app.api.v1.auth import get_current_user
 
 router = APIRouter(prefix="/system", tags=["System Lifecycle"])
 
@@ -66,6 +67,17 @@ def reseed_system_data(db: Session = Depends(get_db)):
         details={"status": "synchronized_live_hardware"}
     )
     return {"status": "success", "message": "Live Aperture UHF RFID Gateway telemetry synchronized."}
+
+
+@router.post("/sync-gateway", dependencies=[Depends(get_current_user)])
+async def sync_gateway_telemetry():
+    """
+    On-demand gateway telemetry sync for WSGI/cPanel environments where
+    background asyncio loops and WebSockets are unavailable.
+    """
+    from app.rfid.gateway_sync import sync_gateway_once
+
+    return await sync_gateway_once(min_interval_seconds=3.0)
 
 
 @router.get("/check-update")

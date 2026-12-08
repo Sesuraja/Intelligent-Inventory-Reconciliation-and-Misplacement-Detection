@@ -644,7 +644,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-[#ff4f05] hover:bg-[#e54604] text-white rounded-full text-xs font-semibold shadow-xs transition"
+            className="px-4 py-2 bg-[#ff5500] hover:bg-[#e04800] text-white rounded-full text-xs font-semibold shadow-xs transition"
           >
             Done
           </button>

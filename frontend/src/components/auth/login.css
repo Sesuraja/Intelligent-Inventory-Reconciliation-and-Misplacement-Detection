@@ -4,9 +4,9 @@
   min-height: 100svh;
   padding: clamp(16px, 3.5vw, 44px);
   background:
-    radial-gradient(ellipse 65% 55% at 0% 0%, rgb(255 122 46 / 52%), transparent 62%),
-    radial-gradient(ellipse 65% 55% at 100% 100%, rgb(255 122 46 / 45%), transparent 60%),
-    linear-gradient(135deg, #fff5ed 0%, #fffdfb 50%, #fff1e6 100%);
+    radial-gradient(ellipse 65% 55% at 0% 0%, rgb(255 85 0 / 52%), transparent 62%),
+    radial-gradient(ellipse 65% 55% at 100% 100%, rgb(255 85 0 / 45%), transparent 60%),
+    linear-gradient(135deg, #fdf4f4 0%, #fffcfc 50%, #fbeaea 100%);
 }
 
 .signin-card {
@@ -17,8 +17,8 @@
   border-radius: 28px;
   overflow: hidden;
   background: #ffffff;
-  border: 1px solid rgb(255 160 112 / 35%);
-  box-shadow: 0 28px 64px rgb(120 48 12 / 14%);
+  border: 1px solid rgb(201 59 65 / 35%);
+  box-shadow: 0 28px 64px rgb(80 12 16 / 14%);
   animation: signin-fade-up 500ms cubic-bezier(.22, 1, .36, 1) both;
 }
 
@@ -71,7 +71,7 @@
   height: 3.5px;
   margin: 10px 0 12px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ff4f05, #ff9f76);
+  background: linear-gradient(90deg, #ff5500, #ff9f76);
 }
 
 .signin-intro {
@@ -125,8 +125,8 @@
 
 .signin-field input:focus {
   background: #ffffff;
-  border-color: #ff4f05;
-  box-shadow: 0 0 0 3px rgb(255 79 5 / 14%);
+  border-color: #ff5500;
+  box-shadow: 0 0 0 3px rgb(255 85 0 / 14%);
   outline: none;
 }
 
@@ -171,7 +171,7 @@
 }
 
 .signin-options input {
-  accent-color: #ff4f05;
+  accent-color: #ff5500;
   width: 16px;
   height: 16px;
   margin: 0;
@@ -180,7 +180,7 @@
 .signin-options button {
   min-height: 30px;
   font-weight: 600;
-  color: #ff4f05;
+  color: #ff5500;
 }
 
 .signin-options button:hover {
@@ -223,9 +223,9 @@
   align-items: center;
   font-size: 15px;
   font-weight: 650;
-  background: linear-gradient(90deg, #ff4f05, #ff6a1a);
+  background: linear-gradient(90deg, #ff5500, #ff7024);
   color: #ffffff;
-  box-shadow: 0 10px 24px rgb(255 79 5 / 28%);
+  box-shadow: 0 10px 24px rgb(255 85 0 / 28%);
 }
 
 .signin-submit-label {
@@ -239,7 +239,7 @@
 
 .signin-submit:hover:enabled {
   transform: translateY(-1px);
-  box-shadow: 0 14px 28px rgb(255 79 5 / 34%);
+  box-shadow: 0 14px 28px rgb(255 85 0 / 34%);
 }
 
 .signin-submit:hover:enabled .signin-arrow {
@@ -278,7 +278,7 @@
   width: 28%;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgb(255 122 46 / 26%), rgb(255 213 184 / 32%), transparent);
+  background: linear-gradient(90deg, transparent, rgb(255 85 0 / 26%), rgb(255 213 184 / 32%), transparent);
   animation: hero-sweep 5.5s ease-in-out infinite;
 }
 
@@ -286,7 +286,7 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to top, rgb(214 68 6 / 92%) 0%, rgb(166 54 12 / 68%) 34%, rgb(22 18 16 / 22%) 72%, rgb(22 18 16 / 14%) 100%);
+    linear-gradient(to top, rgb(140 20 26 / 92%) 0%, rgb(115 16 21 / 68%) 34%, rgb(22 18 16 / 22%) 72%, rgb(22 18 16 / 14%) 100%);
 }
 
 .hero-curve {
@@ -343,7 +343,7 @@
 }
 
 .hud-cell.is-alert-soft {
-  background: rgb(255 79 5 / 55%);
+  background: rgb(255 85 0 / 55%);
   border-color: #ff9f76;
 }
 
@@ -375,7 +375,7 @@
   flex: 1;
   height: 1.5px;
   min-width: 18px;
-  background: linear-gradient(90deg, rgb(255 159 118 / 80%), rgb(255 255 255 / 25%), rgb(255 159 118 / 85%));
+  background: linear-gradient(90deg, rgb(201 59 65 / 80%), rgb(255 255 255 / 25%), rgb(201 59 65 / 85%));
   opacity: .75;
 }
 
@@ -389,7 +389,7 @@
 
 .hud-wifi {
   color: #fffefb;
-  filter: drop-shadow(0 0 10px rgb(255 159 118 / 90%));
+  filter: drop-shadow(0 0 10px rgb(201 59 65 / 90%));
   animation: hud-pulse 1.8s ease-in-out infinite;
 }
 
@@ -398,18 +398,18 @@
   width: 72px;
   height: 58px;
   border-radius: 8px;
-  background: rgb(255 79 5 / 14%);
+  background: rgb(255 85 0 / 14%);
   display: grid;
   place-items: center;
   overflow: hidden;
-  box-shadow: 0 0 24px rgb(255 159 118 / 45%);
+  box-shadow: 0 0 24px rgb(201 59 65 / 45%);
 }
 
 .hud-bracket .corner {
   position: absolute;
   width: 14px;
   height: 14px;
-  border-color: #ffe2cc;
+  border-color: #ffe4d4;
   border-style: solid;
 }
 .hud-bracket .tl { top: 0; left: 0; border-width: 2.5px 0 0 2.5px; border-top-left-radius: 6px; }
@@ -423,7 +423,7 @@
   right: 4px;
   height: 2px;
   background: linear-gradient(90deg, transparent, #ff7a33, #ffffff, #ff7a33, transparent);
-  box-shadow: 0 0 8px #ff4f05;
+  box-shadow: 0 0 8px #ff5500;
   animation: bracket-laser 2.2s ease-in-out infinite;
 }
 
@@ -432,7 +432,7 @@
   height: 16px;
   border-radius: 4px;
   background: #ffffff;
-  border: 1.5px solid #ff4f05;
+  border: 1.5px solid #ff5500;
 }
 
 .hero-bottom {
@@ -451,7 +451,7 @@
 .hero-bar {
   width: 4px;
   border-radius: 999px;
-  background: #ff7b3d;
+  background: #ff7a33;
   flex: none;
 }
 
@@ -493,7 +493,7 @@
 }
 
 .hero-feature svg {
-  color: #ff4f05;
+  color: #ff5500;
 }
 
 .hero-feature span {
@@ -503,7 +503,7 @@
 }
 
 .hero-feature.is-highlight span {
-  color: #ff4f05;
+  color: #ff5500;
 }
 
 @keyframes signin-fade-up {

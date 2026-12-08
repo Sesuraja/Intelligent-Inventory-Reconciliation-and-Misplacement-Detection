@@ -95,7 +95,7 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#fff0e7] flex items-center justify-center text-[#ff4f05]">
+            <div className="w-8 h-8 rounded-lg bg-[#fff3eb] flex items-center justify-center text-[#ff5500]">
               <Layers className="w-4 h-4" />
             </div>
             <div>

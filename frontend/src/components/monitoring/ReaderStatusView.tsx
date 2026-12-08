@@ -188,7 +188,7 @@ export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onR
                     <tr key={r.id} className="hover:bg-slate-50/80 transition">
                       <td className="py-3 px-4 font-mono font-bold text-slate-900">
                         <div className="flex items-center space-x-2">
-                          <Server className="w-3.5 h-3.5 text-[#ff4f05] shrink-0" />
+                          <Server className="w-3.5 h-3.5 text-[#ff5500] shrink-0" />
                           <span>{r.reader_code}</span>
                         </div>
                       </td>
@@ -238,7 +238,7 @@ export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onR
                             type="button"
                             onClick={() => handleTestPhysicalReader(r.id)}
                             disabled={isProbing}
-                            className="inline-flex items-center space-x-1.5 px-2.5 py-1 bg-[#fff0e7] hover:bg-[#ffe4d4] text-[#ff4f05] border border-[#f4cbb4] rounded-full text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center space-x-1.5 px-2.5 py-1 bg-[#fff3eb] hover:bg-[#ffe4d4] text-[#ff5500] border border-[#ffd1b3] rounded-full text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
                           >
                             <Activity className={`w-3 h-3 ${isProbing ? 'animate-spin' : ''}`} />
                             <span>{isProbing ? 'Probing...' : 'Probe'}</span>
@@ -265,7 +265,7 @@ export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onR
           <div className="form-panel w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#fff0e7] flex items-center justify-center text-[#ff4f05]">
+                <div className="w-8 h-8 rounded-lg bg-[#fff3eb] flex items-center justify-center text-[#ff5500]">
                   <Server className="w-4 h-4" />
                 </div>
                 <div>
