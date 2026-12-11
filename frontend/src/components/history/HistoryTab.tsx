@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   History,
   Search,
   RotateCw,
+  RotateCcw,
+  SlidersHorizontal,
   Calendar,
   Columns3,
   ArrowRight
@@ -57,6 +59,9 @@ export const HistoryTab: React.FC = () => {
   const [days, setDays] = useState<number>(7);
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
+  const [shelfFilter, setShelfFilter] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [actorFilter, setActorFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [showColumnPicker, setShowColumnPicker] = useState(false);
   const [selectedColumns, setSelectedColumns] = useState<HistoryColumnKey[]>(
@@ -103,7 +108,65 @@ export const HistoryTab: React.FC = () => {
 
   const activeColumnDefs = HISTORY_COLUMNS.filter((c) => selectedColumns.includes(c.key));
 
+  const shelfOptions = useMemo(() => {
+    const set = new Set<string>();
+    records.forEach((r) => {
+      [r.from_location, r.to_location].forEach((loc) => {
+        if (loc && loc !== '—' && loc !== 'N/A' && loc !== 'Unread') {
+          set.add(String(loc));
+        }
+      });
+    });
+    return Array.from(set).sort();
+  }, [records]);
+
+  const statusOptions = useMemo(() => {
+    const set = new Set<string>();
+    records.forEach((r) => {
+      if (r.status_or_action) set.add(String(r.status_or_action));
+    });
+    return Array.from(set).sort();
+  }, [records]);
+
+  const actorOptions = useMemo(() => {
+    const set = new Set<string>();
+    records.forEach((r) => {
+      if (r.actor) set.add(String(r.actor));
+    });
+    return Array.from(set).sort();
+  }, [records]);
+
+  const hasActiveFilters =
+    category !== 'all' ||
+    days !== 7 ||
+    Boolean(startDate) ||
+    Boolean(endDate) ||
+    shelfFilter !== 'ALL' ||
+    statusFilter !== 'ALL' ||
+    actorFilter !== 'ALL' ||
+    Boolean(searchTerm.trim());
+
+  const resetFilters = () => {
+    setCategory('all');
+    setDays(7);
+    setStartDate('');
+    setEndDate('');
+    setShelfFilter('ALL');
+    setStatusFilter('ALL');
+    setActorFilter('ALL');
+    setSearchTerm('');
+  };
+
   const filteredRecords = records.filter((r) => {
+    if (shelfFilter !== 'ALL' && r.from_location !== shelfFilter && r.to_location !== shelfFilter) {
+      return false;
+    }
+    if (statusFilter !== 'ALL' && String(r.status_or_action || '') !== statusFilter) {
+      return false;
+    }
+    if (actorFilter !== 'ALL' && String(r.actor || '') !== actorFilter) {
+      return false;
+    }
     if (!searchTerm.trim()) return true;
     const q = searchTerm.toLowerCase();
     return (
@@ -281,6 +344,63 @@ export const HistoryTab: React.FC = () => {
               <span>Columns ({selectedColumns.length}/{HISTORY_COLUMNS.length})</span>
             </button>
           </div>
+        </div>
+
+        {/* Attribute Filters Bar */}
+        <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-700 uppercase tracking-wider mr-1">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#ff5500]" />
+              <span>Filters</span>
+            </span>
+
+            <select
+              aria-label="Filter history by shelf or location"
+              value={shelfFilter}
+              onChange={(e) => setShelfFilter(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+            >
+              <option value="ALL">All Shelves / Locations</option>
+              {shelfOptions.map((loc) => (
+                <option key={loc} value={loc}>{loc}</option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter history by status or action"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+            >
+              <option value="ALL">All Statuses / Actions</option>
+              {statusOptions.map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter history by actor or source"
+              value={actorFilter}
+              onChange={(e) => setActorFilter(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+            >
+              <option value="ALL">All Actors / Sources</option>
+              {actorOptions.map((act) => (
+                <option key={act} value={act}>{act}</option>
+              ))}
+            </select>
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3] hover:bg-[#ffe5d4] transition cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset filters</span>
+            </button>
+          )}
         </div>
 
         {showColumnPicker && (

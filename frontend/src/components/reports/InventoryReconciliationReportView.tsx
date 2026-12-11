@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Layers,
   Search,
   RotateCw,
+  RotateCcw,
   SlidersHorizontal,
   Calendar,
   Columns3
@@ -39,6 +40,7 @@ interface InventoryReconciliationReportViewProps {
   reconciliationRows: any[];
   accuracyStats: any;
   historyStoredCount?: number;
+  allShelves?: string[];
   filterParams: ReportFilterParams;
   onChangeFilterParams: (next: ReportFilterParams) => void;
   loading: boolean;
@@ -49,6 +51,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
   reconciliationRows,
   accuracyStats,
   historyStoredCount = 0,
+  allShelves = [],
   filterParams,
   onChangeFilterParams,
   loading,
@@ -56,6 +59,8 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
 }) => {
   const { settings } = useAppSettings();
   const [searchTerm, setSearchTerm] = useState('');
+  const [skuFilter, setSkuFilter] = useState<string>('ALL');
+  const [sourceFilter, setSourceFilter] = useState<string>('ALL');
   const [exporting, setExporting] = useState(false);
   const [showColumnPicker, setShowColumnPicker] = useState(false);
   const [selectedColumns, setSelectedColumns] = useState<ReportColumnKey[]>(
@@ -73,12 +78,62 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
 
   const activeColumnDefs = REPORT_COLUMNS.filter((c) => selectedColumns.includes(c.key));
 
-  const filteredRows = reconciliationRows.filter((r) =>
-    r.epc?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.box_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.sku?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.product_name?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const skuOptions = useMemo(() => {
+    const set = new Set<string>();
+    reconciliationRows.forEach((r) => {
+      if (r.sku) set.add(String(r.sku));
+    });
+    return Array.from(set).sort();
+  }, [reconciliationRows]);
+
+  const sourceOptions = useMemo(() => {
+    const set = new Set<string>();
+    reconciliationRows.forEach((r) => {
+      set.add(String(r.source_action || 'LIVE'));
+    });
+    return Array.from(set).sort();
+  }, [reconciliationRows]);
+
+  const hasActiveFilters =
+    filterParams.mode !== 'live' ||
+    Boolean(filterParams.startDate) ||
+    Boolean(filterParams.endDate) ||
+    filterParams.shelf !== 'ALL' ||
+    filterParams.status !== 'ALL' ||
+    skuFilter !== 'ALL' ||
+    sourceFilter !== 'ALL' ||
+    Boolean(searchTerm.trim());
+
+  const resetFilters = () => {
+    onChangeFilterParams({
+      mode: 'live',
+      days: 7,
+      startDate: '',
+      endDate: '',
+      shelf: 'ALL',
+      status: 'ALL',
+    });
+    setSkuFilter('ALL');
+    setSourceFilter('ALL');
+    setSearchTerm('');
+  };
+
+  const filteredRows = reconciliationRows.filter((r) => {
+    if (skuFilter !== 'ALL' && String(r.sku || '') !== skuFilter) return false;
+    if (sourceFilter !== 'ALL' && String(r.source_action || 'LIVE') !== sourceFilter) return false;
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return (
+      String(r.epc || '').toLowerCase().includes(q) ||
+      String(r.box_id || '').toLowerCase().includes(q) ||
+      String(r.sku || '').toLowerCase().includes(q) ||
+      String(r.product_name || '').toLowerCase().includes(q) ||
+      String(r.expected_shelf || '').toLowerCase().includes(q) ||
+      String(r.observed_shelf || '').toLowerCase().includes(q) ||
+      String(r.status || '').toLowerCase().includes(q) ||
+      String(r.source_action || '').toLowerCase().includes(q)
+    );
+  });
 
   const totalExpected = accuracyStats?.total_tracked_epcs ?? reconciliationRows.length;
   const observedCount = reconciliationRows.filter((r) => r.observed_shelf && r.observed_shelf !== 'N/A').length;
@@ -94,6 +149,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
         .filter((s): s is string => Boolean(s && s !== 'N/A'))
     )
   ).sort();
+  const dropdownShelfCodes = Array.from(new Set([...allShelves, ...shelfCodes])).sort();
   const shelfStats = shelfCodes.map((code) => ({
     code,
     expected: reconciliationRows.filter((r) => r.expected_shelf === code).length,
@@ -291,10 +347,10 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               aria-label="Filter report by shelf"
               value={filterParams.shelf}
               onChange={(e) => onChangeFilterParams({ ...filterParams, shelf: e.target.value })}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
             >
               <option value="ALL">All Shelves</option>
-              {shelfCodes.map((code) => (
+              {dropdownShelfCodes.map((code) => (
                 <option key={code} value={code}>{code}</option>
               ))}
             </select>
@@ -303,7 +359,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               aria-label="Filter report by status"
               value={filterParams.status}
               onChange={(e) => onChangeFilterParams({ ...filterParams, status: e.target.value })}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
             >
               <option value="ALL">All Statuses</option>
               <option value="IN_PLACE">IN_PLACE</option>
@@ -312,6 +368,41 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               <option value="POSSIBLE_UNREAD">POSSIBLE_UNREAD</option>
               <option value="AMBIGUOUS">AMBIGUOUS</option>
             </select>
+
+            <select
+              aria-label="Filter report by SKU"
+              value={skuFilter}
+              onChange={(e) => setSkuFilter(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+            >
+              <option value="ALL">All SKUs</option>
+              {skuOptions.map((sku) => (
+                <option key={sku} value={sku}>{sku}</option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter report by source"
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+            >
+              <option value="ALL">All Sources</option>
+              {sourceOptions.map((src) => (
+                <option key={src} value={src}>{src}</option>
+              ))}
+            </select>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3] hover:bg-[#ffe5d4] transition cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset</span>
+              </button>
+            )}
 
             <button
               aria-expanded={showColumnPicker}
@@ -338,7 +429,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
                   key={col.key}
                   className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition ${
                     checked
-                      ? 'bg-blue-50 border-blue-200 text-blue-800'
+                      ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                       : 'bg-slate-50 border-slate-200 text-slate-500'
                   }`}
                 >
@@ -346,7 +437,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleColumn(col.key)}
-                    className="rounded border-slate-300 text-blue-600 focus:ring-0"
+                    className="rounded border-slate-300 text-[#ff5500] focus:ring-0"
                   />
                   <span>{col.label}</span>
                 </label>

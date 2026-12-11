@@ -1,5 +1,6 @@
-import { Package, CheckCircle2, MapPin, Search, GitBranch, ArrowUpRight, ClipboardCheck, Sparkles } from 'lucide-react';
-import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, AreaChart, Area } from 'recharts';
+import { useState } from 'react';
+import { Package, CheckCircle2, MapPin, Search, GitBranch, ArrowUpRight, ClipboardCheck, Sparkles, BarChart3, TrendingUp, History } from 'lucide-react';
+import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, LineChart, Line } from 'recharts';
 import type { DashboardSummary, NavigationTab } from '../../types';
 import { useAppSettings } from '../../context/SettingsContext';
 import { LoadingState } from '../common/LoadingState';
@@ -44,6 +45,7 @@ const miniBarShapes = [
 
 export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
   const { hasModuleAccess } = useAppSettings();
+  const [timelineMode, setTimelineMode] = useState<'bar' | 'line'>('bar');
   if (!summary) return <LoadingState message="Loading warehouse inventory…" />;
   const { kpis, status_distribution, discrepancy_trends, shelf_distribution, latest_verifications } = summary;
   if (!kpis?.total_tags) {
@@ -203,56 +205,112 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
           </ul>
         </section>
 
-        {/* Shift Discrepancy Timeline */}
+        {/* Discrepancy Timeline (Bar & Line Graph + Full History Button) */}
         <section className="analysis-panel">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2>Shift discrepancy timeline</h2>
-              <p className="mt-0.5 text-xs text-slate-500">In-place vs. misplaced trend over recent scans</p>
+              <h2>Discrepancy timeline</h2>
+              <p className="mt-0.5 text-xs text-slate-500">In-place, misplaced, missing &amp; ambiguous trend over recent scans</p>
             </div>
-            <div className="chart-key">
-              <span><i className="chart-dot bg-[#0fbc5f]" />In place</span>
-              <span><i className="chart-dot bg-[#dc2626]" />Misplaced</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="subnav" role="group" aria-label="Discrepancy timeline chart type">
+                <button
+                  type="button"
+                  aria-pressed={timelineMode === 'bar'}
+                  onClick={() => setTimelineMode('bar')}
+                >
+                  <BarChart3 size={14} />
+                  <span>Bar</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={timelineMode === 'line'}
+                  onClick={() => setTimelineMode('line')}
+                >
+                  <TrendingUp size={14} />
+                  <span>Line</span>
+                </button>
+              </div>
+              {hasModuleAccess('history') && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('history')}
+                  className="action-secondary text-xs"
+                >
+                  <History size={14} className="text-[#ff5500]" />
+                  <span>Full History</span>
+                </button>
+              )}
             </div>
+          </div>
+          <div className="chart-key mb-3">
+            <span><i className="chart-dot bg-[#0fbc5f]" />In place</span>
+            <span><i className="chart-dot bg-[#dc2626]" />Misplaced</span>
+            <span><i className="chart-dot bg-[#f59e0b]" />Missing</span>
+            <span><i className="chart-dot bg-[#ff5500]" />Ambiguous</span>
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={discrepancy_trends} margin={{ top: 8, left: -18, right: 12, bottom: 4 }}>
-                <defs>
-                  <linearGradient id="gradInPlace" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0fbc5f" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="#0fbc5f" stopOpacity={0.01} />
-                  </linearGradient>
-                  <linearGradient id="gradMisplaced" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#dc2626" stopOpacity={0.24} />
-                    <stop offset="100%" stopColor="#dc2626" stopOpacity={0.01} />
-                  </linearGradient>
-                </defs>
-                {grid}
-                <XAxis dataKey="timestamp" {...axis} tickMargin={8} />
-                <YAxis {...axis} allowDecimals={false} />
-                <Tooltip contentStyle={tooltip} />
-                <Area
-                  type="monotone"
-                  dataKey="in_place"
-                  name="In place"
-                  stroke="#0fbc5f"
-                  fill="url(#gradInPlace)"
-                  strokeWidth={2.25}
-                  activeDot={{ r: 4, fill: '#0fbc5f', stroke: '#ffffff', strokeWidth: 2 }}
-                  isAnimationActive={false}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="misplaced"
-                  name="Misplaced"
-                  stroke="#dc2626"
-                  fill="url(#gradMisplaced)"
-                  strokeWidth={2.25}
-                  activeDot={{ r: 4, fill: '#dc2626', stroke: '#ffffff', strokeWidth: 2 }}
-                  isAnimationActive={false}
-                />
-              </AreaChart>
+              {timelineMode === 'bar' ? (
+                <BarChart data={discrepancy_trends} margin={{ top: 10, left: -18, right: 12, bottom: 4 }} barGap={4}>
+                  {grid}
+                  <XAxis dataKey="timestamp" {...axis} tickMargin={8} />
+                  <YAxis {...axis} allowDecimals={false} />
+                  <Tooltip contentStyle={tooltip} cursor={{ fill: '#faf8f4' }} />
+                  <Bar dataKey="in_place" name="In place" fill="#0fbc5f" maxBarSize={22} radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="misplaced" name="Misplaced" fill="#dc2626" maxBarSize={22} radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="missing" name="Missing" fill="#f59e0b" maxBarSize={22} radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="ambiguous" name="Ambiguous" fill="#ff5500" maxBarSize={22} radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                </BarChart>
+              ) : (
+                <LineChart data={discrepancy_trends} margin={{ top: 10, left: -18, right: 14, bottom: 4 }}>
+                  {grid}
+                  <XAxis dataKey="timestamp" {...axis} tickMargin={8} />
+                  <YAxis {...axis} allowDecimals={false} />
+                  <Tooltip contentStyle={tooltip} />
+                  <Line
+                    type="monotone"
+                    dataKey="in_place"
+                    name="In place"
+                    stroke="#0fbc5f"
+                    strokeWidth={2}
+                    dot={{ r: 3.5, fill: '#ffffff', stroke: '#0fbc5f', strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: '#0fbc5f', stroke: '#ffffff', strokeWidth: 2 }}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="misplaced"
+                    name="Misplaced"
+                    stroke="#dc2626"
+                    strokeWidth={2}
+                    dot={{ r: 3.5, fill: '#ffffff', stroke: '#dc2626', strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: '#dc2626', stroke: '#ffffff', strokeWidth: 2 }}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="missing"
+                    name="Missing"
+                    stroke="#f59e0b"
+                    strokeWidth={2}
+                    dot={{ r: 3.5, fill: '#ffffff', stroke: '#f59e0b', strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: '#f59e0b', stroke: '#ffffff', strokeWidth: 2 }}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="ambiguous"
+                    name="Ambiguous"
+                    stroke="#ff5500"
+                    strokeWidth={2}
+                    strokeDasharray="4 3"
+                    dot={{ r: 3, fill: '#ffffff', stroke: '#ff5500', strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: '#ff5500', stroke: '#ffffff', strokeWidth: 2 }}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              )}
             </ResponsiveContainer>
           </div>
         </section>

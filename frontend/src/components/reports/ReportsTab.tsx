@@ -11,6 +11,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = () => {
   const [reconciliationRows, setReconciliationRows] = useState<any[]>([]);
   const [accuracyStats, setAccuracyStats] = useState<any>(null);
   const [historyStoredCount, setHistoryStoredCount] = useState<number>(0);
+  const [allShelves, setAllShelves] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterParams, setFilterParams] = useState<ReportFilterParams>({
     mode: 'live',
@@ -24,7 +25,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = () => {
   const loadReportsData = useCallback(async (silent: boolean = false) => {
     if (!silent) setLoading(true);
     try {
-      const [recon, acc] = await Promise.all([
+      const [recon, acc, shelvesRes] = await Promise.all([
         api.getReconciliationReport({
           mode: filterParams.mode,
           days: filterParams.days,
@@ -33,11 +34,17 @@ export const ReportsTab: React.FC<ReportsTabProps> = () => {
           shelf: filterParams.shelf,
           status: filterParams.status,
         }),
-        api.getAccuracyReport()
+        api.getAccuracyReport(),
+        api.getShelves().catch(() => [])
       ]);
       setReconciliationRows(recon.records || []);
       setHistoryStoredCount(recon.history_stored_count || 0);
       setAccuracyStats(acc);
+      if (Array.isArray(shelvesRes) && shelvesRes.length > 0) {
+        setAllShelves(
+          Array.from(new Set(shelvesRes.map((s: any) => String(s.shelf_code || '')).filter(Boolean))).sort()
+        );
+      }
     } catch (err) {
       console.error('Error fetching reports data:', err);
     } finally {
@@ -61,6 +68,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = () => {
         reconciliationRows={reconciliationRows}
         accuracyStats={accuracyStats}
         historyStoredCount={historyStoredCount}
+        allShelves={allShelves}
         filterParams={filterParams}
         onChangeFilterParams={setFilterParams}
         loading={loading}
