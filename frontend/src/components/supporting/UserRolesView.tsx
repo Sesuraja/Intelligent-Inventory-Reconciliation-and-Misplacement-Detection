@@ -263,9 +263,6 @@ export const UserRolesView: React.FC = () => {
           <div className="flex items-center space-x-2">
             <Users className="w-5 h-5 text-blue-600" />
             <h3 className="text-base font-bold text-slate-900">Operator accounts and roles</h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              Database-Backed RBAC
-            </span>
           </div>
           <p className="text-slate-500 text-[11px] mt-1">
             Manage warehouse user accounts, create roles, and control live navigation menu access.

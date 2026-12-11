@@ -621,9 +621,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                         setThemeColor(preset.hex);
                         updateSettings({ themeColor: preset.hex });
                       }}
-                      className={`w-7 h-7 rounded-full border-2 transition cursor-pointer flex items-center justify-center ${
-                        active ? 'border-slate-900 scale-110 shadow-sm' : 'border-white shadow-xs hover:scale-105'
-                      }`}
+                      className={`w-7 h-7 rounded-full border-2 transition cursor-pointer flex items-center justify-center ${active ? 'border-slate-900 scale-110 shadow-sm' : 'border-white shadow-xs hover:scale-105'
+                        }`}
                       style={{ backgroundColor: preset.hex }}
                     >
                       {active && <span className="w-2 h-2 rounded-full bg-white" />}
@@ -667,7 +666,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                 ))}
               </select>
               <p className="text-[11px] text-slate-500 px-1" style={{ fontFamily }}>
-                Preview: AIoT Warehouse • 57 EPC Tags • 14:00 – Current
+                Preview: AIoT Warehouse | 57 EPC Tags | 14:00 – Current
               </p>
             </div>
 
@@ -692,11 +691,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                         setGraphColors(preset.colors);
                         updateSettings({ graphPreset: preset.id, graphColors: preset.colors });
                       }}
-                      className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
-                        selected
+                      className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition cursor-pointer ${selected
                           ? 'bg-blue-50 border-blue-500 text-slate-900'
                           : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       <span className="text-[11px] font-semibold">{preset.label}</span>
                       <span className="flex items-center space-x-1">
@@ -759,11 +757,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                       setAlertSoundMode(opt.id);
                       updateSettings({ alertSoundMode: opt.id });
                     }}
-                    className={`px-3 py-2 rounded-xl border text-[11px] font-semibold transition cursor-pointer ${
-                      alertSoundMode === opt.id
+                    className={`px-3 py-2 rounded-xl border text-[11px] font-semibold transition cursor-pointer ${alertSoundMode === opt.id
                         ? 'bg-blue-50 border-blue-500 text-slate-900'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
+                      }`}
                   >
                     {opt.label}
                   </button>
@@ -787,11 +784,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                           setAlertVoiceName('');
                           updateSettings({ alertVoiceGender: g.id, alertVoiceName: '' });
                         }}
-                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
-                          alertVoiceGender === g.id && !alertVoiceName
+                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${alertVoiceGender === g.id && !alertVoiceName
                             ? 'bg-blue-50 border-blue-500 text-slate-900'
                             : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
-                        }`}
+                          }`}
                       >
                         {g.label}
                       </button>
@@ -1013,8 +1009,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
               {purgeResult && (
                 <div
                   className={`p-3 rounded-xl border text-[11px] font-medium ${purgeResult.success
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      : 'bg-rose-50 border-rose-200 text-rose-800'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-rose-50 border-rose-200 text-rose-800'
                     }`}
                 >
                   {purgeResult.message}

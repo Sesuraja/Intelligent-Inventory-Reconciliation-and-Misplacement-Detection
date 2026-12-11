@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Package, CheckCircle2, MapPin, Search, GitBranch, ArrowUpRight, ClipboardCheck, Sparkles, BarChart3, TrendingUp, History } from 'lucide-react';
+import { Package, CheckCircle2, MapPin, Search, GitBranch, ArrowUpRight, Bell, BarChart3, TrendingUp, History, AlertTriangle, Radio } from 'lucide-react';
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, LineChart, Line } from 'recharts';
 import type { DashboardSummary, NavigationTab } from '../../types';
 import { useAppSettings, DEFAULT_GRAPH_COLORS } from '../../context/SettingsContext';
@@ -61,7 +61,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
     { key: 'misplaced_count', label: 'Misplaced', color: gc.misplaced },
   ];
   if (!summary) return <LoadingState message="Loading warehouse inventory…" />;
-  const { kpis, status_distribution, discrepancy_trends, shelf_distribution, latest_verifications } = summary;
+  const { kpis, status_distribution, discrepancy_trends, shelf_distribution } = summary;
   if (!kpis?.total_tags) {
     return (
       <section className="analysis-panel space-y-3 text-center">
@@ -336,67 +336,117 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
           </div>
         </section>
 
-        {/* Verification Feed & Optimization Insight */}
+        {/* Live Notifications & Optimization Insight */}
         <section className="analysis-panel flex flex-col justify-between gap-4">
           <div>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2>Verification feed</h2>
-                <p className="mt-0.5 text-xs text-slate-500">Recent operator shelf checks</p>
+                <div className="flex items-center gap-2">
+                  <h2>Live notifications</h2>
+                  {(kpis.misplaced + kpis.likely_missing + kpis.ambiguous) > 0 && (
+                    <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">
+                      {kpis.misplaced + kpis.likely_missing + kpis.ambiguous}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500">Active warehouse alerts &amp; hardware status</p>
               </div>
               {review && (
                 <button
                   onClick={() => onNavigateTab('exceptions')}
-                  className="rounded-full p-2 text-[#ff5500] transition-colors hover:bg-[#fff3eb]"
-                  aria-label="Open verification and exceptions"
+                  className="rounded-full p-2 text-[var(--action)] transition-colors hover:bg-[var(--brand-tint)]"
+                  aria-label="Open notifications and exceptions"
                 >
                   <ArrowUpRight size={17} />
                 </button>
               )}
             </div>
-            {latest_verifications.length ? (
-              <ul className="mt-3 divide-y divide-slate-200">
-                {latest_verifications.map((v) => (
-                  <li key={v.id} className="py-3 text-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <strong className="truncate font-mono text-xs text-[#222222]">{v.epc}</strong>
-                      <span className="status-pill tone-ok">{v.result}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {v.verified_by} · {new Date(v.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                    {v.notes && <p className="mt-1 text-xs text-slate-600">{v.notes}</p>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="mt-4 rounded-2xl bg-[var(--inset)] p-4 text-sm">
-                <ClipboardCheck size={18} className="mb-2 text-[#ff5500]" />
-                <strong className="text-[#222222]">No verifications yet</strong>
-                <p className="mt-1 text-xs text-slate-500">Completed shelf checks appear here with the EPC and operator.</p>
-              </div>
-            )}
-          </div>
 
-          <div className="rounded-2xl border border-[#ffd1b3] bg-[#fdf5f5] p-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#ff5500]">
-              <Sparkles size={14} />
-              <span>AI Optimization Insight</span>
+            <div className="mt-3 space-y-2.5">
+              {kpis.misplaced > 0 && (
+                <button
+                  type="button"
+                  onClick={() => review && onNavigateTab('exceptions', 'MISPLACED')}
+                  className="w-full text-left rounded-xl border border-rose-200 bg-rose-50/90 p-3 transition hover:bg-rose-100/80 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-800">
+                      <AlertTriangle size={14} className="text-rose-600 shrink-0" />
+                      <span>Misplaced Product Alert</span>
+                    </span>
+                    <span className="font-mono text-xs font-bold text-rose-700">{kpis.misplaced}</span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-rose-700">
+                    {kpis.misplaced} tag{kpis.misplaced === 1 ? '' : 's'} detected on an unexpected shelf.
+                  </p>
+                </button>
+              )}
+
+              {kpis.likely_missing > 0 && (
+                <button
+                  type="button"
+                  onClick={() => review && onNavigateTab('exceptions', 'LIKELY_MISSING')}
+                  className="w-full text-left rounded-xl border border-amber-200 bg-amber-50/90 p-3 transition hover:bg-amber-100/70 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                      <Bell size={14} className="text-amber-600 shrink-0" />
+                      <span>Likely Missing Stock</span>
+                    </span>
+                    <span className="font-mono text-xs font-bold text-amber-800">{kpis.likely_missing}</span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-amber-800">
+                    {kpis.likely_missing} expected tag{kpis.likely_missing === 1 ? '' : 's'} not observed recently.
+                  </p>
+                </button>
+              )}
+
+              {kpis.ambiguous > 0 && (
+                <button
+                  type="button"
+                  onClick={() => review && onNavigateTab('exceptions', 'AMBIGUOUS')}
+                  className="w-full text-left rounded-xl border border-[var(--peach)] bg-[var(--brand-tint)] p-3 transition hover:opacity-90 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#222222]">
+                      <GitBranch size={14} className="text-[var(--action)] shrink-0" />
+                      <span>Ambiguous Reader Overlap</span>
+                    </span>
+                    <span className="font-mono text-xs font-bold text-[var(--action)]">{kpis.ambiguous}</span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-600">
+                    {kpis.ambiguous} tag{kpis.ambiguous === 1 ? '' : 's'} read across multiple zones.
+                  </p>
+                </button>
+              )}
+
+              {kpis.readers_online < kpis.readers_total && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50/80 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-800">
+                      <Radio size={14} className="text-rose-600 shrink-0" />
+                      <span>Reader Offline</span>
+                    </span>
+                    <span className="font-mono text-xs font-bold text-rose-700">
+                      {kpis.readers_online}/{kpis.readers_total}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-rose-700">
+                    {kpis.readers_total - kpis.readers_online} RFID reader offline — check gateway power.
+                  </p>
+                </div>
+              )}
+
+              {kpis.misplaced === 0 && kpis.likely_missing === 0 && kpis.ambiguous === 0 && kpis.readers_online >= kpis.readers_total && (
+                <div className="rounded-2xl bg-[var(--inset)] p-4 text-sm">
+                  <CheckCircle2 size={18} className="mb-2 text-[#0fbc5f]" />
+                  <strong className="text-[#222222]">All clear — no active alerts</strong>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {kpis.readers_online}/{kpis.readers_total} readers online · {kpis.accuracy_percentage}% shelf accuracy.
+                  </p>
+                </div>
+              )}
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#3f3b36]">
-              {kpis.misplaced > 0 || kpis.ambiguous > 0
-                ? `${kpis.misplaced + kpis.ambiguous} tag(s) need shelf verification. Review exceptions to keep shelf accuracy above 95%.`
-                : 'All scanned shelves are balanced and within normal RFID read thresholds.'}
-            </p>
-            {review && (kpis.misplaced > 0 || kpis.ambiguous > 0) && (
-              <button
-                onClick={() => onNavigateTab('exceptions')}
-                className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#ff5500] hover:underline"
-              >
-                <span>Review exceptions</span>
-                <ArrowUpRight size={13} />
-              </button>
-            )}
           </div>
         </section>
       </div>
