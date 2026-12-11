@@ -45,7 +45,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
 
   return (
     <div className="space-y-6 text-xs text-slate-800">
-      
+
       {/* Top Banner */}
       <div className="work-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -136,16 +136,28 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
               ) : (
                 filteredExceptions.map((exc) => {
                   const isSelected = selectedException?.id === exc.id;
+                  const isMisplaced = exc.discrepancy_type === 'MISPLACED';
                   return (
                     <tr
                       key={exc.id}
                       onClick={() => onSelectException(exc)}
-                      className={`hover:bg-[#fff3eb]/40 cursor-pointer transition ${
-                        isSelected ? 'bg-[#fff3eb]/70 font-semibold' : ''
+                      className={`cursor-pointer transition ${
+                        isMisplaced
+                          ? isSelected
+                            ? 'bg-rose-100/90 hover:bg-rose-100 border-l-4 border-l-rose-600 font-semibold'
+                            : 'bg-rose-50/85 hover:bg-rose-100/75 border-l-4 border-l-rose-600'
+                          : isSelected
+                            ? 'bg-[#fff3eb]/70 hover:bg-[#fff3eb]/40 font-semibold'
+                            : 'hover:bg-[#fff3eb]/40'
                       }`}
                     >
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">
-                        {exc.epc}
+                      <td className={`py-3 px-4 font-mono font-bold ${isMisplaced ? 'text-rose-900' : 'text-slate-900'}`}>
+                        <div className="flex items-center space-x-2">
+                          {isMisplaced && (
+                            <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0 animate-pulse" />
+                          )}
+                          <span>{exc.epc}</span>
+                        </div>
                       </td>
                       <td className="py-3 px-4">
                         <span className="font-semibold text-slate-900 block">{exc.product_name}</span>
@@ -172,7 +184,13 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                       </td>
                       <td className="py-3 px-4 font-mono">
                         {exc.observed_shelf_code ? (
-                          <span className={exc.observed_shelf_code === exc.expected_shelf_code ? 'text-emerald-700 font-bold' : 'text-amber-700 font-bold'}>
+                          <span className={
+                            exc.observed_shelf_code === exc.expected_shelf_code
+                              ? 'text-emerald-700 font-bold'
+                              : isMisplaced
+                                ? 'text-rose-700 font-bold'
+                                : 'text-amber-700 font-bold'
+                          }>
                             {exc.observed_shelf_code}
                           </span>
                         ) : (
@@ -201,26 +219,26 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
 
         <div className="py-3 px-4 border-t border-slate-200/80 bg-slate-50/50 flex justify-between items-center text-xs text-slate-500">
           <span>Showing {filteredExceptions.length} of {exceptions.length} exceptions</span>
-          <span className="font-mono text-blue-700 font-medium">Updates automatically</span>
+          <span className="font-mono text-blue-700 font-medium"></span>
         </div>
       </div>
 
       <dialog ref={drawer} className="evidence-drawer" aria-labelledby="evidence-title" onClose={() => setEvidence(null)}>
         {evidence && <>
           <div className="flex items-center justify-between gap-3"><h2 id="evidence-title" className="text-xl font-semibold">Shelf evidence</h2>
-            <button className="action-secondary" aria-label="Close evidence" onClick={() => drawer.current?.close()}><X size={16}/></button></div>
-          <div className="my-6"><p className="break-all font-mono text-base font-semibold">{evidence.epc}</p><p className="mb-3 text-sm text-slate-500">{evidence.product_name}</p><StatusBadge status={evidence.discrepancy_type}/></div>
+            <button className="action-secondary" aria-label="Close evidence" onClick={() => drawer.current?.close()}><X size={16} /></button></div>
+          <div className="my-6"><p className="break-all font-mono text-base font-semibold">{evidence.epc}</p><p className="mb-3 text-sm text-slate-500">{evidence.product_name}</p><StatusBadge status={evidence.discrepancy_type} /></div>
           <dl className="grid grid-cols-2 gap-3 rounded-xl bg-[var(--inset)] p-4 text-sm">
             <div><dt>Expected shelf</dt><dd>{evidence.expected_shelf_code || 'Unassigned'}</dd></div>
             <div><dt>Observed shelf</dt><dd>{evidence.observed_shelf_code || 'Unread'}</dd></div>
             <div><dt>Reported</dt><dd>{new Date(evidence.created_at).toLocaleString()}</dd></div>
-            <div><dt>Workflow</dt><dd><StatusBadge status={evidence.workflow_status || evidence.status}/></dd></div>
+            <div><dt>Workflow</dt><dd><StatusBadge status={evidence.workflow_status || evidence.status} /></dd></div>
           </dl>
           {evidence.root_cause && <p className="my-4 text-sm">{evidence.root_cause}</p>}
-          {!!evidence.ai_evidence?.length && <ul className="my-4 list-disc space-y-2 pl-5 text-sm">{evidence.ai_evidence.map((line,i) => <li key={i}>{line}</li>)}</ul>}
+          {!!evidence.ai_evidence?.length && <ul className="my-4 list-disc space-y-2 pl-5 text-sm">{evidence.ai_evidence.map((line, i) => <li key={i}>{line}</li>)}</ul>}
           {!!evidence.candidate_locations?.length && <div className="my-4 text-sm"><h3 className="font-semibold">Candidate shelves</h3>{evidence.candidate_locations.map(c => <p key={c.shelf_code}>{c.shelf_code} · {Math.round(c.probability * 100)}%</p>)}</div>}
           {evidence.recommended_action && <p className="my-4 text-sm">{evidence.recommended_action}</p>}
-          <button className="action-primary mt-6" onClick={() => { onSelectException(evidence); drawer.current?.close(); onNavigateDetail?.('exceptions-actions'); }}>Open verification <ArrowRight size={16}/></button>
+          <button className="action-primary mt-6" onClick={() => { onSelectException(evidence); drawer.current?.close(); onNavigateDetail?.('exceptions-actions'); }}>Open verification <ArrowRight size={16} /></button>
         </>}
       </dialog>
     </div>

@@ -7,7 +7,9 @@ import {
   Volume2,
   VolumeX,
   EyeOff,
-  HelpCircle
+  HelpCircle,
+  Siren,
+  ArrowRight
 } from 'lucide-react';
 import { NavigationTab } from '../../types';
 import { useAppSettings } from '../../context/SettingsContext';
@@ -44,7 +46,7 @@ const pages: Record<NavigationTab, [string, string, React.ComponentType<{ size?:
 export function PageHeading({ tab }: { tab: NavigationTab }) {
   const [title, description, Icon] = pages[tab];
   return (
-    <section className="relative mb-5 overflow-hidden rounded-[20px] border border-[#ffb894] bg-[#ff5500] text-white shadow-sm">
+    <section className="relative mb-5 overflow-hidden rounded-[20px] border border-[var(--peach)] bg-[var(--action)] text-white shadow-sm">
       <img
         src="/warehouse-login-hero.jpg?v=3"
         alt=""
@@ -53,7 +55,7 @@ export function PageHeading({ tab }: { tab: NavigationTab }) {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#ff5500] via-[#ff661a]/95 to-[#ff7a33]/35"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--action)] via-[var(--action)]/95 to-[var(--utility-light)]/35"
       />
       <div className="relative z-10 flex items-center gap-3.5 px-4 py-3.5 sm:gap-4 sm:px-7 sm:py-5">
         <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/15 backdrop-blur-xs sm:size-11 sm:rounded-2xl">
@@ -113,6 +115,42 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Right: Telemetry Badges & Quick Action Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5">
 
+          {/* Professional Header Warning / Blinking Alarm Link (Misplaced / Active Exceptions) */}
+          {onNavigateExceptions && totalAlerts > 0 && (
+            <button
+              type="button"
+              onClick={() => onNavigateExceptions(misplacedCount > 0 ? 'MISPLACED' : undefined)}
+              title={
+                misplacedCount > 0
+                  ? `${misplacedCount} misplaced tag(s) detected — click to inspect`
+                  : `${totalAlerts} active exception warning(s) — click to inspect`
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition cursor-pointer ${
+                misplacedCount > 0
+                  ? 'misplaced-alarm-pill text-rose-700 border-rose-500'
+                  : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+              }`}
+            >
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${misplacedCount > 0 ? 'bg-rose-500' : 'bg-amber-400'}`} />
+                <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${misplacedCount > 0 ? 'bg-rose-600' : 'bg-amber-500'}`} />
+              </span>
+              {misplacedCount > 0 ? (
+                <Siren className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+              )}
+              <span className="whitespace-nowrap">
+                {misplacedCount > 0
+                  ? `${misplacedCount} Misplaced`
+                  : `${totalAlerts} Warning${totalAlerts === 1 ? '' : 's'}`}
+              </span>
+              {misplacedCount > 0 && (
+                <ArrowRight className="hidden sm:inline w-3.5 h-3.5 shrink-0" />
+              )}
+            </button>
+          )}
+
           {/* Live WebSocket & Reader/Gateway Status Pill */}
           <div role="status" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs">
             <span
@@ -134,7 +172,7 @@ export const Header: React.FC<HeaderProps> = ({
               title={soundEnabled ? 'Mute Anomaly Alert Sound' : 'Enable Anomaly Alert Sound'}
               className={`p-2 rounded-full border transition cursor-pointer ${
                 soundEnabled
-                  ? 'bg-[#fff3eb] text-[#ff5500] border-[#ffd1b3] hover:bg-[#ffe4d4]'
+                  ? 'bg-[var(--brand-tint)] text-[var(--action)] border-[var(--peach)] hover:opacity-90'
                   : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -153,13 +191,13 @@ export const Header: React.FC<HeaderProps> = ({
               title="Active Anomaly Notifications"
               className={`relative p-2 rounded-full border transition cursor-pointer ${
                 totalAlerts > 0
-                  ? 'bg-[#fff3eb] text-[#ff5500] border-[#ffd1b3] hover:bg-[#ffe4d4]'
+                  ? 'bg-[var(--brand-tint)] text-[var(--action)] border-[var(--peach)] hover:opacity-90'
                   : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-800'
               }`}
             >
               <Bell className="w-4 h-4" />
               {totalAlerts > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff5500] text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-xs">
+                <span className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-xs ${misplacedCount > 0 ? 'bg-rose-600' : 'bg-[var(--action)]'}`}>
                   {totalAlerts}
                 </span>
               )}
@@ -178,13 +216,13 @@ export const Header: React.FC<HeaderProps> = ({
                       setShowAlertsMenu(false);
                       onNavigateExceptions?.('MISPLACED');
                     }}
-                    className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-amber-50/60 transition text-left cursor-pointer"
+                    className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-rose-50/80 transition text-left cursor-pointer"
                   >
-                    <span className="flex items-center space-x-2 text-slate-700 font-medium">
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                    <span className="flex items-center space-x-2 text-rose-700 font-semibold">
+                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
                       <span>Misplaced Tags</span>
                     </span>
-                    <span className="font-mono font-bold text-amber-700">{misplacedCount}</span>
+                    <span className="font-mono font-bold text-rose-700">{misplacedCount}</span>
                   </button>
                   <button
                     type="button"
@@ -236,7 +274,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={onRefresh}
               title="Refresh Data"
-              className="p-2 text-slate-500 hover:text-[#ff5500] hover:bg-[#fff3eb] rounded-full transition"
+              className="p-2 text-slate-500 hover:text-[var(--action)] hover:bg-[var(--brand-tint)] rounded-full transition"
             >
               <RefreshCw className="w-4 h-4" />
             </button>

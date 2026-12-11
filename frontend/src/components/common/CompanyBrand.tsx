@@ -6,20 +6,20 @@ function OrangeWarehouseMark() {
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M12 2.5L20.5 7.4V16.6L12 21.5L3.5 16.6V7.4L12 2.5Z"
-        stroke="#ff5500"
+        stroke="var(--action)"
         strokeWidth="2"
         strokeLinejoin="round"
-        fill="#fff3eb"
+        fill="var(--brand-tint)"
       />
       <path
         d="M12 2.5V12M12 12L20.5 7.4M12 12L3.5 7.4"
-        stroke="#ff5500"
+        stroke="var(--action)"
         strokeWidth="1.9"
         strokeLinejoin="round"
       />
       <path
         d="M8.2 14.2L12 16.4L15.8 14.2"
-        stroke="#ff5500"
+        stroke="var(--action)"
         strokeWidth="1.9"
         strokeLinecap="round"
         strokeLinejoin="round"

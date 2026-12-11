@@ -114,7 +114,7 @@ def _sync_live_alerts(db: Session) -> None:
             alert_type="high_confidence_discrepancy",
             severity=sev,
             title=f"{d.discrepancy_type} Detected: {d.epc}",
-            description=f"Tag {d.epc} flagged as {d.discrepancy_type} (confidence {round((d.confidence or 0) * 100)}%, cause: {d.root_cause or 'N/A'}).",
+            description=f"Tag {d.epc} flagged as {d.discrepancy_type} (cause: {d.root_cause or 'N/A'}).",
             meta={"epc": d.epc, "discrepancy_id": d.id, "discrepancy_type": d.discrepancy_type},
         )
 

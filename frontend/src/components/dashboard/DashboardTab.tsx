@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Package, CheckCircle2, MapPin, Search, GitBranch, ArrowUpRight, ClipboardCheck, Sparkles, BarChart3, TrendingUp, History } from 'lucide-react';
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, LineChart, Line } from 'recharts';
 import type { DashboardSummary, NavigationTab } from '../../types';
-import { useAppSettings } from '../../context/SettingsContext';
+import { useAppSettings, DEFAULT_GRAPH_COLORS } from '../../context/SettingsContext';
 import { LoadingState } from '../common/LoadingState';
 
 interface DashboardTabProps {
@@ -44,8 +44,22 @@ const miniBarShapes = [
 ];
 
 export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
-  const { hasModuleAccess } = useAppSettings();
+  const { hasModuleAccess, settings } = useAppSettings();
   const [timelineMode, setTimelineMode] = useState<'bar' | 'line'>('bar');
+  const gc = settings.graphColors || DEFAULT_GRAPH_COLORS;
+  const themeColor = settings.themeColor || '#ff5500';
+  const dynamicStatusColors: Record<string, string> = {
+    'Correctly Located': gc.in_place,
+    'Misplaced': gc.misplaced,
+    'Likely Missing': gc.missing,
+    'Possible Unread': gc.unread,
+    'Ambiguous Location': gc.ambiguous,
+  };
+  const dynamicShelfSeries = [
+    { key: 'expected_count', label: 'Expected', color: gc.expected },
+    { key: 'observed_count', label: 'Observed', color: gc.observed },
+    { key: 'misplaced_count', label: 'Misplaced', color: gc.misplaced },
+  ];
   if (!summary) return <LoadingState message="Loading warehouse inventory…" />;
   const { kpis, status_distribution, discrepancy_trends, shelf_distribution, latest_verifications } = summary;
   if (!kpis?.total_tags) {
@@ -66,16 +80,16 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
 
   const review = hasModuleAccess('exceptions');
   const metrics = [
-    { label: 'Registered tags', count: kpis.total_tags, detail: kpis.total_products + ' master SKUs', icon: Package, iconColor: 'text-[#ff5500]', barColor: '#ff5500' },
-    { label: 'In place', count: kpis.correctly_located, detail: 'On expected shelf', icon: CheckCircle2, iconColor: 'text-[#0fbc5f]', barColor: '#0fbc5f' },
-    { label: 'Misplaced', count: kpis.misplaced, detail: 'Wrong shelf detected', icon: MapPin, iconColor: 'text-[#dc2626]', barColor: '#dc2626', filter: 'MISPLACED' },
-    { label: 'Likely missing', count: kpis.likely_missing, detail: 'Awaiting check', icon: Search, iconColor: 'text-[#f59e0b]', barColor: '#f59e0b', filter: 'LIKELY_MISSING' },
-    { label: 'Ambiguous', count: kpis.ambiguous, detail: 'Conflicting reads', icon: GitBranch, iconColor: 'text-[#ff7a33]', barColor: '#ff7a33', filter: 'AMBIGUOUS' },
+    { label: 'Registered tags', count: kpis.total_tags, detail: kpis.total_products + ' master SKUs', icon: Package, iconColor: '', barColor: themeColor },
+    { label: 'In place', count: kpis.correctly_located, detail: 'On expected shelf', icon: CheckCircle2, iconColor: '', barColor: gc.in_place },
+    { label: 'Misplaced', count: kpis.misplaced, detail: 'Wrong shelf detected', icon: MapPin, iconColor: '', barColor: gc.misplaced, filter: 'MISPLACED' },
+    { label: 'Likely missing', count: kpis.likely_missing, detail: 'Awaiting check', icon: Search, iconColor: '', barColor: gc.missing, filter: 'LIKELY_MISSING' },
+    { label: 'Ambiguous', count: kpis.ambiguous, detail: 'Conflicting reads', icon: GitBranch, iconColor: '', barColor: gc.ambiguous, filter: 'AMBIGUOUS' },
   ];
 
   const distribution = status_distribution.map((item) => ({
     ...item,
-    color: statusColors[item.name] || item.color,
+    color: dynamicStatusColors[item.name] || statusColors[item.name] || item.color,
   }));
   const classified = distribution.reduce((total, item) => total + item.count, 0);
 
@@ -88,7 +102,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
           const content = (
             <>
               <span className="metric-head">
-                <Icon size={15} className={iconColor} />
+                <Icon size={15} className={iconColor} style={{ color: barColor }} />
                 <span>{label}</span>
               </span>
               <div className="flex items-end justify-between gap-3">
@@ -127,7 +141,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
               <p className="mt-0.5 text-xs text-slate-500">Expected vs. observed &amp; misplaced items by rack</p>
             </div>
             <div className="chart-key">
-              {shelfSeries.map((s) => (
+              {dynamicShelfSeries.map((s) => (
                 <span key={s.key}>
                   <i className="chart-dot" style={{ background: s.color }} />
                   {s.label}
@@ -143,7 +157,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                   <XAxis dataKey="shelf_code" {...axis} tickMargin={10} />
                   <YAxis {...axis} allowDecimals={false} />
                   <Tooltip contentStyle={tooltip} cursor={{ fill: '#faf8f4' }} />
-                  {shelfSeries.map((s) => (
+                  {dynamicShelfSeries.map((s) => (
                     <Bar
                       key={s.key}
                       dataKey={s.key}
@@ -237,17 +251,17 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                   onClick={() => onNavigateTab('history')}
                   className="action-secondary text-xs"
                 >
-                  <History size={14} className="text-[#ff5500]" />
+                  <History size={14} className="text-[var(--action)]" />
                   <span>Full History</span>
                 </button>
               )}
             </div>
           </div>
           <div className="chart-key mb-3">
-            <span><i className="chart-dot bg-[#0fbc5f]" />In place</span>
-            <span><i className="chart-dot bg-[#dc2626]" />Misplaced</span>
-            <span><i className="chart-dot bg-[#f59e0b]" />Missing</span>
-            <span><i className="chart-dot bg-[#ff5500]" />Ambiguous</span>
+            <span><i className="chart-dot" style={{ background: gc.in_place }} />In place</span>
+            <span><i className="chart-dot" style={{ background: gc.misplaced }} />Misplaced</span>
+            <span><i className="chart-dot" style={{ background: gc.missing }} />Missing</span>
+            <span><i className="chart-dot" style={{ background: gc.ambiguous }} />Ambiguous</span>
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
@@ -261,10 +275,10 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                     cursor={{ fill: '#faf8f4' }}
                     labelFormatter={(lbl) => (lbl === 'Current' ? 'Current (Live)' : `Hour: ${lbl}`)}
                   />
-                  <Bar dataKey="in_place" name="In place" fill="#0fbc5f" maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="misplaced" name="Misplaced" fill="#dc2626" maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="missing" name="Missing" fill="#f59e0b" maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="ambiguous" name="Ambiguous" fill="#ff5500" maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="in_place" name="In place" fill={gc.in_place} maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="misplaced" name="Misplaced" fill={gc.misplaced} maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="missing" name="Missing" fill={gc.missing} maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="ambiguous" name="Ambiguous" fill={gc.ambiguous} maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               ) : (
                 <LineChart data={discrepancy_trends} margin={{ top: 10, left: -18, right: 14, bottom: 4 }}>
@@ -279,41 +293,41 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                     type="monotone"
                     dataKey="in_place"
                     name="In place"
-                    stroke="#0fbc5f"
+                    stroke={gc.in_place}
                     strokeWidth={2}
-                    dot={{ r: 3.5, fill: '#ffffff', stroke: '#0fbc5f', strokeWidth: 2 }}
-                    activeDot={{ r: 5, fill: '#0fbc5f', stroke: '#ffffff', strokeWidth: 2 }}
+                    dot={{ r: 3.5, fill: '#ffffff', stroke: gc.in_place, strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: gc.in_place, stroke: '#ffffff', strokeWidth: 2 }}
                     isAnimationActive={false}
                   />
                   <Line
                     type="monotone"
                     dataKey="misplaced"
                     name="Misplaced"
-                    stroke="#dc2626"
+                    stroke={gc.misplaced}
                     strokeWidth={2}
-                    dot={{ r: 3.5, fill: '#ffffff', stroke: '#dc2626', strokeWidth: 2 }}
-                    activeDot={{ r: 5, fill: '#dc2626', stroke: '#ffffff', strokeWidth: 2 }}
+                    dot={{ r: 3.5, fill: '#ffffff', stroke: gc.misplaced, strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: gc.misplaced, stroke: '#ffffff', strokeWidth: 2 }}
                     isAnimationActive={false}
                   />
                   <Line
                     type="monotone"
                     dataKey="missing"
                     name="Missing"
-                    stroke="#f59e0b"
+                    stroke={gc.missing}
                     strokeWidth={2}
-                    dot={{ r: 3.5, fill: '#ffffff', stroke: '#f59e0b', strokeWidth: 2 }}
-                    activeDot={{ r: 5, fill: '#f59e0b', stroke: '#ffffff', strokeWidth: 2 }}
+                    dot={{ r: 3.5, fill: '#ffffff', stroke: gc.missing, strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: gc.missing, stroke: '#ffffff', strokeWidth: 2 }}
                     isAnimationActive={false}
                   />
                   <Line
                     type="monotone"
                     dataKey="ambiguous"
                     name="Ambiguous"
-                    stroke="#ff5500"
+                    stroke={gc.ambiguous}
                     strokeWidth={2}
                     strokeDasharray="4 3"
-                    dot={{ r: 3, fill: '#ffffff', stroke: '#ff5500', strokeWidth: 2 }}
-                    activeDot={{ r: 5, fill: '#ff5500', stroke: '#ffffff', strokeWidth: 2 }}
+                    dot={{ r: 3, fill: '#ffffff', stroke: gc.ambiguous, strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: gc.ambiguous, stroke: '#ffffff', strokeWidth: 2 }}
                     isAnimationActive={false}
                   />
                 </LineChart>

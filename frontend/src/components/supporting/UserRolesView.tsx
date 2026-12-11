@@ -268,18 +268,17 @@ export const UserRolesView: React.FC = () => {
             </span>
           </div>
           <p className="text-slate-500 text-[11px] mt-1">
-            Manage warehouse user accounts, create roles, and control live navigation menu access stored in SQLite.
+            Manage warehouse user accounts, create roles, and control live navigation menu access.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {statusMessage && (
             <span
-              className={`text-xs px-3 py-1.5 rounded-xl font-medium border ${
-                statusMessage.type === 'err'
-                  ? 'text-rose-700 bg-rose-50 border-rose-200'
-                  : 'text-[#b83b00] bg-[#fff3eb] border-[#ffd1b3]'
-              }`}
+              className={`text-xs px-3 py-1.5 rounded-xl font-medium border ${statusMessage.type === 'err'
+                ? 'text-rose-700 bg-rose-50 border-rose-200'
+                : 'text-[#b83b00] bg-[#fff3eb] border-[#ffd1b3]'
+                }`}
             >
               {statusMessage.text}
             </span>
@@ -439,7 +438,7 @@ export const UserRolesView: React.FC = () => {
                         </span>
                       </td>
                       <td className="py-3 px-4 font-mono text-[11px] text-slate-600">
-                        {u.verifications_count || 0} verif • {u.audit_count || 0} audit
+                        {u.verifications_count || 0} verif | {u.audit_count || 0} audit
                       </td>
                       <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
                         {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}
@@ -491,12 +490,9 @@ export const UserRolesView: React.FC = () => {
               Role permissions
             </h4>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Toggle access for any latest navigation menu or feature. Changes save to SQLite and update the sidebar immediately.
+              Toggle access for any latest navigation menu or feature.
             </p>
           </div>
-          <span className="text-[10px] font-mono text-[#b83b00] bg-[#fff3eb] px-2.5 py-1 rounded-full border border-[#ffd1b3] self-start sm:self-auto">
-            Live Sidebar Enforcement Active
-          </span>
         </div>
 
         <div className="overflow-x-auto">
@@ -527,11 +523,10 @@ export const UserRolesView: React.FC = () => {
                           aria-pressed={allowed}
                           onClick={() => togglePermission(r.role_name, mod.key)}
                           disabled={isSaving}
-                          className={`w-6 h-6 rounded-md inline-flex items-center justify-center transition cursor-pointer ${
-                            allowed
-                              ? 'bg-[#ff5500] hover:bg-[#e04800] text-white'
-                              : 'bg-slate-100 hover:bg-slate-200 text-transparent'
-                          } ${isSaving ? 'opacity-50' : ''}`}
+                          className={`w-6 h-6 rounded-md inline-flex items-center justify-center transition cursor-pointer ${allowed
+                            ? 'bg-[#ff5500] hover:bg-[#e04800] text-white'
+                            : 'bg-slate-100 hover:bg-slate-200 text-transparent'
+                            } ${isSaving ? 'opacity-50' : ''}`}
                           title={`${r.role_name}: ${mod.label}`}
                         >
                           <Check className="w-3.5 h-3.5" />

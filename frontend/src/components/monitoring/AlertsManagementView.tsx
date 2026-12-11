@@ -47,7 +47,7 @@ export const AlertsManagementView: React.FC = () => {
             </span>
           </div>
           <p className="text-slate-500 text-[11px] mt-1">
-            Real-time notifications for RFID reader power outages, high-confidence misplacements, data staleness, model drift, and failed ingestion jobs.
+            Real-time notifications for RFID reader power outages, misplacements, data staleness, model drift, and failed ingestion jobs.
           </p>
         </div>
 
@@ -106,7 +106,9 @@ export const AlertsManagementView: React.FC = () => {
                   </div>
 
                   <h4 className="font-bold text-slate-900 text-sm">{al.title}</h4>
-                  <p className="text-slate-600 text-xs">{al.description}</p>
+                  <p className="text-slate-600 text-xs">
+                    {String(al.description || '').replace(/confidence\s+\d+%,\s*/gi, '')}
+                  </p>
 
                   <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px] text-slate-500">
                     <span>Dispatched via:</span>

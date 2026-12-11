@@ -86,8 +86,8 @@ export const AntennaStatusView: React.FC<AntennaStatusViewProps> = ({
                 <th className="py-3.5 px-4">Antenna Code</th>
                 <th className="py-3.5 px-4">Port</th>
                 <th className="py-3.5 px-4">Mapped Shelf</th>
-                <th className="py-3.5 px-4">Tx Power</th>
-                <th className="py-3.5 px-4">Live EPCs / Avg RSSI</th>
+                <th className="py-3.5 px-4">Live EPCs</th>
+                <th className="py-3.5 px-4">Avg RSSI</th>
                 <th className="py-3.5 px-4">Status</th>
               </tr>
             </thead>
@@ -126,11 +126,11 @@ export const AntennaStatusView: React.FC<AntennaStatusViewProps> = ({
                       <td className="py-3 px-4 font-mono font-bold text-blue-600">
                         {shelfCode}
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-600">
-                        {ant.tx_power_dbm != null ? `${ant.tx_power_dbm} dBm` : '—'}
+                      <td className="py-3 px-4 font-mono text-slate-700 tabular-nums">
+                        {activeTagsCount} tags
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-700">
-                        {activeTagsCount} tags {avgRssi !== null ? `• ${avgRssi} dBm` : ''}
+                      <td className="py-3 px-4 font-mono text-slate-700 tabular-nums">
+                        {avgRssi !== null ? `${avgRssi} dBm` : '—'}
                       </td>
                       <td className="py-3 px-4">
                         <span

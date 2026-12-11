@@ -266,7 +266,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
 
   return (
     <div className="space-y-6 text-xs text-slate-800">
-      
+
       {/* Top Banner */}
       <div className="work-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -407,11 +407,10 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
             <button
               aria-expanded={showColumnPicker}
               onClick={() => setShowColumnPicker((v) => !v)}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
-                showColumnPicker
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${showColumnPicker
                   ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                   : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-              }`}
+                }`}
             >
               <Columns3 className="w-3.5 h-3.5" />
               <span>Columns ({selectedColumns.length}/{REPORT_COLUMNS.length})</span>
@@ -427,11 +426,10 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               return (
                 <label
                   key={col.key}
-                  className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition ${
-                    checked
+                  className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition ${checked
                       ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                       : 'bg-slate-50 border-slate-200 text-slate-500'
-                  }`}
+                    }`}
                 >
                   <input
                     type="checkbox"
@@ -459,7 +457,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
           <span className="text-sm font-medium text-slate-700">Observed by Readers</span>
           <strong>{observedCount}</strong>
           <span className="text-[11px] text-slate-500 mt-0.5 block">
-            {inPlaceCount} in-place • {misplacedCount} misplaced
+            {inPlaceCount} in-place | {misplacedCount} misplaced
           </span>
         </div>
       </div>

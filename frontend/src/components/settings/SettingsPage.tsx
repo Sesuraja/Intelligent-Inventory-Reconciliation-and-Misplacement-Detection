@@ -19,10 +19,136 @@ import {
   Layers,
   Upload,
   Trash2,
-  Building2
+  Building2,
+  Palette,
+  Type,
+  Volume2
 } from 'lucide-react';
-import { useAppSettings } from '../../context/SettingsContext';
+import { useAppSettings, DEFAULT_GRAPH_COLORS, DEFAULT_FONT_FAMILY } from '../../context/SettingsContext';
+import { GraphColorPalette } from '../../types';
 import { api } from '../../services/api';
+import {
+  AlertSoundMode,
+  VoiceGender,
+  ClassifiedVoice,
+  getClassifiedVoices,
+  speakAlertMessage,
+  playMisplacedAlarm,
+} from '../../utils/alertAudio';
+
+const THEME_COLOR_PRESETS = [
+  { name: 'Orange', hex: '#ff5500' },
+  { name: 'Royal Blue', hex: '#2563eb' },
+  { name: 'Emerald', hex: '#059669' },
+  { name: 'Indigo', hex: '#4f46e5' },
+  { name: 'Crimson', hex: '#dc2626' },
+  { name: 'Teal', hex: '#0d9488' },
+  { name: 'Purple', hex: '#7c3aed' },
+  { name: 'Amber', hex: '#d97706' },
+  { name: 'Rose', hex: '#e11d48' },
+  { name: 'Slate', hex: '#1e293b' },
+];
+
+const FONT_THEMES = [
+  { label: 'Inter (Modern Sans)', value: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" },
+  { label: 'Plus Jakarta Sans', value: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" },
+  { label: 'Poppins (Geometric)', value: "'Poppins', 'Inter', system-ui, sans-serif" },
+  { label: 'Roboto (Clean UI)', value: "'Roboto', 'Inter', system-ui, sans-serif" },
+  { label: 'Open Sans', value: "'Open Sans', 'Inter', system-ui, sans-serif" },
+  { label: 'Lato', value: "'Lato', 'Inter', system-ui, sans-serif" },
+  { label: 'Montserrat', value: "'Montserrat', 'Inter', system-ui, sans-serif" },
+  { label: 'Nunito', value: "'Nunito', 'Inter', system-ui, sans-serif" },
+  { label: 'DM Sans', value: "'DM Sans', 'Inter', system-ui, sans-serif" },
+  { label: 'Manrope', value: "'Manrope', 'Inter', system-ui, sans-serif" },
+  { label: 'Outfit', value: "'Outfit', 'Inter', system-ui, sans-serif" },
+  { label: 'Work Sans', value: "'Work Sans', 'Inter', system-ui, sans-serif" },
+  { label: 'Space Grotesk', value: "'Space Grotesk', 'Inter', system-ui, sans-serif" },
+  { label: 'IBM Plex Sans', value: "'IBM Plex Sans', 'Inter', system-ui, sans-serif" },
+  { label: 'Source Sans 3', value: "'Source Sans 3', 'Inter', system-ui, sans-serif" },
+  { label: 'JetBrains Mono (Technical)', value: "'JetBrains Mono', monospace" },
+  { label: 'Segoe UI (Windows)', value: "'Segoe UI', system-ui, -apple-system, sans-serif" },
+  { label: 'Arial / Helvetica', value: "Arial, Helvetica, sans-serif" },
+  { label: 'Georgia (Serif)', value: "Georgia, 'Times New Roman', serif" },
+  { label: 'System Default', value: "system-ui, -apple-system, BlinkMacSystemFont, sans-serif" },
+];
+
+const GRAPH_COLOR_PRESETS: { id: string; label: string; colors: GraphColorPalette }[] = [
+  {
+    id: 'classic',
+    label: 'AIoT Orange',
+    colors: {
+      expected: '#ff5500',
+      observed: '#f59e0b',
+      in_place: '#0fbc5f',
+      misplaced: '#dc2626',
+      missing: '#f59e0b',
+      ambiguous: '#ff5500',
+      unread: '#94a3b8',
+    },
+  },
+  {
+    id: 'ocean',
+    label: 'Ocean & Cyan',
+    colors: {
+      expected: '#1e40af',
+      observed: '#0891b2',
+      in_place: '#059669',
+      misplaced: '#dc2626',
+      missing: '#d97706',
+      ambiguous: '#7c3aed',
+      unread: '#64748b',
+    },
+  },
+  {
+    id: 'contrast',
+    label: 'High Contrast',
+    colors: {
+      expected: '#1d4ed8',
+      observed: '#0f172a',
+      in_place: '#16a34a',
+      misplaced: '#e11d48',
+      missing: '#ea580c',
+      ambiguous: '#9333ea',
+      unread: '#6b7280',
+    },
+  },
+  {
+    id: 'forest',
+    label: 'Forest & Gold',
+    colors: {
+      expected: '#0f766e',
+      observed: '#eab308',
+      in_place: '#22c55e',
+      misplaced: '#b91c1c',
+      missing: '#f97316',
+      ambiguous: '#6366f1',
+      unread: '#9ca3af',
+    },
+  },
+  {
+    id: 'neon',
+    label: 'Vibrant Studio',
+    colors: {
+      expected: '#6366f1',
+      observed: '#06b6d4',
+      in_place: '#10b981',
+      misplaced: '#f43f5e',
+      missing: '#f59e0b',
+      ambiguous: '#ec4899',
+      unread: '#94a3b8',
+    },
+  },
+];
+
+const GRAPH_COLOR_FIELDS: { key: keyof GraphColorPalette; label: string }[] = [
+  { key: 'expected', label: 'Expected' },
+  { key: 'observed', label: 'Observed' },
+  { key: 'in_place', label: 'In Place' },
+  { key: 'misplaced', label: 'Misplaced' },
+  { key: 'missing', label: 'Missing' },
+  { key: 'ambiguous', label: 'Ambiguous' },
+  { key: 'unread', label: 'Unread' },
+];
 
 interface SettingsPageProps {
   onRefreshData?: () => void;
@@ -47,6 +173,31 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
   const [companyName, setCompanyName] = useState(settings.companyName);
   const [facilityCode, setFacilityCode] = useState(settings.facilityCode);
   const [logoUrl, setLogoUrl] = useState(settings.logoUrl || '');
+  const [themeColor, setThemeColor] = useState(settings.themeColor || '#ff5500');
+  const [fontFamily, setFontFamily] = useState(settings.fontFamily || DEFAULT_FONT_FAMILY);
+  const [graphPreset, setGraphPreset] = useState(settings.graphPreset || 'classic');
+  const [graphColors, setGraphColors] = useState<GraphColorPalette>(
+    settings.graphColors || DEFAULT_GRAPH_COLORS
+  );
+  const [alertSoundMode, setAlertSoundMode] = useState<AlertSoundMode>(
+    settings.alertSoundMode || 'alarm'
+  );
+  const [alertVoiceGender, setAlertVoiceGender] = useState<VoiceGender>(
+    settings.alertVoiceGender || 'female'
+  );
+  const [alertVoiceName, setAlertVoiceName] = useState<string>(settings.alertVoiceName || '');
+  const [availableVoices, setAvailableVoices] = useState<ClassifiedVoice[]>([]);
+
+  useEffect(() => {
+    const loadVoices = () => {
+      setAvailableVoices(getClassifiedVoices());
+    };
+    loadVoices();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+      return () => window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+    }
+  }, []);
 
   // Hardware Parameters
   const [readerSerial, setReaderSerial] = useState('');
@@ -95,6 +246,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
     setCompanyName(settings.companyName);
     setFacilityCode(settings.facilityCode);
     setLogoUrl(settings.logoUrl || '');
+    setThemeColor(settings.themeColor || '#ff5500');
+    setFontFamily(settings.fontFamily || DEFAULT_FONT_FAMILY);
+    setGraphPreset(settings.graphPreset || 'classic');
+    setGraphColors(settings.graphColors || DEFAULT_GRAPH_COLORS);
+    setAlertSoundMode(settings.alertSoundMode || 'alarm');
+    setAlertVoiceGender(settings.alertVoiceGender || 'female');
+    setAlertVoiceName(settings.alertVoiceName || '');
   }, [settings]);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -221,7 +379,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
         brandSubtitle: brandSubtitle.trim(),
         companyName: companyName.trim(),
         facilityCode: facilityCode.trim(),
-        logoUrl
+        logoUrl,
+        themeColor,
+        fontFamily,
+        graphPreset,
+        graphColors,
+        alertSoundMode,
+        alertVoiceGender,
+        alertVoiceName,
       });
 
       // Persist branding & gateway config to database
@@ -237,7 +402,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
             gateway_host: gatewayHost.trim(),
             gateway_latest_endpoint: latestEndpoint.trim(),
             gateway_history_endpoint: historyEndpoint.trim(),
-            polling_interval_ms: Number(pollingIntervalMs) || 5000
+            polling_interval_ms: Number(pollingIntervalMs) || 5000,
+            theme_color: themeColor,
+            font_family: fontFamily,
+            graph_preset: graphPreset,
+            graph_colors: graphColors,
+            alert_sound_mode: alertSoundMode,
+            alert_voice_gender: alertVoiceGender,
+            alert_voice_name: alertVoiceName,
           },
           admin_user: settings.currentUser?.name || 'admin'
         }),
@@ -424,6 +596,270 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
             )}
           </div>
 
+          {/* Section 5B: Theme, Font & Graph Color Combinations */}
+          <div className="work-panel p-6 space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center space-x-2.5">
+                <Palette className="w-4 h-4 text-blue-600" />
+                <h3 className="font-bold text-sm text-slate-900">Theme, Font &amp; Graph Colors</h3>
+              </div>
+              <span className="text-[11px] font-mono text-slate-500">{themeColor.toUpperCase()}</span>
+            </div>
+
+            {/* App Theme Color Swatches + Custom Color Picker */}
+            <div className="space-y-2">
+              <label className="block font-semibold text-slate-700">App Theme Color</label>
+              <div className="flex flex-wrap items-center gap-2">
+                {THEME_COLOR_PRESETS.map((preset) => {
+                  const active = themeColor.toLowerCase() === preset.hex.toLowerCase();
+                  return (
+                    <button
+                      key={preset.hex}
+                      type="button"
+                      title={preset.name}
+                      onClick={() => {
+                        setThemeColor(preset.hex);
+                        updateSettings({ themeColor: preset.hex });
+                      }}
+                      className={`w-7 h-7 rounded-full border-2 transition cursor-pointer flex items-center justify-center ${
+                        active ? 'border-slate-900 scale-110 shadow-sm' : 'border-white shadow-xs hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: preset.hex }}
+                    >
+                      {active && <span className="w-2 h-2 rounded-full bg-white" />}
+                    </button>
+                  );
+                })}
+
+                <label className="inline-flex items-center space-x-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition">
+                  <input
+                    type="color"
+                    aria-label="Custom app theme color"
+                    value={themeColor}
+                    onChange={(e) => {
+                      setThemeColor(e.target.value);
+                      updateSettings({ themeColor: e.target.value });
+                    }}
+                    className="w-5 h-5 rounded border-0 bg-transparent p-0 cursor-pointer"
+                  />
+                  <span className="text-[11px] font-semibold text-slate-700">Custom</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Unified Font Theme */}
+            <div className="space-y-1.5">
+              <label htmlFor="settings-font-theme" className="flex items-center space-x-1.5 font-semibold text-slate-700">
+                <Type className="w-3.5 h-3.5 text-slate-400" />
+                <span>Unified Font Theme (All Pages)</span>
+              </label>
+              <select
+                id="settings-font-theme"
+                value={fontFamily}
+                onChange={(e) => {
+                  setFontFamily(e.target.value);
+                  updateSettings({ fontFamily: e.target.value });
+                }}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+              >
+                {FONT_THEMES.map((f) => (
+                  <option key={f.label} value={f.value} style={{ fontFamily: f.value }}>{f.label}</option>
+                ))}
+              </select>
+              <p className="text-[11px] text-slate-500 px-1" style={{ fontFamily }}>
+                Preview: AIoT Warehouse • 57 EPC Tags • 14:00 – Current
+              </p>
+            </div>
+
+            {/* Graph Color Combinations */}
+            <div className="space-y-2.5 pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between">
+                <label className="block font-semibold text-slate-700">Graph Color Combinations</label>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {graphPreset === 'custom' ? 'Custom Palette' : GRAPH_COLOR_PRESETS.find((p) => p.id === graphPreset)?.label || 'Custom'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {GRAPH_COLOR_PRESETS.map((preset) => {
+                  const selected = graphPreset === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        setGraphPreset(preset.id);
+                        setGraphColors(preset.colors);
+                        updateSettings({ graphPreset: preset.id, graphColors: preset.colors });
+                      }}
+                      className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
+                        selected
+                          ? 'bg-blue-50 border-blue-500 text-slate-900'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className="text-[11px] font-semibold">{preset.label}</span>
+                      <span className="flex items-center space-x-1">
+                        {[preset.colors.expected, preset.colors.observed, preset.colors.in_place, preset.colors.misplaced, preset.colors.ambiguous].map((c, idx) => (
+                          <span key={idx} className="w-2.5 h-2.5 rounded-full border border-white/60" style={{ backgroundColor: c }} />
+                        ))}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Individual Graph Series Color Pickers */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                {GRAPH_COLOR_FIELDS.map(({ key, label }) => (
+                  <label
+                    key={key}
+                    className="flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition"
+                  >
+                    <span className="text-[11px] font-medium text-slate-700">{label}</span>
+                    <input
+                      type="color"
+                      aria-label={`${label} graph color`}
+                      value={graphColors[key]}
+                      onChange={(e) => {
+                        const updated = { ...graphColors, [key]: e.target.value };
+                        setGraphPreset('custom');
+                        setGraphColors(updated);
+                        updateSettings({ graphPreset: 'custom', graphColors: updated });
+                      }}
+                      className="w-5 h-5 rounded border-0 bg-transparent p-0 cursor-pointer"
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Alert Sound & Voice Alerts */}
+            <div className="space-y-3 pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-between">
+                <label className="flex items-center space-x-1.5 font-semibold text-slate-700">
+                  <Volume2 className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Alert Sound &amp; Voice (Misplaced / Missing)</span>
+                </label>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {alertSoundMode === 'both' ? 'Alarm + Voice' : alertSoundMode}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {([
+                  { id: 'alarm', label: 'Alarm Tone' },
+                  { id: 'voice', label: 'Voice Speak' },
+                  { id: 'both', label: 'Alarm + Voice' },
+                ] as { id: AlertSoundMode; label: string }[]).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setAlertSoundMode(opt.id);
+                      updateSettings({ alertSoundMode: opt.id });
+                    }}
+                    className={`px-3 py-2 rounded-xl border text-[11px] font-semibold transition cursor-pointer ${
+                      alertSoundMode === opt.id
+                        ? 'bg-blue-50 border-blue-500 text-slate-900'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {(alertSoundMode === 'voice' || alertSoundMode === 'both') && (
+                <div className="space-y-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-semibold text-slate-600 mr-1">Voice Type:</span>
+                    {([
+                      { id: 'female', label: 'Female Voice' },
+                      { id: 'male', label: 'Male Voice' },
+                      { id: 'auto', label: 'Auto' },
+                    ] as { id: VoiceGender; label: string }[]).map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => {
+                          setAlertVoiceGender(g.id);
+                          setAlertVoiceName('');
+                          updateSettings({ alertVoiceGender: g.id, alertVoiceName: '' });
+                        }}
+                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+                          alertVoiceGender === g.id && !alertVoiceName
+                            ? 'bg-blue-50 border-blue-500 text-slate-900'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {g.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div>
+                    <label htmlFor="settings-alert-voice" className="block text-[11px] font-semibold text-slate-700 mb-1">
+                      Select Voice ({availableVoices.length} available)
+                    </label>
+                    <select
+                      id="settings-alert-voice"
+                      value={alertVoiceName}
+                      onChange={(e) => {
+                        setAlertVoiceName(e.target.value);
+                        updateSettings({ alertVoiceName: e.target.value });
+                      }}
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-500"
+                    >
+                      <option value="">Auto-match ({alertVoiceGender} voice)</option>
+                      {availableVoices.map((v) => (
+                        <option key={`${v.name}-${v.lang}`} value={v.name}>
+                          {v.name} ({v.lang}){v.gender !== 'neutral' ? ` — ${v.gender}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        speakAlertMessage('Product Misplaced.', {
+                          gender: alertVoiceGender,
+                          voiceName: alertVoiceName,
+                        })
+                      }
+                      className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer transition"
+                    >
+                      Test &ldquo;Product Misplaced&rdquo;
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        speakAlertMessage('Product Missing.', {
+                          gender: alertVoiceGender,
+                          voiceName: alertVoiceName,
+                        })
+                      }
+                      className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer transition"
+                    >
+                      Test &ldquo;Product Missing&rdquo;
+                    </button>
+                    {alertSoundMode === 'both' && (
+                      <button
+                        type="button"
+                        onClick={() => playMisplacedAlarm()}
+                        className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer transition"
+                      >
+                        Test Alarm
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
         </div>
 
         {/* Right Column: Facility Defaults & Session (5 Cols) */}
@@ -602,6 +1038,27 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                 </span>
               </div>
               <span className="text-[11px] text-slate-500 font-mono block">{settings.currentUser.email}</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <a
+                href="/docs"
+                target="_blank"
+                rel="noreferrer"
+                className="action-secondary flex-1 text-xs"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-blue-600" />
+                <span>API Docs</span>
+              </a>
+              <a
+                href="/api/v1/system/health"
+                target="_blank"
+                rel="noreferrer"
+                className="action-secondary flex-1 text-xs"
+              >
+                <Activity className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Health Check</span>
+              </a>
             </div>
           </div>
 

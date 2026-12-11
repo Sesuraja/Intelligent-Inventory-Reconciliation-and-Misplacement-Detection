@@ -25,30 +25,10 @@ import {
 } from './types';
 import { api, subscribeRealtimeSync } from './services/api';
 import { WifiOff, AlertTriangle, X, ArrowRight } from 'lucide-react';
-
-const playAnomalyChime = () => {
-  try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-    const tones = [880, 660];
-    tones.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.16);
-      gain.gain.setValueAtTime(0.08, now + idx * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.14);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.16);
-      osc.stop(now + idx * 0.16 + 0.15);
-    });
-  } catch {
-    // Ignore audio context autoplay restrictions before user gesture
-  }
-};
+import {
+  getAudioContext,
+  triggerAlertSound,
+} from './utils/alertAudio';
 
 const pathToTab = (pathname: string): NavigationTab => {
   const clean = pathname.replace(/^\/+/, '').split('/')[0].toLowerCase();
@@ -140,10 +120,32 @@ function AuthenticatedApp() {
       try {
         localStorage.setItem('app_alert_sound', String(next));
       } catch {}
-      if (next) playAnomalyChime();
+      if (next) {
+        getAudioContext();
+        triggerAlertSound({
+          mode: settings.alertSoundMode || 'alarm',
+          misplacedCount,
+          missingCount,
+          ambiguousCount,
+          voiceGender: settings.alertVoiceGender || 'female',
+          voiceName: settings.alertVoiceName || '',
+        });
+      }
       return next;
     });
   };
+
+  useEffect(() => {
+    const unlock = () => {
+      getAudioContext();
+    };
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   const wsRef = useRef<WebSocket | null>(null);
   const wsConnectedRef = useRef<boolean>(false);
@@ -398,13 +400,51 @@ function AuthenticatedApp() {
     if (increased) {
       setAnomalyToast({ misplaced: misplacedCount, missing: missingCount, ambiguous: ambiguousCount });
       if (soundEnabled) {
-        playAnomalyChime();
+        triggerAlertSound({
+          mode: settings.alertSoundMode || 'alarm',
+          misplacedCount,
+          missingCount,
+          ambiguousCount,
+          voiceGender: settings.alertVoiceGender || 'female',
+          voiceName: settings.alertVoiceName || '',
+        });
       }
     } else if (misplacedCount === 0 && missingCount === 0 && ambiguousCount === 0) {
       setAnomalyToast(null);
     }
     prevAnomalyRef.current = { misplaced: misplacedCount, missing: missingCount, ambiguous: ambiguousCount };
-  }, [misplacedCount, missingCount, ambiguousCount, soundEnabled, summary?.kpis]);
+  }, [
+    misplacedCount,
+    missingCount,
+    ambiguousCount,
+    soundEnabled,
+    summary?.kpis,
+    settings.alertSoundMode,
+    settings.alertVoiceGender,
+    settings.alertVoiceName,
+  ]);
+
+  // Repeat alarm/voice alert periodically while Misplaced items remain active and sound is unmuted
+  useEffect(() => {
+    if (!soundEnabled || misplacedCount <= 0) return;
+    const interval = window.setInterval(() => {
+      triggerAlertSound({
+        mode: settings.alertSoundMode || 'alarm',
+        misplacedCount,
+        missingCount: 0,
+        ambiguousCount: 0,
+        voiceGender: settings.alertVoiceGender || 'female',
+        voiceName: settings.alertVoiceName || '',
+      });
+    }, 8000);
+    return () => window.clearInterval(interval);
+  }, [
+    soundEnabled,
+    misplacedCount,
+    settings.alertSoundMode,
+    settings.alertVoiceGender,
+    settings.alertVoiceName,
+  ]);
 
   return (
     <div className="workspace flex font-sans antialiased">

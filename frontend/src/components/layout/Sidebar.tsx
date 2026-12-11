@@ -74,7 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, openE
                   <button key={id} onClick={() => open(id)} aria-current={isActive ? 'page' : undefined} className="rail-link">
                     <Icon strokeWidth={1.75}/><span>{label}</span>
                     {id === 'exceptions' && openExceptionsCount > 0 && (
-                      <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold ${isActive ? 'bg-white text-[#ff5500]' : 'bg-[#ff5500] text-white'}`}>
+                      <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold ${isActive ? 'bg-white text-[var(--action)]' : 'bg-[var(--action)] text-white'}`}>
                         {openExceptionsCount}
                       </span>
                     )}

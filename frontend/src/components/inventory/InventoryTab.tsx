@@ -206,7 +206,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
 
   return (
     <div className="space-y-6">
-      
+
       {/* Header with Subviews & Actions */}
       <div className="work-panel work-toolbar">
         <div className="subnav module-nav">
@@ -340,7 +340,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                     <th className="py-3 px-4">Category</th>
                     <th className="py-3 px-4">Safety Stock (Min)</th>
                     <th className="py-3 px-4">Active RFID Tags</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap w-24">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -382,29 +382,32 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                             {p.min_stock} {p.unit || 'units'}
                           </td>
                           <td className="py-3 px-4">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold ${
-                              boundTags.length > 0
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold ${boundTags.length > 0
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : 'bg-slate-100 text-slate-500'
-                            }`}>
+                              }`}>
                               {boundTags.length} Serialized Tags
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-right space-x-1.5">
-                            <button
-                              onClick={() => setEditingProduct(p)}
-                              className="p-1.5 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-500 rounded-lg transition"
-                              title="Edit Master SKU"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteProduct(p.id)}
-                              className="p-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 rounded-lg transition"
-                              title="Delete Master SKU"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                onClick={() => setEditingProduct(p)}
+                                className="inline-flex items-center justify-center w-8 h-8 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-500 rounded-lg transition cursor-pointer"
+                                title="Edit Master SKU"
+                                aria-label={`Edit ${p.sku}`}
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteProduct(p.id)}
+                                className="inline-flex items-center justify-center w-8 h-8 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 rounded-lg transition cursor-pointer"
+                                title="Delete Master SKU"
+                                aria-label={`Delete ${p.sku}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -416,7 +419,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
 
             <div className="py-3 px-4 border-t border-slate-200/80 bg-slate-50/50 flex justify-between items-center text-xs text-slate-500">
               <span>Showing {filteredProducts.length} of {products.length} master catalog items</span>
-              <span className="font-mono text-blue-700 font-medium">PostgreSQL / SQLite Catalog</span>
+              <span className="font-mono text-blue-700 font-medium"></span>
             </div>
           </div>
         </div>
@@ -425,7 +428,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
       {/* View: 2.2 EPC / Tags (Tracked Stock & EPC Records Table) */}
       {activeSubView === 'tags' && (
         <div className="space-y-4">
-          
+
           {/* Search & Filter Bar */}
           <div className="work-panel work-toolbar">
             <div className="relative flex-1">
@@ -513,72 +516,72 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                     filteredItems.map((item) => {
                       const tagMeta = rfidTags.find((t) => t.epc === item.epc);
                       return (
-                      <tr key={item.id} className="hover:bg-slate-50/70 transition">
-                        <td className="py-3 px-4 font-mono font-semibold text-slate-900">
-                          {item.epc}
-                        </td>
-                        <td className="py-3 px-4 font-mono">
-                          {tagMeta?.carton_id ? (
-                            <span className="px-2 py-0.5 rounded-md bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3] font-semibold text-[11px]">
-                              {tagMeta.carton_id}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="font-semibold text-slate-900 block">{item.product_name}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">{item.product_sku}</span>
-                        </td>
-                        <td className="py-3 px-4 text-slate-600">{item.category}</td>
-                        <td className="py-3 px-4 font-mono font-bold text-blue-600">
-                          {item.expected_shelf_code}
-                        </td>
-                        <td className="py-3 px-4 font-mono">
-                          {item.observed_shelf_code ? (
-                            <span className={item.observed_shelf_code === item.expected_shelf_code ? "text-emerald-700 font-bold" : "text-amber-700 font-bold"}>
-                              {item.observed_shelf_code}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400 italic">None (0 reads)</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          <StatusBadge status={item.status} />
-                        </td>
-                        <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
-                          <button
-                            onClick={() => {
-                              const prod = products.find((p) => p.sku === item.product_sku);
-                              const sh = shelves.find((s) => s.shelf_code === item.expected_shelf_code);
-                              setAssignTagInitial({
-                                epc: item.epc,
-                                product_id: prod?.id,
-                                expected_shelf_id: sh?.id
-                              });
-                              setShowAssignTagModal(true);
-                            }}
-                            className="p-1.5 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-500 rounded-lg transition cursor-pointer"
-                            title="Reassign / Edit Tag Product & Shelf"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteTag(item.epc)}
-                            className="p-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 rounded-lg transition cursor-pointer"
-                            title="Delete RFID Tag"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
+                        <tr key={item.id} className="hover:bg-slate-50/70 transition">
+                          <td className="py-3 px-4 font-mono font-semibold text-slate-900">
+                            {item.epc}
+                          </td>
+                          <td className="py-3 px-4 font-mono">
+                            {tagMeta?.carton_id ? (
+                              <span className="px-2 py-0.5 rounded-md bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3] font-semibold text-[11px]">
+                                {tagMeta.carton_id}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="font-semibold text-slate-900 block">{item.product_name}</span>
+                            <span className="text-[10px] text-slate-400 font-mono">{item.product_sku}</span>
+                          </td>
+                          <td className="py-3 px-4 text-slate-600">{item.category}</td>
+                          <td className="py-3 px-4 font-mono font-bold text-blue-600">
+                            {item.expected_shelf_code}
+                          </td>
+                          <td className="py-3 px-4 font-mono">
+                            {item.observed_shelf_code ? (
+                              <span className={item.observed_shelf_code === item.expected_shelf_code ? "text-emerald-700 font-bold" : "text-amber-700 font-bold"}>
+                                {item.observed_shelf_code}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 italic">None (0 reads)</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <StatusBadge status={item.status} />
+                          </td>
+                          <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                            <button
+                              onClick={() => {
+                                const prod = products.find((p) => p.sku === item.product_sku);
+                                const sh = shelves.find((s) => s.shelf_code === item.expected_shelf_code);
+                                setAssignTagInitial({
+                                  epc: item.epc,
+                                  product_id: prod?.id,
+                                  expected_shelf_id: sh?.id
+                                });
+                                setShowAssignTagModal(true);
+                              }}
+                              className="p-1.5 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-500 rounded-lg transition cursor-pointer"
+                              title="Reassign / Edit Tag Product & Shelf"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteTag(item.epc)}
+                              className="p-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 rounded-lg transition cursor-pointer"
+                              title="Delete RFID Tag"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
                       );
                     })
                   )}
                 </tbody>
               </table>
             </div>
-            
+
             <div className="py-3 px-4 border-t border-slate-200/80 bg-slate-50/50 flex justify-between items-center text-xs text-slate-500">
               <span>Showing {filteredItems.length} of {items.length} registered items</span>
               <span className="font-mono text-emerald-700 font-medium">WMS Master Records Synchronized</span>

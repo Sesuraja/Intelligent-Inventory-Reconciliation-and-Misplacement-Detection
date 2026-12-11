@@ -1,6 +1,70 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { AppSettings, AuthUser } from '../types';
+import { AppSettings, AuthUser, GraphColorPalette } from '../types';
 import { api } from '../services/api';
+
+export const DEFAULT_GRAPH_COLORS: GraphColorPalette = {
+  expected: '#ff5500',
+  observed: '#f59e0b',
+  in_place: '#0fbc5f',
+  misplaced: '#dc2626',
+  missing: '#f59e0b',
+  ambiguous: '#ff5500',
+  unread: '#94a3b8',
+};
+
+export const DEFAULT_FONT_FAMILY = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
+
+function parseHex(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '').trim();
+  const full = clean.length === 3
+    ? clean.split('').map((c) => c + c).join('')
+    : clean.padEnd(6, '0').slice(0, 6);
+  const n = parseInt(full, 16);
+  if (Number.isNaN(n)) return [255, 85, 0];
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function toHex(r: number, g: number, b: number): string {
+  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+  return '#' + [clamp(r), clamp(g), clamp(b)].map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
+function darkenHex(hex: string, ratio: number): string {
+  const [r, g, b] = parseHex(hex);
+  return toHex(r * (1 - ratio), g * (1 - ratio), b * (1 - ratio));
+}
+
+function mixWithWhite(hex: string, whiteRatio: number): string {
+  const [r, g, b] = parseHex(hex);
+  return toHex(
+    r + (255 - r) * whiteRatio,
+    g + (255 - g) * whiteRatio,
+    b + (255 - b) * whiteRatio
+  );
+}
+
+function getLogoFilter(hex: string): string {
+  const [r8, g8, b8] = parseHex(hex);
+  const r = r8 / 255;
+  const g = g8 / 255;
+  const b = b8 / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  if (d < 0.08) {
+    // Neutral/slate theme: desaturate logo cleanly
+    return 'saturate(0.2) contrast(1.05)';
+  }
+  let h = 0;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  h = Math.round(h * 60);
+  if (h < 0) h += 360;
+  // Base raster logo is blue (~215deg); rotate from 215deg to target hue
+  const rotate = h - 215;
+  return `hue-rotate(${rotate}deg) saturate(1.5) brightness(0.92)`;
+}
 
 export const DEFAULT_SETTINGS: AppSettings = {
   brandName: '',
@@ -15,6 +79,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
   gatewayLatestEndpoint: '',
   gatewayHistoryEndpoint: '',
   pollingIntervalMs: 5000,
+  themeColor: '#ff5500',
+  fontFamily: DEFAULT_FONT_FAMILY,
+  graphPreset: 'classic',
+  graphColors: DEFAULT_GRAPH_COLORS,
+  alertSoundMode: 'alarm',
+  alertVoiceGender: 'female',
+  alertVoiceName: '',
   currentUser: {
     id: 0,
     name: '',
@@ -79,6 +150,44 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [settings]);
 
+  // Apply dynamic theme color, unified font family, and graph palette CSS variables
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    const theme = /^#[0-9a-fA-F]{3,6}$/.test(settings.themeColor || '')
+      ? (settings.themeColor as string)
+      : '#ff5500';
+    const gc: GraphColorPalette = {
+      ...DEFAULT_GRAPH_COLORS,
+      ...(settings.graphColors || {}),
+    };
+    const font = settings.fontFamily || DEFAULT_FONT_FAMILY;
+
+    root.style.setProperty('--action', theme);
+    root.style.setProperty('--action-hover', darkenHex(theme, 0.14));
+    root.style.setProperty('--action-pressed', darkenHex(theme, 0.28));
+    root.style.setProperty('--utility', theme);
+    root.style.setProperty('--utility-light', mixWithWhite(theme, 0.2));
+    root.style.setProperty('--brand-tint', mixWithWhite(theme, 0.92));
+    root.style.setProperty('--peach', mixWithWhite(theme, 0.55));
+    root.style.setProperty('--color-blue-50', mixWithWhite(theme, 0.92));
+    root.style.setProperty('--color-blue-100', mixWithWhite(theme, 0.84));
+    root.style.setProperty('--color-blue-200', mixWithWhite(theme, 0.65));
+    root.style.setProperty('--color-blue-500', mixWithWhite(theme, 0.18));
+    root.style.setProperty('--color-blue-600', theme);
+    root.style.setProperty('--color-blue-700', darkenHex(theme, 0.14));
+    root.style.setProperty('--color-blue-800', darkenHex(theme, 0.28));
+
+    root.style.setProperty('--expected', gc.expected);
+    root.style.setProperty('--observed', gc.observed);
+    root.style.setProperty('--online', gc.in_place);
+    root.style.setProperty('--misplaced', gc.misplaced);
+    root.style.setProperty('--amber-mark', gc.missing);
+    root.style.setProperty('--ambiguous', gc.ambiguous);
+    root.style.setProperty('--font-sans', font);
+    root.style.setProperty('--logo-filter', getLogoFilter(theme));
+  }, [settings.themeColor, settings.fontFamily, settings.graphColors]);
+
   const updateSettings = (partial: Partial<AppSettings>) => {
     setSettings((prev) => ({
       ...prev,
@@ -132,6 +241,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             gatewayLatestEndpoint: b.gateway_latest_endpoint ?? next.gatewayLatestEndpoint,
             gatewayHistoryEndpoint: b.gateway_history_endpoint ?? next.gatewayHistoryEndpoint,
             pollingIntervalMs: b.polling_interval_ms ?? next.pollingIntervalMs,
+            themeColor: b.theme_color ?? next.themeColor,
+            fontFamily: b.font_family ?? next.fontFamily,
+            graphPreset: b.graph_preset ?? next.graphPreset,
+            graphColors: b.graph_colors ? { ...DEFAULT_GRAPH_COLORS, ...b.graph_colors } : next.graphColors,
+            alertSoundMode: b.alert_sound_mode ?? next.alertSoundMode,
+            alertVoiceGender: b.alert_voice_gender ?? next.alertVoiceGender,
+            alertVoiceName: b.alert_voice_name ?? next.alertVoiceName,
           };
         }
         if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value) && usersRes.value.length > 0 && next.currentUser?.token) {

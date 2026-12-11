@@ -289,6 +289,16 @@ export interface AuthUser {
   created_at?: string;
 }
 
+export interface GraphColorPalette {
+  expected: string;
+  observed: string;
+  in_place: string;
+  misplaced: string;
+  missing: string;
+  ambiguous: string;
+  unread: string;
+}
+
 export interface AppSettings {
   brandName: string;
   brandSubtitle: string;
@@ -302,6 +312,13 @@ export interface AppSettings {
   gatewayLatestEndpoint?: string;
   gatewayHistoryEndpoint?: string;
   pollingIntervalMs?: number;
+  themeColor?: string;
+  fontFamily?: string;
+  graphPreset?: string;
+  graphColors?: GraphColorPalette;
+  alertSoundMode?: 'alarm' | 'voice' | 'both';
+  alertVoiceGender?: 'female' | 'male' | 'auto';
+  alertVoiceName?: string;
   currentUser: AuthUser;
 }
 
