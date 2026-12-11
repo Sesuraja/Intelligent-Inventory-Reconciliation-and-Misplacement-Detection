@@ -7,8 +7,7 @@ export type NavigationTab =
   | 'history'
   | 'reports'
   | 'settings'
-  | 'users'
-  | 'help';
+  | 'users';
 
 export type SubPageId =
   // 1. Dashboard (1 Page)
@@ -31,10 +30,9 @@ export type SubPageId =
   // 5. Reports (2 Pages)
   | 'reports-reconciliation'
   | 'reports-exports'
-  // Supporting (3 Pages)
+  // Supporting (2 Pages)
   | 'supporting-settings'
-  | 'supporting-users'
-  | 'supporting-help';
+  | 'supporting-users';
 
 export interface KPISummary {
   total_products: number;

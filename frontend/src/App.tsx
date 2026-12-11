@@ -5,7 +5,6 @@ import { Footer } from './components/layout/Footer';
 import { SettingsModal } from './components/layout/SettingsModal';
 import { SettingsPage } from './components/settings/SettingsPage';
 import { UserRolesView } from './components/supporting/UserRolesView';
-import { HelpDocsView } from './components/supporting/HelpDocsView';
 import { DashboardTab } from './components/dashboard/DashboardTab';
 import { InventoryTab } from './components/inventory/InventoryTab';
 import { LiveMonitoringTab } from './components/monitoring/LiveMonitoringTab';
@@ -60,7 +59,6 @@ const pathToTab = (pathname: string): NavigationTab => {
   if (clean === 'history') return 'history';
   if (clean === 'reports' || clean === 'audit') return 'reports';
   if (clean === 'users' || clean === 'roles') return 'users';
-  if (clean === 'help' || clean === 'docs') return 'help';
   if (clean === 'settings') return 'settings';
   return 'dashboard';
 };
@@ -74,7 +72,6 @@ const tabToTitle: Record<NavigationTab, string> = {
   history: 'System & Inventory History | Intelligent Inventory Reconciliation',
   reports: 'Inventory Audit & AI Performance Reports | Intelligent Inventory Reconciliation',
   users: 'User Roles & Access Control | Intelligent Inventory Reconciliation',
-  help: 'Help, Documentation & System Architecture | Intelligent Inventory Reconciliation',
   settings: 'System Configuration & Settings | Intelligent Inventory Reconciliation',
 };
 
@@ -526,10 +523,6 @@ function AuthenticatedApp() {
 
           {currentTab === 'users' && (
             <UserRolesView />
-          )}
-
-          {currentTab === 'help' && (
-            <HelpDocsView />
           )}
 
           {currentTab === 'settings' && (

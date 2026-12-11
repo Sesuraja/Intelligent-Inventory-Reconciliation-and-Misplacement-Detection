@@ -210,7 +210,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2>Discrepancy timeline</h2>
-              <p className="mt-0.5 text-xs text-slate-500">In-place, misplaced, missing &amp; ambiguous trend over recent scans</p>
+              <p className="mt-0.5 text-xs text-slate-500">Hourly in-place, misplaced, missing &amp; ambiguous counts</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="subnav" role="group" aria-label="Discrepancy timeline chart type">
@@ -252,22 +252,29 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               {timelineMode === 'bar' ? (
-                <BarChart data={discrepancy_trends} margin={{ top: 10, left: -18, right: 12, bottom: 4 }} barGap={4}>
+                <BarChart data={discrepancy_trends} margin={{ top: 10, left: -18, right: 12, bottom: 4 }} barGap={3} barCategoryGap="20%">
                   {grid}
                   <XAxis dataKey="timestamp" {...axis} tickMargin={8} />
                   <YAxis {...axis} allowDecimals={false} />
-                  <Tooltip contentStyle={tooltip} cursor={{ fill: '#faf8f4' }} />
-                  <Bar dataKey="in_place" name="In place" fill="#0fbc5f" maxBarSize={22} radius={[5, 5, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="misplaced" name="Misplaced" fill="#dc2626" maxBarSize={22} radius={[5, 5, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="missing" name="Missing" fill="#f59e0b" maxBarSize={22} radius={[5, 5, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="ambiguous" name="Ambiguous" fill="#ff5500" maxBarSize={22} radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                  <Tooltip
+                    contentStyle={tooltip}
+                    cursor={{ fill: '#faf8f4' }}
+                    labelFormatter={(lbl) => (lbl === 'Current' ? 'Current (Live)' : `Hour: ${lbl}`)}
+                  />
+                  <Bar dataKey="in_place" name="In place" fill="#0fbc5f" maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="misplaced" name="Misplaced" fill="#dc2626" maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="missing" name="Missing" fill="#f59e0b" maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="ambiguous" name="Ambiguous" fill="#ff5500" maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               ) : (
                 <LineChart data={discrepancy_trends} margin={{ top: 10, left: -18, right: 14, bottom: 4 }}>
                   {grid}
                   <XAxis dataKey="timestamp" {...axis} tickMargin={8} />
                   <YAxis {...axis} allowDecimals={false} />
-                  <Tooltip contentStyle={tooltip} />
+                  <Tooltip
+                    contentStyle={tooltip}
+                    labelFormatter={(lbl) => (lbl === 'Current' ? 'Current (Live)' : `Hour: ${lbl}`)}
+                  />
                   <Line
                     type="monotone"
                     dataKey="in_place"

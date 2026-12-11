@@ -7,7 +7,7 @@ from typing import Dict, Any, List, Optional
 from app.models.product import Product
 from app.models.rfid_tag import RFIDTag
 from app.models.location import Warehouse, Zone, Shelf, Bin
-from app.models.inventory import Inventory, InventoryMovement
+from app.models.inventory import Inventory, InventoryMovement, ReconciliationHistory
 from app.models.reader import Reader, Antenna
 from app.models.discrepancy import Discrepancy, VerificationLog
 from app.models.handheld import GroundTruthVerification
@@ -138,38 +138,70 @@ class InventoryService:
                 "capacity": s.capacity
             })
 
-        # Discrepancy trends computed from real tenant-scoped Discrepancy timestamps
+        # Discrepancy trends computed in clean 1-hour intervals from ReconciliationHistory (latest per EPC at each hour)
         now = datetime.now(timezone.utc)
+        local_now = now.astimezone()
+        current_hour_local = local_now.replace(minute=0, second=0, microsecond=0)
+        tenant_epcs_sq = db.query(Inventory.epc).filter(cls._tenant_filter(Inventory, cid)).subquery()
         discrepancy_trends = []
-        for offset_hrs in (-8, -6, -4, -2, -1):
-            t_check = now + timedelta(hours=offset_hrs)
-            t_check_naive = t_check.replace(tzinfo=None)
-            label = t_check.astimezone().strftime("%H:%M")
-            hist_rows = (
-                db.query(Discrepancy.discrepancy_type, func.count(Discrepancy.id))
-                .filter(
-                    cls._tenant_filter(Discrepancy, cid),
-                    Discrepancy.created_at <= t_check_naive,
-                    (Discrepancy.resolved_at.is_(None) | (Discrepancy.resolved_at > t_check_naive)),
+        for offset_hrs in (-5, -4, -3, -2, -1, 0):
+            t_local = current_hour_local + timedelta(hours=offset_hrs)
+            t_check_naive = t_local.astimezone(timezone.utc).replace(tzinfo=None)
+            label = t_local.strftime("%H:%M")
+
+            latest_per_epc = (
+                db.query(
+                    ReconciliationHistory.epc,
+                    func.max(ReconciliationHistory.id).label("max_id"),
                 )
-                .group_by(Discrepancy.discrepancy_type)
+                .filter(
+                    ReconciliationHistory.epc.in_(db.query(tenant_epcs_sq.c.epc)),
+                    ReconciliationHistory.recorded_at <= t_check_naive,
+                )
+                .group_by(ReconciliationHistory.epc)
+                .subquery()
+            )
+            hist_status_rows = (
+                db.query(ReconciliationHistory.status, func.count(ReconciliationHistory.id))
+                .join(latest_per_epc, ReconciliationHistory.id == latest_per_epc.c.max_id)
+                .group_by(ReconciliationHistory.status)
                 .all()
             )
-            h_map = {r[0]: r[1] for r in hist_rows}
-            h_mis = h_map.get("MISPLACED", 0)
-            h_miss = h_map.get("LIKELY_MISSING", 0)
-            h_unr = h_map.get("POSSIBLE_UNREAD", 0) + h_map.get("likely_unread", 0)
-            h_amb = h_map.get("AMBIGUOUS", 0) + h_map.get("uncertain_verify", 0)
-            h_open = h_mis + h_miss + h_unr + h_amb
+
+            if hist_status_rows:
+                h_map = {r[0]: r[1] for r in hist_status_rows}
+                h_in_place = h_map.get("IN_PLACE", 0)
+                h_mis = h_map.get("MISPLACED", 0)
+                h_miss = h_map.get("LIKELY_MISSING", 0)
+                h_unr = h_map.get("POSSIBLE_UNREAD", 0) + h_map.get("likely_unread", 0)
+                h_amb = h_map.get("AMBIGUOUS", 0) + h_map.get("uncertain_verify", 0)
+            else:
+                disc_rows = (
+                    db.query(Discrepancy.discrepancy_type, func.count(func.distinct(Discrepancy.epc)))
+                    .filter(
+                        cls._tenant_filter(Discrepancy, cid),
+                        Discrepancy.created_at <= t_check_naive,
+                        (Discrepancy.resolved_at.is_(None) | (Discrepancy.resolved_at > t_check_naive)),
+                    )
+                    .group_by(Discrepancy.discrepancy_type)
+                    .all()
+                )
+                h_map = {r[0]: r[1] for r in disc_rows}
+                h_mis = h_map.get("MISPLACED", 0)
+                h_miss = h_map.get("LIKELY_MISSING", 0)
+                h_unr = h_map.get("POSSIBLE_UNREAD", 0) + h_map.get("likely_unread", 0)
+                h_amb = h_map.get("AMBIGUOUS", 0) + h_map.get("uncertain_verify", 0)
+                h_in_place = max(0, total_tracked - (h_mis + h_miss + h_unr + h_amb))
+
             discrepancy_trends.append({
                 "timestamp": label,
-                "in_place": max(0, total_tracked - h_open),
+                "in_place": h_in_place,
                 "misplaced": h_mis,
                 "missing": h_miss,
                 "unread": h_unr,
                 "ambiguous": h_amb,
             })
-            
+
         discrepancy_trends.append({
             "timestamp": "Current",
             "in_place": in_place_count,

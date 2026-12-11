@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Menu, Warehouse, Boxes, Radio, AlertTriangle, History, BarChart3, Settings, Users, BookOpen,
+  Menu, Warehouse, Boxes, Radio, AlertTriangle, History, BarChart3, Settings, Users,
   Building2,
   RefreshCw,
   Bell,
@@ -39,7 +39,6 @@ const pages: Record<NavigationTab, [string, string, React.ComponentType<{ size?:
   reports: ['Reports', 'Filter reconciliation records and export your results.', BarChart3],
   settings: ['Settings', 'Manage hardware, branding and data retention.', Settings],
   users: ['User & Roles', 'Manage operator accounts and access by role.', Users],
-  help: ['Help & Documentation', 'Hardware setup, operator workflows and troubleshooting.', BookOpen],
 };
 
 export function PageHeading({ tab }: { tab: NavigationTab }) {
