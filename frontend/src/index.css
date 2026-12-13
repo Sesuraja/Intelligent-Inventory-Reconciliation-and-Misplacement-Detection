@@ -260,7 +260,7 @@ button:disabled { cursor: not-allowed; }
   background: var(--action);
   color: #ffffff;
   font-weight: 650;
-  box-shadow: 0 4px 12px rgb(255 85 0 / 24%);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--action) 24%, transparent);
 }
 .rail-link[aria-current=page] svg { color: #ffffff; }
 

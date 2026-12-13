@@ -73,7 +73,7 @@ def create_reader(
         reader_code=reader_code,
         name=str(payload.get("name") or f"Fixed Reader ({reader_code})").strip(),
         model=str(payload.get("model") or "Aperture UHF Gateway").strip(),
-        ip_address=str(payload.get("ip_address") or "gateway.apertureventurestudio.com").strip(),
+        ip_address=str(payload.get("ip_address") or "").strip(),
         port=int(payload.get("port") or 443),
         protocol=str(payload.get("protocol") or "HTTP_GATEWAY").strip(),
         status=status_val,

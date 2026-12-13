@@ -124,6 +124,7 @@ class RFIDEventCollector:
                         status="ONLINE",
                         last_heartbeat=now,
                         location_desc="Main Warehouse",
+                        company_id=None,
                     )
                     db.add(reader)
                     db.flush()
@@ -184,7 +185,8 @@ class RFIDEventCollector:
                                     name="Unassigned Live Tag",
                                     category="Unassigned",
                                     unit="piece",
-                                    min_stock=1
+                                    min_stock=1,
+                                    company_id=None,
                                 )
                                 db.add(prod)
                                 db.flush()
@@ -193,7 +195,8 @@ class RFIDEventCollector:
                                 product_id=prod.id,
                                 status="ACTIVE",
                                 packaging_class="CARDBOARD",
-                                assigned_at=now
+                                assigned_at=now,
+                                company_id=None,
                             )
                             db.add(tag)
                             db.flush()
@@ -206,7 +209,8 @@ class RFIDEventCollector:
                             status="IN_PLACE",
                             confidence=1.0,
                             last_observed_at=norm["observed_at"],
-                            last_reconciled_at=now
+                            last_reconciled_at=now,
+                            company_id=None,
                         )
                         db.add(new_inv)
                         existing_inv[epc] = new_inv

@@ -274,7 +274,7 @@ export const UserRolesView: React.FC = () => {
             <span
               className={`text-xs px-3 py-1.5 rounded-xl font-medium border ${statusMessage.type === 'err'
                 ? 'text-rose-700 bg-rose-50 border-rose-200'
-                : 'text-[#b83b00] bg-[#fff3eb] border-[#ffd1b3]'
+                : 'text-[var(--action)] bg-[var(--brand-tint)] border-[var(--action)]/25'
                 }`}
             >
               {statusMessage.text}
@@ -321,30 +321,30 @@ export const UserRolesView: React.FC = () => {
         <div className="work-panel p-4">
           <div className="flex items-center justify-between">
             <span className="text-slate-400 text-[12px] uppercase font-bold tracking-wider">Active Session</span>
-            <Activity className="w-4 h-4 text-[#ff5500]" />
+            <Activity className="w-4 h-4 text-[var(--action)]" />
           </div>
           <div className="text-sm font-bold text-slate-900 mt-1.5 truncate">{settings.currentUser.name}</div>
-          <span className="text-[13px] text-[#ff5500] font-semibold mt-0.5 block truncate">
+          <span className="text-[13px] text-[var(--action)] font-semibold mt-0.5 block truncate">
             {settings.currentUser.role}
           </span>
         </div>
 
         <div
           onClick={() => setShowRoleModal(true)}
-          className="work-panel p-4 hover:border-[#ff5500] transition cursor-pointer"
+          className="work-panel p-4 hover:border-[var(--action)] transition cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <span className="text-slate-400 text-[12px] uppercase font-bold tracking-wider">Database Roles</span>
-            <KeyRound className="w-4 h-4 text-[#ff5500]" />
+            <KeyRound className="w-4 h-4 text-[var(--action)]" />
           </div>
-          <div className="text-2xl font-bold font-mono text-[#ff5500] mt-1">{roles.length}</div>
+          <div className="text-2xl font-bold font-mono text-[var(--action)] mt-1">{roles.length}</div>
           <span className="text-[13px] text-slate-500 mt-0.5 block">Click to add custom role</span>
         </div>
 
         <div className="work-panel p-4">
           <div className="flex items-center justify-between">
             <span className="text-slate-400 text-[12px] uppercase font-bold tracking-wider">Active Nav Access</span>
-            <ShieldCheck className="w-4 h-4 text-[#ff5500]" />
+            <ShieldCheck className="w-4 h-4 text-[var(--action)]" />
           </div>
           <div className="text-2xl font-bold font-mono text-[#222222] mt-1">
             {enabledNavCount}/{modules.length || 10}
@@ -457,7 +457,7 @@ export const UserRolesView: React.FC = () => {
                         </button>
 
                         {isCurrent ? (
-                          <span className="text-[#ff5500] font-bold text-[13px] inline-flex items-center space-x-1 ml-2">
+                          <span className="text-[var(--action)] font-bold text-[13px] inline-flex items-center space-x-1 ml-2">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Active Now</span>
                           </span>
@@ -521,7 +521,7 @@ export const UserRolesView: React.FC = () => {
                           onClick={() => togglePermission(r.role_name, mod.key)}
                           disabled={isSaving}
                           className={`w-6 h-6 rounded-md inline-flex items-center justify-center transition cursor-pointer ${allowed
-                            ? 'bg-[#ff5500] hover:bg-[#e04800] text-white'
+                            ? 'bg-[var(--action)] hover:bg-[var(--action-hover)] text-white'
                             : 'bg-slate-100 hover:bg-slate-200 text-transparent'
                             } ${isSaving ? 'opacity-50' : ''}`}
                           title={`${r.role_name}: ${mod.label}`}
@@ -648,7 +648,7 @@ export const UserRolesView: React.FC = () => {
           <div className="form-panel max-w-md w-full overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div className="flex items-center space-x-2">
-                <KeyRound className="w-4 h-4 text-[#ff5500]" />
+                <KeyRound className="w-4 h-4 text-[var(--action)]" />
                 <h3 className="font-bold text-slate-900 text-sm">Create New Database Role</h3>
               </div>
               <button

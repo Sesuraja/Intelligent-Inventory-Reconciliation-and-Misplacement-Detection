@@ -26,12 +26,12 @@ class GatewayReaderAdapter(AbstractReaderAdapter):
     def __init__(
         self,
         reader_code: str = "100EHH5323020053",
-        gateway_url: str = "https://gateway.apertureventurestudio.com"
+        gateway_url: str = ""
     ):
-        super().__init__(reader_code=reader_code, ip_address="gateway.apertureventurestudio.com", port=443)
-        self.gateway_url = gateway_url.rstrip("/")
-        self.latest_url = f"{self.gateway_url}/api/v1/gateway/uhfrfid/telemetry/latest"
-        self.history_url = f"{self.gateway_url}/api/v1/gateway/uhfrfid/telemetry/history"
+        super().__init__(reader_code=reader_code, ip_address="", port=443)
+        self.gateway_url = (gateway_url or "").rstrip("/")
+        self.latest_url = ""
+        self.history_url = ""
         
         self.is_connected = False
         self.total_reads_received = 0
@@ -40,10 +40,57 @@ class GatewayReaderAdapter(AbstractReaderAdapter):
         self._seen_signatures: Set[str] = set()
         self._max_signatures = 2000
 
+    def _join_gateway_url(self, host: str, endpoint: str) -> str:
+        clean_ep = (endpoint or "").strip()
+        if clean_ep.startswith(("http://", "https://")):
+            return clean_ep
+        return f"{host.rstrip('/')}/{clean_ep.lstrip('/')}"
+
+    def _refresh_endpoints_from_db(self) -> None:
+        """Load dynamic gateway host/endpoints from SystemSetting ('branding') in DB."""
+        from app.core.database import SessionLocal
+        from app.models.system_setting import SystemSetting
+
+        db = SessionLocal()
+        try:
+            row = db.query(SystemSetting).filter(SystemSetting.category == "branding").first()
+            if not row or not isinstance(row.value, dict):
+                return
+            b = row.value
+            host = (b.get("gateway_host") or "").strip().rstrip("/")
+            latest_ep = (b.get("gateway_latest_endpoint") or "").strip()
+            history_ep = (b.get("gateway_history_endpoint") or "").strip()
+
+            self.gateway_url = host
+            self.ip_address = host.replace("https://", "").replace("http://", "").split("/")[0] if host else ""
+
+            if latest_ep and (host or latest_ep.startswith(("http://", "https://"))):
+                self.latest_url = self._join_gateway_url(host, latest_ep)
+            elif host:
+                self.latest_url = f"{host}/api/v1/gateway/uhfrfid/telemetry/latest"
+            else:
+                self.latest_url = ""
+
+            if history_ep and (host or history_ep.startswith(("http://", "https://"))):
+                self.history_url = self._join_gateway_url(host, history_ep)
+            elif host:
+                self.history_url = f"{host}/api/v1/gateway/uhfrfid/telemetry/history"
+            else:
+                self.history_url = ""
+        except Exception as e:
+            logger.debug(f"Could not refresh gateway endpoints from DB: {e}")
+        finally:
+            db.close()
+
     async def connect(self) -> bool:
         """Probes the live gateway API to verify connectivity."""
         loop = asyncio.get_event_loop()
         try:
+            await loop.run_in_executor(None, self._refresh_endpoints_from_db)
+            if not self.latest_url:
+                self.is_connected = False
+                self.last_error = "Gateway host not configured in Settings"
+                return False
             success = await loop.run_in_executor(None, self._check_connection_sync)
             self.is_connected = success
             if success:
@@ -67,6 +114,7 @@ class GatewayReaderAdapter(AbstractReaderAdapter):
     async def get_health_status(self) -> Dict[str, Any]:
         from app.core.database import SessionLocal
         from app.models.reader import Antenna
+        self._refresh_endpoints_from_db()
         db = SessionLocal()
         try:
             ants_db = db.query(Antenna).all()
@@ -104,6 +152,11 @@ class GatewayReaderAdapter(AbstractReaderAdapter):
         """Polls the latest real-time observations from the gateway."""
         loop = asyncio.get_event_loop()
         try:
+            await loop.run_in_executor(None, self._refresh_endpoints_from_db)
+            if not self.latest_url:
+                self.is_connected = False
+                self.last_error = "Gateway host not configured in Settings"
+                return []
             raw_payload = await loop.run_in_executor(None, self._fetch_latest_sync)
             self.is_connected = True
             self.last_poll_time = datetime.now(timezone.utc)
@@ -156,6 +209,9 @@ class GatewayReaderAdapter(AbstractReaderAdapter):
         """Fetches retained history batches from the gateway for catchup."""
         loop = asyncio.get_event_loop()
         try:
+            await loop.run_in_executor(None, self._refresh_endpoints_from_db)
+            if not self.history_url:
+                return []
             raw_payload = await loop.run_in_executor(None, self._fetch_history_sync)
         except Exception as e:
             logger.error(f"Error fetching history from Aperture Gateway: {e}")

@@ -232,15 +232,20 @@ def delete_product(id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"Failed to delete product {id}: {str(e)}")
 
 @router.post("/products/import")
-def bulk_import_products(items: List[ProductCreate], db: Session = Depends(get_db)):
+def bulk_import_products(
+    items: List[ProductCreate],
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """Bulk import products with SKU de-duplication."""
+    cid = current_user.company_id or 1
     imported = []
     skipped = []
     for item in items:
         if db.query(Product).filter(Product.sku == item.sku).first():
             skipped.append(item.sku)
             continue
-        p = Product(**item.dict())
+        p = Product(**item.dict(), company_id=cid)
         db.add(p)
         imported.append(item.sku)
     db.commit()

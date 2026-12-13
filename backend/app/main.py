@@ -100,6 +100,20 @@ with engine.connect() as conn:
             conn.exec_driver_sql("ALTER TABLE discrepancies ADD COLUMN IF NOT EXISTS validation_status VARCHAR(50) DEFAULT 'experimental'")
             conn.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT")
 
+        # If company_id=1 is only the unconfigured DEFAULT seed company with 0 users,
+        # unscope its shared hardware/imported catalog rows (company_id = NULL) so active tenants see them.
+        default_comp = conn.exec_driver_sql(
+            "SELECT id FROM companies WHERE id = 1 AND UPPER(company_code) = 'DEFAULT'"
+        ).fetchone()
+        if default_comp:
+            user_count = conn.exec_driver_sql("SELECT COUNT(*) FROM users WHERE company_id = 1").scalar() or 0
+            if user_count == 0:
+                for tbl in ("products", "rfid_tags", "inventory", "readers", "antennas", "discrepancies"):
+                    try:
+                        conn.exec_driver_sql(f"UPDATE {tbl} SET company_id = NULL WHERE company_id = 1")
+                    except Exception:
+                        pass
+
         conn.commit()
     except Exception:
         pass

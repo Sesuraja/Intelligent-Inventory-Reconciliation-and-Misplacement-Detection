@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Server,
   Activity,
@@ -26,7 +26,7 @@ export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onR
   const [showAddModal, setShowAddModal] = useState(false);
   const [readerCode, setReaderCode] = useState('READER_01');
   const [readerName, setReaderName] = useState('Fixed UHF Reader #1');
-  const [ipAddress, setIpAddress] = useState('gateway.apertureventurestudio.com');
+  const [ipAddress, setIpAddress] = useState('');
   const [port, setPort] = useState('443');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -89,7 +89,7 @@ export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onR
       await api.createReader({
         reader_code: readerCode.trim(),
         name: readerName.trim() || readerCode.trim(),
-        ip_address: ipAddress.trim() || 'gateway.apertureventurestudio.com',
+        ip_address: ipAddress.trim(),
         port: Number(port) || 443,
         protocol: 'HTTP_GATEWAY',
         status: 'ONLINE',

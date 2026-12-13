@@ -202,7 +202,38 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
     loadVoices();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
-      return () => window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+      const handleThemeColorChange = (nextHex: string) => {
+    setThemeColor(nextHex);
+    updateSettings({ themeColor: nextHex });
+    api.updateSettingsCategory('branding', {
+      category: 'branding',
+      admin_user: settings.currentUser?.name || 'Admin',
+      value: {
+        company_name: companyName.trim(),
+        brand_name: brandName.trim(),
+        brand_subtitle: brandSubtitle.trim(),
+        facility_code: facilityCode.trim(),
+        logo_data_url: logoUrl,
+        gateway_host: gatewayHost.trim(),
+        gateway_latest_endpoint: latestEndpoint.trim(),
+        gateway_history_endpoint: historyEndpoint.trim(),
+        polling_interval_ms: Number(pollingIntervalMs) || 5000,
+        theme_color: nextHex,
+        font_family: fontFamily,
+        graph_preset: graphPreset,
+        graph_colors: graphColors,
+        alert_sound_mode: alertSoundMode,
+        alert_voice_gender: alertVoiceGender,
+        alert_voice_name: alertVoiceName,
+        voice_critical_enabled: voiceCriticalEnabled,
+        voice_warning_enabled: voiceWarningEnabled,
+        voice_normal_enabled: voiceNormalEnabled,
+        voice_repeat_controlled: voiceRepeatControlled,
+      }
+    }).catch(() => {});
+  };
+
+  return () => window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
     }
   }, []);
 
@@ -454,6 +485,37 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
     }
   };
 
+  const handleThemeColorChange = (nextHex: string) => {
+    setThemeColor(nextHex);
+    updateSettings({ themeColor: nextHex });
+    api.updateSettingsCategory('branding', {
+      category: 'branding',
+      admin_user: settings.currentUser?.name || 'Admin',
+      value: {
+        company_name: companyName.trim(),
+        brand_name: brandName.trim(),
+        brand_subtitle: brandSubtitle.trim(),
+        facility_code: facilityCode.trim(),
+        logo_data_url: logoUrl,
+        gateway_host: gatewayHost.trim(),
+        gateway_latest_endpoint: latestEndpoint.trim(),
+        gateway_history_endpoint: historyEndpoint.trim(),
+        polling_interval_ms: Number(pollingIntervalMs) || 5000,
+        theme_color: nextHex,
+        font_family: fontFamily,
+        graph_preset: graphPreset,
+        graph_colors: graphColors,
+        alert_sound_mode: alertSoundMode,
+        alert_voice_gender: alertVoiceGender,
+        alert_voice_name: alertVoiceName,
+        voice_critical_enabled: voiceCriticalEnabled,
+        voice_warning_enabled: voiceWarningEnabled,
+        voice_normal_enabled: voiceNormalEnabled,
+        voice_repeat_controlled: voiceRepeatControlled,
+      }
+    }).catch(() => {});
+  };
+
   return (
     <div className="space-y-6 text-xs text-slate-800 pb-12">
       {/* Top Banner */}
@@ -631,15 +693,43 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
               <div className="flex flex-wrap items-center gap-2">
                 {THEME_COLOR_PRESETS.map((preset) => {
                   const active = themeColor.toLowerCase() === preset.hex.toLowerCase();
-                  return (
+                  const handleThemeColorChange = (nextHex: string) => {
+    setThemeColor(nextHex);
+    updateSettings({ themeColor: nextHex });
+    api.updateSettingsCategory('branding', {
+      category: 'branding',
+      admin_user: settings.currentUser?.name || 'Admin',
+      value: {
+        company_name: companyName.trim(),
+        brand_name: brandName.trim(),
+        brand_subtitle: brandSubtitle.trim(),
+        facility_code: facilityCode.trim(),
+        logo_data_url: logoUrl,
+        gateway_host: gatewayHost.trim(),
+        gateway_latest_endpoint: latestEndpoint.trim(),
+        gateway_history_endpoint: historyEndpoint.trim(),
+        polling_interval_ms: Number(pollingIntervalMs) || 5000,
+        theme_color: nextHex,
+        font_family: fontFamily,
+        graph_preset: graphPreset,
+        graph_colors: graphColors,
+        alert_sound_mode: alertSoundMode,
+        alert_voice_gender: alertVoiceGender,
+        alert_voice_name: alertVoiceName,
+        voice_critical_enabled: voiceCriticalEnabled,
+        voice_warning_enabled: voiceWarningEnabled,
+        voice_normal_enabled: voiceNormalEnabled,
+        voice_repeat_controlled: voiceRepeatControlled,
+      }
+    }).catch(() => {});
+  };
+
+  return (
                     <button
                       key={preset.hex}
                       type="button"
                       title={preset.name}
-                      onClick={() => {
-                        setThemeColor(preset.hex);
-                        updateSettings({ themeColor: preset.hex });
-                      }}
+                      onClick={() => handleThemeColorChange(preset.hex)}
                       className={`w-7 h-7 rounded-full border-2 transition cursor-pointer flex items-center justify-center ${active ? 'border-slate-900 scale-110 shadow-sm' : 'border-white shadow-xs hover:scale-105'
                         }`}
                       style={{ backgroundColor: preset.hex }}
@@ -654,10 +744,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                     type="color"
                     aria-label="Custom app theme color"
                     value={themeColor}
-                    onChange={(e) => {
-                      setThemeColor(e.target.value);
-                      updateSettings({ themeColor: e.target.value });
-                    }}
+                    onChange={(e) => handleThemeColorChange(e.target.value)}
                     className="w-5 h-5 rounded border-0 bg-transparent p-0 cursor-pointer"
                   />
                   <span className="text-[13px] font-semibold text-slate-700">Custom</span>
@@ -701,7 +788,38 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {GRAPH_COLOR_PRESETS.map((preset) => {
                   const selected = graphPreset === preset.id;
-                  return (
+                  const handleThemeColorChange = (nextHex: string) => {
+    setThemeColor(nextHex);
+    updateSettings({ themeColor: nextHex });
+    api.updateSettingsCategory('branding', {
+      category: 'branding',
+      admin_user: settings.currentUser?.name || 'Admin',
+      value: {
+        company_name: companyName.trim(),
+        brand_name: brandName.trim(),
+        brand_subtitle: brandSubtitle.trim(),
+        facility_code: facilityCode.trim(),
+        logo_data_url: logoUrl,
+        gateway_host: gatewayHost.trim(),
+        gateway_latest_endpoint: latestEndpoint.trim(),
+        gateway_history_endpoint: historyEndpoint.trim(),
+        polling_interval_ms: Number(pollingIntervalMs) || 5000,
+        theme_color: nextHex,
+        font_family: fontFamily,
+        graph_preset: graphPreset,
+        graph_colors: graphColors,
+        alert_sound_mode: alertSoundMode,
+        alert_voice_gender: alertVoiceGender,
+        alert_voice_name: alertVoiceName,
+        voice_critical_enabled: voiceCriticalEnabled,
+        voice_warning_enabled: voiceWarningEnabled,
+        voice_normal_enabled: voiceNormalEnabled,
+        voice_repeat_controlled: voiceRepeatControlled,
+      }
+    }).catch(() => {});
+  };
+
+  return (
                     <button
                       key={preset.id}
                       type="button"

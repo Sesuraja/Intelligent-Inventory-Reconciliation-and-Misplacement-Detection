@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { LayoutDashboard, Boxes, Radio, AlertTriangle, History, BarChart3, Settings, Users, LogOut, X } from 'lucide-react';
 import { CompanyBrand } from '../common/CompanyBrand';
 import { NavigationTab, SubPageId } from '../../types';
@@ -93,7 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, openE
             className="size-9 shrink-0 rounded-full border border-slate-200 object-cover"
           />
         ) : (
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#fff3eb] text-xs font-bold text-[#ff5500]">{(settings.currentUser.name || 'U').slice(0,2).toUpperCase()}</span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--brand-tint)] text-xs font-bold text-[var(--action)]">{(settings.currentUser.name || 'U').slice(0,2).toUpperCase()}</span>
         )}
         <div className="min-w-0 flex-1"><strong className="block truncate text-sm font-semibold text-[#222222]">{settings.currentUser.name || 'Operator'}</strong><small className="block truncate text-xs text-slate-500">{settings.currentUser.role}</small></div>
         <button onClick={logout} title="Log out" aria-label="Log out" className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#222222]"><LogOut size={17}/></button>

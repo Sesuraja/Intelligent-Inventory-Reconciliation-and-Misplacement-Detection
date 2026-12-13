@@ -56,9 +56,9 @@ DEFAULT_SETTINGS = {
         "brand_subtitle": "UHF RFID • AI • Reconciliation",
         "facility_code": "FAC-04",
         "logo_data_url": "",
-        "gateway_host": "https://gateway.apertureventurestudio.com",
-        "gateway_latest_endpoint": "/api/v1/gateway/uhfrfid/telemetry/latest",
-        "gateway_history_endpoint": "/api/v1/gateway/uhfrfid/telemetry/history",
+        "gateway_host": "",
+        "gateway_latest_endpoint": "",
+        "gateway_history_endpoint": "",
         "polling_interval_ms": 5000
     }
 }

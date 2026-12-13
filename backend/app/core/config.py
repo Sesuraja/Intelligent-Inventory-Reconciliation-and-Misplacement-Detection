@@ -35,19 +35,13 @@ class Settings(BaseSettings):
     # System Operating Mode: PHYSICAL, OFFLINE
     DEFAULT_OPERATING_MODE: str = os.getenv("OPERATING_MODE", "PHYSICAL")
     
-    # Live Aperture Venture Studio UHF RFID Gateway
-    RFID_GATEWAY_URL: str = os.getenv("RFID_GATEWAY_URL", "https://gateway.apertureventurestudio.com")
-    RFID_GATEWAY_LATEST_ENDPOINT: str = os.getenv(
-        "RFID_GATEWAY_LATEST_ENDPOINT",
-        "https://gateway.apertureventurestudio.com/api/v1/gateway/uhfrfid/telemetry/latest"
-    )
-    RFID_GATEWAY_HISTORY_ENDPOINT: str = os.getenv(
-        "RFID_GATEWAY_HISTORY_ENDPOINT",
-        "https://gateway.apertureventurestudio.com/api/v1/gateway/uhfrfid/telemetry/history"
-    )
+    # Live UHF RFID Gateway (configured via Settings UI / DB; optional env fallback)
+    RFID_GATEWAY_URL: str = os.getenv("RFID_GATEWAY_URL", "")
+    RFID_GATEWAY_LATEST_ENDPOINT: str = os.getenv("RFID_GATEWAY_LATEST_ENDPOINT", "")
+    RFID_GATEWAY_HISTORY_ENDPOINT: str = os.getenv("RFID_GATEWAY_HISTORY_ENDPOINT", "")
 
-    # Fixed UHF RFID Reader Defaults (Aperture Gateway Reader)
-    RFID_READER_HOST: str = os.getenv("RFID_READER_HOST", "gateway.apertureventurestudio.com")
+    # Fixed UHF RFID Reader Defaults
+    RFID_READER_HOST: str = os.getenv("RFID_READER_HOST", "")
     RFID_READER_PORT: int = int(os.getenv("RFID_READER_PORT", "443"))
     RFID_READER_PROTOCOL: str = os.getenv("RFID_READER_PROTOCOL", "HTTP_GATEWAY")
     RFID_READER_ID: str = os.getenv("RFID_READER_ID", "100EHH5323020053")

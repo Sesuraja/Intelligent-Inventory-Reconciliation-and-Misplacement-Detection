@@ -28,7 +28,7 @@ class InventoryService:
     def _tenant_filter(model, cid: int):
         if cid == 1:
             return (model.company_id == 1) | (model.company_id.is_(None))
-        return model.company_id == cid
+        return (model.company_id == cid) | (model.company_id.is_(None))
 
     @classmethod
     def get_dashboard_summary(cls, db: Session, force_refresh: bool = False, company_id: int = 1) -> Dict[str, Any]:
