@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { X, Upload, Smartphone, CheckCircle2, Globe } from 'lucide-react';
 import { invalidateApiCache } from '../../services/api';
 
@@ -145,7 +145,7 @@ export const HandheldBatchModal: React.FC<HandheldBatchModalProps> = ({
             <Smartphone className="w-5 h-5 text-blue-600" />
             <div>
               <h2 className="text-base font-bold text-slate-900">Import Handheld Scanner Data</h2>
-              <p className="text-[11px] text-slate-500">Upload CSV/JSON, paste scan data, or fetch from a handheld API URL</p>
+              <p className="text-[13px] text-slate-500">Upload CSV/JSON, paste scan data, or fetch from a handheld API URL</p>
             </div>
           </div>
           <button
@@ -158,7 +158,7 @@ export const HandheldBatchModal: React.FC<HandheldBatchModalProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-[11px]">
+          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-[13px]">
             {errorMsg}
           </div>
         )}
@@ -230,7 +230,7 @@ export const HandheldBatchModal: React.FC<HandheldBatchModalProps> = ({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="font-semibold">Scan Data (CSV or JSON):</label>
-                <label className="text-[11px] text-blue-600 hover:text-blue-800 cursor-pointer font-semibold flex items-center space-x-1">
+                <label className="text-[13px] text-blue-600 hover:text-blue-800 cursor-pointer font-semibold flex items-center space-x-1">
                   <Upload className="w-3 h-3" />
                   <span>Upload CSV / JSON File</span>
                   <input type="file" accept=".csv,.json,.txt" onChange={handleFileUpload} className="hidden" />
@@ -241,9 +241,9 @@ export const HandheldBatchModal: React.FC<HandheldBatchModalProps> = ({
                 placeholder={'epc,shelf_code,rssi_dbm,barcode\nE28011606000020788842D21,SHELF_B,-48.2,QR-SHELF-B\n\nOr JSON:\n[{"epc": "E28011606000020788842D21", "shelf_code": "SHELF_B", "rssi_dbm": -48.2}]'}
                 value={rawContent}
                 onChange={(e) => setRawContent(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono text-[11px] text-slate-900 focus:bg-white focus:outline-none focus:border-[var(--utility)]"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-mono text-[13px] text-slate-900 focus:bg-white focus:outline-none focus:border-[var(--utility)]"
               />
-              <p className="text-[10px] text-slate-500 mt-1 font-mono">
+              <p className="text-[12px] text-slate-500 mt-1 font-mono">
                 Columns: <span className="font-bold text-slate-700">epc, shelf_code, rssi_dbm, barcode</span> · Ex: <span className="text-slate-600">E28011606000020788842D21,SHELF_B,-48.2,QR-B</span>
               </p>
             </div>
@@ -261,7 +261,7 @@ export const HandheldBatchModal: React.FC<HandheldBatchModalProps> = ({
                   required
                 />
               </div>
-              <p className="text-[10px] text-slate-400 mt-1">
+              <p className="text-[12px] text-slate-400 mt-1">
                 Supports JSON arrays, gateway payloads, or CSV responses from your handheld reader API.
               </p>
             </div>

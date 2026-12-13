@@ -24,13 +24,13 @@ const shelfSeries = [
   { key: 'misplaced_count', label: 'Misplaced', color: '#dc2626' },
 ];
 
-const axis = { stroke: '#6b655e', fontSize: 11, tickLine: false, axisLine: false };
+const axis = { stroke: '#544f49', fontSize: 12.5, tickLine: false, axisLine: false };
 const tooltip = {
   backgroundColor: '#ffffff',
   borderRadius: 14,
   border: '1px solid #eae6df',
   boxShadow: '0 8px 24px rgb(34 34 34 / 8%)',
-  fontSize: 12.5,
+  fontSize: 13.5,
   color: '#222222',
 };
 const grid = <CartesianGrid vertical={false} stroke="#eae6df" strokeDasharray="3 4" />;
@@ -66,7 +66,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
     return (
       <section className="analysis-panel space-y-3 text-center">
         <Package className="mx-auto text-slate-500" />
-        <h2>No registered RFID tags</h2>
+        <h2>No Registered RFID Tags</h2>
         <p className="text-sm text-slate-500">Register a tag to see shelf counts and reconciliation results.</p>
         {hasModuleAccess('inventory') && (
           <div className="flex flex-wrap justify-center gap-2">
@@ -80,10 +80,10 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
 
   const review = hasModuleAccess('exceptions');
   const metrics = [
-    { label: 'Registered tags', count: kpis.total_tags, detail: kpis.total_products + ' master SKUs', icon: Package, iconColor: '', barColor: themeColor },
-    { label: 'In place', count: kpis.correctly_located, detail: 'On expected shelf', icon: CheckCircle2, iconColor: '', barColor: gc.in_place },
+    { label: 'Registered Tags', count: kpis.total_tags, detail: kpis.total_products + ' Master SKUs', icon: Package, iconColor: '', barColor: themeColor },
+    { label: 'In Place', count: kpis.correctly_located, detail: 'On expected shelf', icon: CheckCircle2, iconColor: '', barColor: gc.in_place },
     { label: 'Misplaced', count: kpis.misplaced, detail: 'Wrong shelf detected', icon: MapPin, iconColor: '', barColor: gc.misplaced, filter: 'MISPLACED' },
-    { label: 'Likely missing', count: kpis.likely_missing, detail: 'Awaiting check', icon: Search, iconColor: '', barColor: gc.missing, filter: 'LIKELY_MISSING' },
+    { label: 'Likely Missing', count: kpis.likely_missing, detail: 'Awaiting check', icon: Search, iconColor: '', barColor: gc.missing, filter: 'LIKELY_MISSING' },
     { label: 'Ambiguous', count: kpis.ambiguous, detail: 'Conflicting reads', icon: GitBranch, iconColor: '', barColor: gc.ambiguous, filter: 'AMBIGUOUS' },
   ];
 
@@ -137,7 +137,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
         <section className="analysis-panel flex flex-col">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2>Shelf distribution</h2>
+              <h2>Shelf Distribution</h2>
               <p className="mt-0.5 text-xs text-slate-500">Expected vs. observed &amp; misplaced items by rack</p>
             </div>
             <div className="chart-key">
@@ -179,7 +179,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
         {/* Inventory Status Donut */}
         <section className="analysis-panel flex flex-col justify-between">
           <div>
-            <h2>Inventory status</h2>
+            <h2>Inventory Status</h2>
             <p className="mt-0.5 text-xs text-slate-500">Live tag classification</p>
           </div>
           <div className="relative my-3 h-44">
@@ -204,15 +204,15 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <strong className="text-2xl font-bold tabular-nums text-[#222222]">{classified}</strong>
-              <small className="text-[11px] font-medium text-[#6b655e]">Classified</small>
+              <strong className="text-[28px] font-bold tabular-nums text-[#222222]">{classified}</strong>
+              <small className="text-[13px] font-medium text-[#544f49]">Classified</small>
             </div>
           </div>
           <ul className="space-y-2 border-t border-slate-200 pt-3">
             {distribution.map((d) => (
-              <li key={d.name} className="flex items-center gap-2.5 text-xs text-[#6b655e]">
+              <li key={d.name} className="flex items-center gap-2.5 text-[13px] font-medium text-[#3f3b36]">
                 <i className="chart-dot" style={{ background: d.color }} />
-                <span>{d.name === 'Correctly Located' ? 'In place' : d.name}</span>
+                <span>{d.name === 'Correctly Located' ? 'In Place' : d.name}</span>
                 <strong className="ml-auto font-semibold tabular-nums text-[#222222]">{d.count}</strong>
               </li>
             ))}
@@ -223,7 +223,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
         <section className="analysis-panel">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2>Discrepancy timeline</h2>
+              <h2>Discrepancy Timeline</h2>
               <p className="mt-0.5 text-xs text-slate-500">Hourly in-place, misplaced, missing &amp; ambiguous counts</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -258,7 +258,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
             </div>
           </div>
           <div className="chart-key mb-3">
-            <span><i className="chart-dot" style={{ background: gc.in_place }} />In place</span>
+            <span><i className="chart-dot" style={{ background: gc.in_place }} />In Place</span>
             <span><i className="chart-dot" style={{ background: gc.misplaced }} />Misplaced</span>
             <span><i className="chart-dot" style={{ background: gc.missing }} />Missing</span>
             <span><i className="chart-dot" style={{ background: gc.ambiguous }} />Ambiguous</span>
@@ -342,9 +342,9 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2>Live notifications</h2>
+                  <h2>Live Notifications</h2>
                   {(kpis.misplaced + kpis.likely_missing + kpis.ambiguous) > 0 && (
-                    <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">
+                    <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[13px] font-bold text-rose-700">
                       {kpis.misplaced + kpis.likely_missing + kpis.ambiguous}
                     </span>
                   )}
@@ -376,7 +376,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                     </span>
                     <span className="font-mono text-xs font-bold text-rose-700">{kpis.misplaced}</span>
                   </div>
-                  <p className="mt-1 text-[11px] text-rose-700">
+                  <p className="mt-1 text-[13px] text-rose-700">
                     {kpis.misplaced} tag{kpis.misplaced === 1 ? '' : 's'} detected on an unexpected shelf.
                   </p>
                 </button>
@@ -395,7 +395,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                     </span>
                     <span className="font-mono text-xs font-bold text-amber-800">{kpis.likely_missing}</span>
                   </div>
-                  <p className="mt-1 text-[11px] text-amber-800">
+                  <p className="mt-1 text-[13px] text-amber-800">
                     {kpis.likely_missing} expected tag{kpis.likely_missing === 1 ? '' : 's'} not observed recently.
                   </p>
                 </button>
@@ -414,7 +414,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                     </span>
                     <span className="font-mono text-xs font-bold text-[var(--action)]">{kpis.ambiguous}</span>
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-600">
+                  <p className="mt-1 text-[13px] text-slate-600">
                     {kpis.ambiguous} tag{kpis.ambiguous === 1 ? '' : 's'} read across multiple zones.
                   </p>
                 </button>
@@ -431,7 +431,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                       {kpis.readers_online}/{kpis.readers_total}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] text-rose-700">
+                  <p className="mt-1 text-[13px] text-rose-700">
                     {kpis.readers_total - kpis.readers_online} RFID reader offline — check gateway power.
                   </p>
                 </div>

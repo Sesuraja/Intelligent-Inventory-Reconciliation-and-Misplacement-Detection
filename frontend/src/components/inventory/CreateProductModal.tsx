@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, Package, Plus, DollarSign, Tag, Layers } from 'lucide-react';
 import { api } from '../../services/api';
 import { ShelfItem, RFIDTagItem } from '../../types';
@@ -107,7 +107,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">Add Master Product SKU</h3>
-              <p className="text-[11px] text-slate-500">Register a new product or carton definition for inventory tracking</p>
+              <p className="text-[13px] text-slate-500">Register a new product or carton definition for inventory tracking</p>
             </div>
           </div>
           <button
@@ -124,7 +124,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 text-xs">
           <div className="p-5 overflow-y-auto space-y-4">
             {error && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[13px]">
                 {error}
               </div>
             )}
@@ -223,7 +223,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
               {/* Right Column: Shelf & Tag Assignment */}
               {shelves.length > 0 && (
                 <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3 flex flex-col">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <div className="text-[13px] font-bold uppercase tracking-wider text-slate-500">
                     Initial Shelf &amp; Tag Mapping (Optional)
                   </div>
 
@@ -278,7 +278,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                           return (
                             <label
                               key={t.epc}
-                              className="flex items-center justify-between px-3 py-1.5 hover:bg-blue-50/50 cursor-pointer text-[11px]"
+                              className="flex items-center justify-between px-3 py-1.5 hover:bg-blue-50/50 cursor-pointer text-[13px]"
                             >
                               <div className="flex items-center space-x-2">
                                 <input
@@ -295,7 +295,7 @@ export const CreateProductModal: React.FC<CreateProductModalProps> = ({ isOpen, 
                                 />
                                 <span className="font-mono font-semibold text-slate-800">{t.epc}</span>
                               </div>
-                              <span className="text-[10px] text-slate-400">
+                              <span className="text-[12px] text-slate-400">
                                 {t.carton_id ? `Box: ${t.carton_id}` : t.product_sku || 'Unassigned'}
                               </span>
                             </label>

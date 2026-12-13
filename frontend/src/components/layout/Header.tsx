@@ -62,8 +62,8 @@ export function PageHeading({ tab }: { tab: NavigationTab }) {
           <Icon size={20} className="text-white" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-lg font-bold tracking-tight text-white sm:text-2xl">{title}</h1>
-          <p className="mt-0.5 text-xs text-white/90 sm:text-sm line-clamp-2">{description}</p>
+          <h1 className="text-[22px] font-bold tracking-tight text-white sm:text-[25px]">{title}</h1>
+          <p className="mt-0.5 text-[13px] text-white/95 sm:text-sm line-clamp-2">{description}</p>
         </div>
       </div>
     </section>
@@ -197,7 +197,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Bell className="w-4 h-4" />
               {totalAlerts > 0 && (
-                <span className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-xs ${misplacedCount > 0 ? 'bg-rose-600' : 'bg-[var(--action)]'}`}>
+                <span className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-white text-[12px] font-bold font-mono flex items-center justify-center shadow-xs ${misplacedCount > 0 ? 'bg-rose-600' : 'bg-[var(--action)]'}`}>
                   {totalAlerts}
                 </span>
               )}
@@ -207,7 +207,7 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="fixed right-3 top-14 sm:absolute sm:right-0 sm:top-auto mt-2 w-72 max-w-[calc(100vw-24px)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-xs">
                 <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                   <span className="font-bold text-slate-800">Active Anomaly Alerts</span>
-                  <span className="font-mono text-[11px] font-semibold text-slate-500">{totalAlerts} total</span>
+                  <span className="font-mono text-[13px] font-semibold text-slate-500">{totalAlerts} total</span>
                 </div>
                 <div className="divide-y divide-slate-100">
                   <button
@@ -260,7 +260,7 @@ export const Header: React.FC<HeaderProps> = ({
                       setShowAlertsMenu(false);
                       onNavigateExceptions?.();
                     }}
-                    className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
+                    className="text-[13px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
                   >
                     Open AI Exceptions →
                   </button>

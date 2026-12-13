@@ -272,9 +272,9 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
         <div>
           <div className="flex items-center space-x-2">
             <Layers className="w-5 h-5 text-[#ff5500]" />
-            <h3 className="text-base font-bold text-slate-900">Reconciliation ledger</h3>
+            <h3 className="text-base font-bold text-slate-900">Reconciliation Ledger</h3>
           </div>
-          <p className="text-slate-500 text-[11px] mt-1">
+          <p className="text-slate-500 text-[13px] mt-1">
             Compare master stock with reader observations. The export uses your selected rows and columns.
           </p>
         </div>
@@ -296,9 +296,9 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
       <div className="work-panel p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-700 uppercase tracking-wider mr-1">
+            <span className="inline-flex items-center space-x-1.5 text-[13px] font-bold text-slate-700 uppercase tracking-wider mr-1">
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#ff5500]" />
-              <span>Report filters</span>
+              <span>Report Filters</span>
             </span>
 
             <div className="subnav">
@@ -328,7 +328,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
                 type="date"
                 value={filterParams.startDate}
                 onChange={(e) => onChangeFilterParams({ ...filterParams, mode: 'history', startDate: e.target.value })}
-                className="bg-transparent text-[11px] text-slate-700 focus:outline-none"
+                className="bg-transparent text-[13px] text-slate-700 focus:outline-none"
                 title="Start Date (within 7-day store)"
               />
               <span className="text-slate-400">→</span>
@@ -336,7 +336,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
                 type="date"
                 value={filterParams.endDate}
                 onChange={(e) => onChangeFilterParams({ ...filterParams, mode: 'history', endDate: e.target.value })}
-                className="bg-transparent text-[11px] text-slate-700 focus:outline-none"
+                className="bg-transparent text-[13px] text-slate-700 focus:outline-none"
                 title="End Date"
               />
             </div>
@@ -347,7 +347,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               aria-label="Filter report by shelf"
               value={filterParams.shelf}
               onChange={(e) => onChangeFilterParams({ ...filterParams, shelf: e.target.value })}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[13px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
             >
               <option value="ALL">All Shelves</option>
               {dropdownShelfCodes.map((code) => (
@@ -359,7 +359,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               aria-label="Filter report by status"
               value={filterParams.status}
               onChange={(e) => onChangeFilterParams({ ...filterParams, status: e.target.value })}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[13px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
             >
               <option value="ALL">All Statuses</option>
               <option value="IN_PLACE">IN_PLACE</option>
@@ -373,7 +373,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               aria-label="Filter report by SKU"
               value={skuFilter}
               onChange={(e) => setSkuFilter(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[13px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
             >
               <option value="ALL">All SKUs</option>
               {skuOptions.map((sku) => (
@@ -385,7 +385,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               aria-label="Filter report by source"
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[13px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
             >
               <option value="ALL">All Sources</option>
               {sourceOptions.map((src) => (
@@ -397,7 +397,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3] hover:bg-[#ffe5d4] transition cursor-pointer"
+                className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-[13px] font-semibold bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3] hover:bg-[#ffe5d4] transition cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reset</span>
@@ -407,7 +407,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
             <button
               aria-expanded={showColumnPicker}
               onClick={() => setShowColumnPicker((v) => !v)}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${showColumnPicker
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[13px] font-semibold border transition cursor-pointer ${showColumnPicker
                   ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                   : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
@@ -420,13 +420,13 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
 
         {showColumnPicker && (
           <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] text-slate-500 font-medium mr-1">Include in table &amp; exports:</span>
+            <span className="text-[13px] text-slate-500 font-medium mr-1">Include in table &amp; exports:</span>
             {REPORT_COLUMNS.map((col) => {
               const checked = selectedColumns.includes(col.key);
               return (
                 <label
                   key={col.key}
-                  className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition ${checked
+                  className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[13px] font-medium cursor-pointer transition ${checked
                       ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                       : 'bg-slate-50 border-slate-200 text-slate-500'
                     }`}
@@ -450,13 +450,13 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
         <div className="work-panel report-metric">
           <span className="text-sm font-medium text-slate-700">Expected Live Tags</span>
           <strong>{totalExpected}</strong>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Tracked live EPCs in database</span>
+          <span className="text-[13px] text-slate-500 mt-0.5 block">Tracked live EPCs in database</span>
         </div>
 
         <div className="work-panel report-metric">
           <span className="text-sm font-medium text-slate-700">Observed by Readers</span>
           <strong>{observedCount}</strong>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">
+          <span className="text-[13px] text-slate-500 mt-0.5 block">
             {inPlaceCount} in-place | {misplacedCount} misplaced
           </span>
         </div>
@@ -466,10 +466,10 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
       <div className="work-panel p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h4 className="font-bold text-slate-900 text-sm">Shelf distribution</h4>
-            <p className="text-[11px] text-slate-400">Expected and observed tag counts by shelf</p>
+            <h4 className="font-bold text-slate-900 text-sm">Shelf Distribution</h4>
+            <p className="text-[13px] text-slate-400">Expected and observed tag counts by shelf</p>
           </div>
-          <div className="flex items-center space-x-4 text-[11px] font-mono">
+          <div className="flex items-center space-x-4 text-[13px] font-mono">
             <div className="flex items-center space-x-1.5">
               <span className="chart-dot bg-[var(--utility-light)]" />
               <span>Expected</span>
@@ -489,7 +489,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
           <div className="space-y-3">
             {shelfStats.map((s) => (
               <div key={s.code} className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] font-mono">
+                <div className="flex items-center justify-between text-[13px] font-mono">
                   <span className="font-bold text-slate-800">{s.code}</span>
                   <span className="text-slate-500">
                     Expected: <strong>{s.expected}</strong> • Observed: <strong className="text-blue-600">{s.observed}</strong> • In-Place: <strong className="text-emerald-600">{s.inPlace}</strong>
@@ -566,8 +566,8 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
                       if (col.key === 'expected_shelf') return <td key={col.key} className="py-2.5 px-4 font-mono font-bold text-blue-600">{row.expected_shelf || 'N/A'}</td>;
                       if (col.key === 'observed_shelf') return <td key={col.key} className="py-2.5 px-4 font-mono font-bold text-slate-800">{row.observed_shelf && row.observed_shelf !== 'N/A' ? row.observed_shelf : 'Unread'}</td>;
                       if (col.key === 'status') return <td key={col.key} className="py-2.5 px-4"><StatusBadge status={row.status} /></td>;
-                      if (col.key === 'source_action') return <td key={col.key} className="py-2.5 px-4 font-mono text-[11px] text-slate-500">{row.source_action || 'LIVE'}</td>;
-                      if (col.key === 'last_reconciled') return <td key={col.key} className="py-2.5 px-4 font-mono text-[11px] text-slate-500">{row.last_reconciled ? new Date(row.last_reconciled).toLocaleString() : '—'}</td>;
+                      if (col.key === 'source_action') return <td key={col.key} className="py-2.5 px-4 font-mono text-[13px] text-slate-500">{row.source_action || 'LIVE'}</td>;
+                      if (col.key === 'last_reconciled') return <td key={col.key} className="py-2.5 px-4 font-mono text-[13px] text-slate-500">{row.last_reconciled ? new Date(row.last_reconciled).toLocaleString() : '—'}</td>;
                       return null;
                     })}
                   </tr>

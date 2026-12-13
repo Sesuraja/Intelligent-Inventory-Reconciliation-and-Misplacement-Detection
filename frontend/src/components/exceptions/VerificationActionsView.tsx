@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -105,11 +105,11 @@ export const VerificationActionsView: React.FC<VerificationActionsViewProps> = (
           <div className="flex items-center space-x-2">
             <ShieldCheck className="w-5 h-5 text-emerald-600" />
             <h3 className="text-base font-bold text-slate-900">Verification & Action Management</h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="px-2 py-0.5 rounded-full text-[12px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
               Closed-Loop Reconciliation
             </span>
           </div>
-          <p className="text-slate-500 text-[11px] mt-1">
+          <p className="text-slate-500 text-[13px] mt-1">
             Authorize WMS inventory adjustments, log manual or handheld physical checks, and clear false-positive RF anomalies.
           </p>
         </div>
@@ -160,12 +160,12 @@ export const VerificationActionsView: React.FC<VerificationActionsViewProps> = (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="font-bold text-slate-900 text-xs">Verification History & Audit Log</h4>
-            <span className="text-[10px] font-mono text-slate-400">Immutable Audit Trail</span>
+            <span className="text-[12px] font-mono text-slate-400">Immutable Audit Trail</span>
           </div>
 
           <div className="border border-slate-200 rounded-xl overflow-hidden">
             <table className="work-table">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[12px]">
                 <tr>
                   <th className="py-2.5 px-4">Verification Type</th>
                   <th className="py-2.5 px-4">Observed Location</th>
@@ -190,14 +190,14 @@ export const VerificationActionsView: React.FC<VerificationActionsViewProps> = (
                       </td>
                       <td className="py-2.5 px-4 font-bold text-slate-900">{log.actual_shelf_code || selectedException.observed_shelf_code || 'N/A'}</td>
                       <td className="py-2.5 px-4 font-sans">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="px-2 py-0.5 rounded-full text-[12px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                           {log.verification_status || 'VERIFIED'}
                         </span>
                       </td>
                       <td className="py-2.5 px-4 font-sans text-slate-600">
                         {log.verified_by || 'Operator'}{log.device_code ? ` (${log.device_code})` : ''}
                       </td>
-                      <td className="py-2.5 px-4 font-sans text-right text-slate-500 text-[11px]">
+                      <td className="py-2.5 px-4 font-sans text-right text-slate-500 text-[13px]">
                         {log.verified_at ? new Date(log.verified_at).toLocaleString() : '—'}
                       </td>
                     </tr>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { X, Layers, Check, Radio } from 'lucide-react';
 import { api } from '../../services/api';
 import { AntennaItem } from '../../types';
@@ -63,7 +63,7 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">Create Warehouse Shelf</h3>
-              <p className="text-[11px] text-slate-500">Add a new storage location for RFID tracking</p>
+              <p className="text-[13px] text-slate-500">Add a new storage location for RFID tracking</p>
             </div>
           </div>
           <button
@@ -78,7 +78,7 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[13px]">
               {error}
             </div>
           )}
@@ -95,7 +95,7 @@ export const CreateShelfModal: React.FC<CreateShelfModalProps> = ({ isOpen, onCl
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[var(--utility)] focus:bg-white transition"
               required
             />
-            <span className="text-[10px] text-slate-400 mt-1 block">
+            <span className="text-[12px] text-slate-400 mt-1 block">
               Auto-converted to uppercase; used in antenna mapping and WMS routing.
             </span>
           </div>

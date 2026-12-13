@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Smartphone,
   Plus,
@@ -88,11 +88,11 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
           <div className="flex items-center space-x-2">
             <Smartphone className="w-5 h-5 text-[#ff5500]" />
             <h3 className="text-base font-bold text-slate-900">Handheld Mobile RFID Scans & Audits</h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+            <span className="px-2 py-0.5 rounded-full text-[12px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
               {devices.length > 0 ? `${devices.length} Handhelds Registered` : 'No Handheld Connected'}
             </span>
           </div>
-          <p className="text-slate-500 text-[11px] mt-1">
+          <p className="text-slate-500 text-[13px] mt-1">
             Physical ground-truth sweeps and handheld scan sessions for verifying AI discrepancy hypotheses.
           </p>
         </div>
@@ -139,24 +139,24 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
                 <div>
                   <div className="flex items-center space-x-2">
                     <span className="font-bold text-slate-900 text-sm">{dev.device_code}</span>
-                    <span className="text-[10px] px-2 py-0.2 rounded-full bg-slate-100 text-slate-700 font-semibold border border-slate-200">
+                    <span className="text-[12px] px-2 py-0.2 rounded-full bg-slate-100 text-slate-700 font-semibold border border-slate-200">
                       {dev.model || 'Handheld'}
                     </span>
                   </div>
-                  <p className="text-slate-500 text-[11px]">{dev.model}</p>
-                  <p className="text-slate-400 text-[10px] mt-0.5">Assigned: {dev.assigned_operator || 'Unassigned'}</p>
+                  <p className="text-slate-500 text-[13px]">{dev.model}</p>
+                  <p className="text-slate-400 text-[12px] mt-0.5">Assigned: {dev.assigned_operator || 'Unassigned'}</p>
                 </div>
               </div>
 
               <div className="text-right space-y-1">
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                <span className={`px-2 py-0.5 rounded-full text-[12px] font-semibold border ${
                   dev.status === 'ACTIVE'
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}>
                   {dev.status}
                 </span>
-                <div className="flex items-center justify-end space-x-1 text-slate-500 text-[11px] pt-1 font-mono">
+                <div className="flex items-center justify-end space-x-1 text-slate-500 text-[13px] pt-1 font-mono">
                   <Battery className="w-3.5 h-3.5 text-emerald-600" />
                   <span>{dev.battery_level ?? 100}%</span>
                 </div>
@@ -171,7 +171,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h4 className="font-bold text-slate-900 text-xs">Mobile Scan Sessions & Physical Audits</h4>
-            <p className="text-[11px] text-slate-400">Audited physical sweeps for shelf-level ground truth</p>
+            <p className="text-[13px] text-slate-400">Audited physical sweeps for shelf-level ground truth</p>
           </div>
           <button
             onClick={loadSessions}
@@ -216,7 +216,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
                     <td className="py-3 px-4 font-sans text-slate-600">{ses.device_id || 'HH-01 Zebra'}</td>
                     <td className="py-3 px-4 font-bold text-emerald-700">{ses.total_tags_scanned || 0} tags</td>
                     <td className="py-3 px-4 font-sans">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      <span className={`px-2 py-0.5 rounded-full text-[12px] font-semibold ${
                         ses.status === 'COMPLETED'
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : 'bg-blue-50 text-blue-700 border border-blue-200'
@@ -225,7 +225,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
                       </span>
                     </td>
                     <td className="py-3 px-4 font-sans text-slate-600">{ses.operator_name || 'Supervisor'}</td>
-                    <td className="py-3 px-4 font-sans text-right text-slate-500 text-[11px]">
+                    <td className="py-3 px-4 font-sans text-right text-slate-500 text-[13px]">
                       {new Date(ses.created_at).toLocaleTimeString([], { hour12: true, hour: '2-digit', minute: '2-digit' })}
                     </td>
                   </tr>
@@ -244,7 +244,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
               <Smartphone className="w-5 h-5 text-[#ff5500]" />
               <span>Initiate Handheld Scan Session</span>
             </h3>
-            <p className="text-slate-500 text-[11px]">
+            <p className="text-slate-500 text-[13px]">
               Pair a mobile reader with a warehouse shelf to collect ground-truth RFID tags.
             </p>
 

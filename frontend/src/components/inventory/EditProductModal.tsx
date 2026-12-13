@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, Package, Save } from 'lucide-react';
 import { ProductItem } from '../../types';
 import { api } from '../../services/api';
@@ -75,7 +75,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">Edit Product: {product.sku}</h3>
-              <p className="text-[11px] text-slate-500">Update master SKU metadata, pricing valuation, and safety stock thresholds</p>
+              <p className="text-[13px] text-slate-500">Update master SKU metadata, pricing valuation, and safety stock thresholds</p>
             </div>
           </div>
           <button
@@ -90,7 +90,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[13px]">
               {error}
             </div>
           )}

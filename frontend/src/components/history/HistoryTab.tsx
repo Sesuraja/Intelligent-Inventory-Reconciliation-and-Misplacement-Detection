@@ -258,9 +258,9 @@ export const HistoryTab: React.FC = () => {
         <div>
           <div className="flex items-center space-x-2">
             <History className="w-5 h-5 text-[#ff5500]" />
-            <h3 className="text-base font-bold text-slate-900">Activity log</h3>
+            <h3 className="text-base font-bold text-slate-900">Activity Log</h3>
           </div>
-          <p className="text-slate-500 text-[11px] mt-1">
+          <p className="text-slate-500 text-[13px] mt-1">
             Filter by event type and date to trace a tag, shelf or operator action.
           </p>
         </div>
@@ -318,7 +318,7 @@ export const HistoryTab: React.FC = () => {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="bg-transparent text-[11px] text-slate-700 focus:outline-none"
+                className="bg-transparent text-[13px] text-slate-700 focus:outline-none"
                 title="Start Date"
               />
               <span className="text-slate-400">→</span>
@@ -326,7 +326,7 @@ export const HistoryTab: React.FC = () => {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="bg-transparent text-[11px] text-slate-700 focus:outline-none"
+                className="bg-transparent text-[13px] text-slate-700 focus:outline-none"
                 title="End Date"
               />
             </div>
@@ -334,7 +334,7 @@ export const HistoryTab: React.FC = () => {
             <button
               aria-expanded={showColumnPicker}
               onClick={() => setShowColumnPicker((v) => !v)}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[13px] font-semibold border transition cursor-pointer ${
                 showColumnPicker
                   ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                   : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -349,7 +349,7 @@ export const HistoryTab: React.FC = () => {
         {/* Attribute Filters Bar */}
         <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-700 uppercase tracking-wider mr-1">
+            <span className="inline-flex items-center space-x-1.5 text-[13px] font-bold text-slate-700 uppercase tracking-wider mr-1">
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#ff5500]" />
               <span>Filters</span>
             </span>
@@ -358,7 +358,7 @@ export const HistoryTab: React.FC = () => {
               aria-label="Filter history by shelf or location"
               value={shelfFilter}
               onChange={(e) => setShelfFilter(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[13px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
             >
               <option value="ALL">All Shelves / Locations</option>
               {shelfOptions.map((loc) => (
@@ -370,7 +370,7 @@ export const HistoryTab: React.FC = () => {
               aria-label="Filter history by status or action"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[13px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
             >
               <option value="ALL">All Statuses / Actions</option>
               {statusOptions.map((st) => (
@@ -382,7 +382,7 @@ export const HistoryTab: React.FC = () => {
               aria-label="Filter history by actor or source"
               value={actorFilter}
               onChange={(e) => setActorFilter(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[13px] font-semibold text-slate-700 focus:outline-none focus:border-[#ff5500]"
             >
               <option value="ALL">All Actors / Sources</option>
               {actorOptions.map((act) => (
@@ -395,23 +395,23 @@ export const HistoryTab: React.FC = () => {
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3] hover:bg-[#ffe5d4] transition cursor-pointer"
+              className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-[13px] font-semibold bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3] hover:bg-[#ffe5d4] transition cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Reset filters</span>
+              <span>Reset Filters</span>
             </button>
           )}
         </div>
 
         {showColumnPicker && (
           <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] text-slate-500 font-medium mr-1">Include in table &amp; exports:</span>
+            <span className="text-[13px] text-slate-500 font-medium mr-1">Include in table &amp; exports:</span>
             {HISTORY_COLUMNS.map((col) => {
               const checked = selectedColumns.includes(col.key);
               return (
                 <label
                   key={col.key}
-                  className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition ${
+                  className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[13px] font-medium cursor-pointer transition ${
                     checked
                       ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                       : 'bg-slate-50 border-slate-200 text-slate-500'
@@ -476,7 +476,7 @@ export const HistoryTab: React.FC = () => {
                     {activeColumnDefs.map((col) => {
                       if (col.key === 'timestamp') {
                         return (
-                          <td key={col.key} className="py-2.5 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                          <td key={col.key} className="py-2.5 px-4 font-mono text-[13px] text-slate-500 whitespace-nowrap">
                             {row.timestamp ? new Date(row.timestamp).toLocaleString() : '—'}
                           </td>
                         );
@@ -485,7 +485,7 @@ export const HistoryTab: React.FC = () => {
                         const cls = CATEGORY_BADGE_CLASS[row.category] || 'bg-slate-100 text-slate-700 border-slate-200';
                         return (
                           <td key={col.key} className="py-2.5 px-4">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase ${cls}`}>
+                            <span className={`px-2 py-0.5 rounded-full text-[12px] font-bold border uppercase ${cls}`}>
                               {row.category}
                             </span>
                           </td>
@@ -524,7 +524,7 @@ export const HistoryTab: React.FC = () => {
                         );
                       }
                       if (col.key === 'actor') {
-                        return <td key={col.key} className="py-2.5 px-4 font-mono text-[11px] text-slate-600">{row.actor || '—'}</td>;
+                        return <td key={col.key} className="py-2.5 px-4 font-mono text-[13px] text-slate-600">{row.actor || '—'}</td>;
                       }
                       return null;
                     })}

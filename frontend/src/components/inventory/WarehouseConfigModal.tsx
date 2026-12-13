@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, Building2, MapPin, Plus, Trash2, Edit2, Check, Save } from 'lucide-react';
 import { api } from '../../services/api';
 
@@ -140,7 +140,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">Customize Warehouse Facility & Layout</h3>
-              <p className="text-[11px] text-slate-500">Configure warehouse facility metadata, zone boundaries, and storage bays</p>
+              <p className="text-[13px] text-slate-500">Configure warehouse facility metadata, zone boundaries, and storage bays</p>
             </div>
           </div>
           <button
@@ -155,7 +155,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
         {/* Content Body */}
         <div className="p-6 overflow-y-auto space-y-6 text-xs">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[13px]">
               {error}
             </div>
           )}
@@ -219,7 +219,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
                   <MapPin className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Warehouse Zones & Bays ({zones.length})</span>
                 </h4>
-                <p className="text-[10px] text-slate-500">Logical warehouse sectors grouping physical shelves and antenna coverage</p>
+                <p className="text-[12px] text-slate-500">Logical warehouse sectors grouping physical shelves and antenna coverage</p>
               </div>
             </div>
 
@@ -268,7 +268,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
                         </span>
                         <div>
                           <span className="font-semibold text-slate-900 text-xs block">{z.name}</span>
-                          <span className="text-[10px] text-slate-400">Zone ID #{z.id}</span>
+                          <span className="text-[12px] text-slate-400">Zone ID #{z.id}</span>
                         </div>
                       </div>
                     )}

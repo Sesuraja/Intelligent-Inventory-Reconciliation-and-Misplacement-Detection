@@ -127,8 +127,13 @@ function AuthenticatedApp() {
           misplacedCount,
           missingCount,
           ambiguousCount,
+          accuracyPercentage: accuracyPct,
+          shelfDistribution: summary?.shelf_distribution,
           voiceGender: settings.alertVoiceGender || 'female',
           voiceName: settings.alertVoiceName || '',
+          criticalEnabled: settings.voiceCriticalEnabled !== false,
+          warningEnabled: settings.voiceWarningEnabled !== false,
+          normalEnabled: Boolean(settings.voiceNormalEnabled),
         });
       }
       return next;
@@ -405,45 +410,81 @@ function AuthenticatedApp() {
           misplacedCount,
           missingCount,
           ambiguousCount,
+          accuracyPercentage: accuracyPct,
+          shelfDistribution: summary?.shelf_distribution,
           voiceGender: settings.alertVoiceGender || 'female',
           voiceName: settings.alertVoiceName || '',
+          criticalEnabled: settings.voiceCriticalEnabled !== false,
+          warningEnabled: settings.voiceWarningEnabled !== false,
+          normalEnabled: Boolean(settings.voiceNormalEnabled),
         });
       }
     } else if (misplacedCount === 0 && missingCount === 0 && ambiguousCount === 0) {
       setAnomalyToast(null);
+      if (soundEnabled && prev && (prev.misplaced > 0 || prev.missing > 0 || prev.ambiguous > 0) && settings.voiceNormalEnabled) {
+        triggerAlertSound({
+          mode: settings.alertSoundMode || 'alarm',
+          misplacedCount: 0,
+          missingCount: 0,
+          ambiguousCount: 0,
+          accuracyPercentage: accuracyPct,
+          shelfDistribution: summary?.shelf_distribution,
+          voiceGender: settings.alertVoiceGender || 'female',
+          voiceName: settings.alertVoiceName || '',
+          criticalEnabled: false,
+          warningEnabled: false,
+          normalEnabled: true,
+        });
+      }
     }
     prevAnomalyRef.current = { misplaced: misplacedCount, missing: missingCount, ambiguous: ambiguousCount };
   }, [
     misplacedCount,
     missingCount,
     ambiguousCount,
+    accuracyPct,
     soundEnabled,
     summary?.kpis,
+    summary?.shelf_distribution,
     settings.alertSoundMode,
     settings.alertVoiceGender,
     settings.alertVoiceName,
+    settings.voiceCriticalEnabled,
+    settings.voiceWarningEnabled,
+    settings.voiceNormalEnabled,
   ]);
 
-  // Repeat alarm/voice alert periodically while Misplaced items remain active and sound is unmuted
+  // Repeat alarm/voice alert at a controlled interval while Critical (Misplaced) items remain active
   useEffect(() => {
-    if (!soundEnabled || misplacedCount <= 0) return;
+    const repeatControlled = settings.voiceRepeatControlled !== false;
+    const criticalEnabled = settings.voiceCriticalEnabled !== false;
+    if (!soundEnabled || !repeatControlled || !criticalEnabled || misplacedCount <= 0) return;
     const interval = window.setInterval(() => {
       triggerAlertSound({
         mode: settings.alertSoundMode || 'alarm',
         misplacedCount,
         missingCount: 0,
         ambiguousCount: 0,
+        accuracyPercentage: accuracyPct,
+        shelfDistribution: summary?.shelf_distribution,
         voiceGender: settings.alertVoiceGender || 'female',
         voiceName: settings.alertVoiceName || '',
+        criticalEnabled: true,
+        warningEnabled: false,
+        normalEnabled: false,
       });
-    }, 8000);
+    }, 12000);
     return () => window.clearInterval(interval);
   }, [
     soundEnabled,
     misplacedCount,
+    accuracyPct,
+    summary?.shelf_distribution,
     settings.alertSoundMode,
     settings.alertVoiceGender,
     settings.alertVoiceName,
+    settings.voiceRepeatControlled,
+    settings.voiceCriticalEnabled,
   ]);
 
   return (
@@ -583,7 +624,7 @@ function AuthenticatedApp() {
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-slate-900">Inventory Anomaly Detected</h4>
-                  <p className="text-[11px] text-slate-600 mt-0.5">
+                  <p className="text-[13px] text-slate-600 mt-0.5">
                     {[
                       anomalyToast.misplaced > 0 ? `${anomalyToast.misplaced} Misplaced` : null,
                       anomalyToast.missing > 0 ? `${anomalyToast.missing} Missing` : null,
@@ -598,7 +639,7 @@ function AuthenticatedApp() {
                       setAnomalyToast(null);
                       handleNavigateTab('exceptions', 'exceptions-discrepancies');
                     }}
-                    className="mt-2 inline-flex items-center space-x-1 text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer"
+                    className="mt-2 inline-flex items-center space-x-1 text-[13px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer"
                   >
                     <span>Review Exceptions</span>
                     <ArrowRight className="w-3 h-3" />

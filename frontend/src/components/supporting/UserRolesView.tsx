@@ -262,9 +262,9 @@ export const UserRolesView: React.FC = () => {
         <div>
           <div className="flex items-center space-x-2">
             <Users className="w-5 h-5 text-blue-600" />
-            <h3 className="text-base font-bold text-slate-900">Operator accounts and roles</h3>
+            <h3 className="text-base font-bold text-slate-900">Operator Accounts &amp; Roles</h3>
           </div>
-          <p className="text-slate-500 text-[11px] mt-1">
+          <p className="text-slate-500 text-[13px] mt-1">
             Manage warehouse user accounts, create roles, and control live navigation menu access.
           </p>
         </div>
@@ -311,20 +311,20 @@ export const UserRolesView: React.FC = () => {
           className="work-panel p-4 hover:border-blue-300 transition cursor-pointer"
         >
           <div className="flex items-center justify-between">
-            <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Registered Users</span>
+            <span className="text-slate-400 text-[12px] uppercase font-bold tracking-wider">Registered Users</span>
             <Users className="w-4 h-4 text-blue-600" />
           </div>
           <div className="text-2xl font-bold font-mono text-slate-900 mt-1">{users.length}</div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Live accounts in database</span>
+          <span className="text-[13px] text-slate-500 mt-0.5 block">Live accounts in database</span>
         </div>
 
         <div className="work-panel p-4">
           <div className="flex items-center justify-between">
-            <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Active Session</span>
+            <span className="text-slate-400 text-[12px] uppercase font-bold tracking-wider">Active Session</span>
             <Activity className="w-4 h-4 text-[#ff5500]" />
           </div>
           <div className="text-sm font-bold text-slate-900 mt-1.5 truncate">{settings.currentUser.name}</div>
-          <span className="text-[11px] text-[#ff5500] font-semibold mt-0.5 block truncate">
+          <span className="text-[13px] text-[#ff5500] font-semibold mt-0.5 block truncate">
             {settings.currentUser.role}
           </span>
         </div>
@@ -334,22 +334,22 @@ export const UserRolesView: React.FC = () => {
           className="work-panel p-4 hover:border-[#ff5500] transition cursor-pointer"
         >
           <div className="flex items-center justify-between">
-            <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Database Roles</span>
+            <span className="text-slate-400 text-[12px] uppercase font-bold tracking-wider">Database Roles</span>
             <KeyRound className="w-4 h-4 text-[#ff5500]" />
           </div>
           <div className="text-2xl font-bold font-mono text-[#ff5500] mt-1">{roles.length}</div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Click to add custom role</span>
+          <span className="text-[13px] text-slate-500 mt-0.5 block">Click to add custom role</span>
         </div>
 
         <div className="work-panel p-4">
           <div className="flex items-center justify-between">
-            <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Active Nav Access</span>
+            <span className="text-slate-400 text-[12px] uppercase font-bold tracking-wider">Active Nav Access</span>
             <ShieldCheck className="w-4 h-4 text-[#ff5500]" />
           </div>
           <div className="text-2xl font-bold font-mono text-[#222222] mt-1">
             {enabledNavCount}/{modules.length || 10}
           </div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Modules allowed for current role</span>
+          <span className="text-[13px] text-slate-500 mt-0.5 block">Modules allowed for current role</span>
         </div>
       </div>
 
@@ -358,7 +358,7 @@ export const UserRolesView: React.FC = () => {
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center space-x-2">
             <h4 className="font-bold text-slate-900 text-xs">Registered Warehouse Users</h4>
-            <span className="text-[10px] bg-slate-100 px-2 py-0.5 rounded-full font-mono text-slate-600">
+            <span className="text-[12px] bg-slate-100 px-2 py-0.5 rounded-full font-mono text-slate-600">
               {filteredUsers.length} of {users.length}
             </span>
           </div>
@@ -392,7 +392,7 @@ export const UserRolesView: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="work-table">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[12px]">
               <tr>
                 <th className="py-3 px-4">User Name</th>
                 <th className="py-3 px-4">Email</th>
@@ -430,14 +430,14 @@ export const UserRolesView: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 font-mono text-slate-500">{u.email}</td>
                       <td className="py-3 px-4">
-                        <span className="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-800 border border-slate-200">
+                        <span className="px-2.5 py-1 rounded-lg text-[12px] font-semibold bg-slate-100 text-slate-800 border border-slate-200">
                           {u.role}
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-600">
+                      <td className="py-3 px-4 font-mono text-[13px] text-slate-600">
                         {u.verifications_count || 0} verif | {u.audit_count || 0} audit
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
+                      <td className="py-3 px-4 font-mono text-[13px] text-slate-500">
                         {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}
                       </td>
                       <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
@@ -457,14 +457,14 @@ export const UserRolesView: React.FC = () => {
                         </button>
 
                         {isCurrent ? (
-                          <span className="text-[#ff5500] font-bold text-[11px] inline-flex items-center space-x-1 ml-2">
+                          <span className="text-[#ff5500] font-bold text-[13px] inline-flex items-center space-x-1 ml-2">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Active Now</span>
                           </span>
                         ) : (
                           <button
                             onClick={() => handleSwitchUser(u)}
-                            className="px-2.5 py-1 bg-slate-100 hover:bg-[#ff650f] hover:text-white text-slate-700 rounded-lg text-[11px] font-semibold transition ml-2 cursor-pointer"
+                            className="px-2.5 py-1 bg-slate-100 hover:bg-[#ff650f] hover:text-white text-slate-700 rounded-lg text-[13px] font-semibold transition ml-2 cursor-pointer"
                           >
                             Switch User
                           </button>
@@ -486,7 +486,7 @@ export const UserRolesView: React.FC = () => {
             <h4 className="font-bold text-slate-900 text-xs">
               Role permissions
             </h4>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-[13px] text-slate-500 mt-0.5">
               Toggle access for any latest navigation menu or feature.
             </p>
           </div>
@@ -494,7 +494,7 @@ export const UserRolesView: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="work-table role-matrix">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[12px]">
               <tr>
                 <th className="py-3 px-4">Navigation Menu / Feature</th>
                 <th className="py-3 px-3">Section</th>
@@ -509,7 +509,7 @@ export const UserRolesView: React.FC = () => {
               {modules.map((mod) => (
                 <tr key={mod.key} className="hover:bg-slate-50 transition">
                   <td className="py-2.5 px-4 font-semibold text-slate-900">{mod.label}</td>
-                  <td className="py-2.5 px-3 text-[11px] text-slate-500">{mod.group}</td>
+                  <td className="py-2.5 px-3 text-[13px] text-slate-500">{mod.group}</td>
                   {roles.map((r) => {
                     const allowed = Boolean(matrix[r.role_name]?.[mod.key]);
                     const isSaving = savingKey === `${r.role_name}:${mod.key}`;

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+﻿import React, { useEffect, useRef } from 'react';
 import { LayoutDashboard, Boxes, Radio, AlertTriangle, History, BarChart3, Settings, Users, LogOut, X } from 'lucide-react';
 import { CompanyBrand } from '../common/CompanyBrand';
 import { NavigationTab, SubPageId } from '../../types';
@@ -66,7 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, openE
           const items = group.items.filter(item => hasModuleAccess(item.id));
           if (!items.length) return null;
           return <div key={group.name} className={groupIndex > 0 ? 'mt-4 border-t border-slate-200 pt-4' : ''}>
-            <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{group.name}</p>
+            <p className="px-3 pb-1.5 text-[13px] font-semibold uppercase tracking-wider text-slate-400">{group.name}</p>
             <div className="space-y-0.5">
               {items.map(({id,label,icon: Icon}) => {
                 const isActive = id === currentTab;
@@ -74,7 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, openE
                   <button key={id} onClick={() => open(id)} aria-current={isActive ? 'page' : undefined} className="rail-link">
                     <Icon strokeWidth={1.75}/><span>{label}</span>
                     {id === 'exceptions' && openExceptionsCount > 0 && (
-                      <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold ${isActive ? 'bg-white text-[var(--action)]' : 'bg-[var(--action)] text-white'}`}>
+                      <span className={`ml-auto rounded-full px-2 py-0.5 text-[13px] font-bold ${isActive ? 'bg-white text-[var(--action)]' : 'bg-[var(--action)] text-white'}`}>
                         {openExceptionsCount}
                       </span>
                     )}

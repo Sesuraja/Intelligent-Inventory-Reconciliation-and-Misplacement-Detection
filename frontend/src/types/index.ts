@@ -319,6 +319,10 @@ export interface AppSettings {
   alertSoundMode?: 'alarm' | 'voice' | 'both';
   alertVoiceGender?: 'female' | 'male' | 'auto';
   alertVoiceName?: string;
+  voiceCriticalEnabled?: boolean;
+  voiceWarningEnabled?: boolean;
+  voiceNormalEnabled?: boolean;
+  voiceRepeatControlled?: boolean;
   currentUser: AuthUser;
 }
 

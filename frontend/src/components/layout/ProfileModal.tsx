@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { X, User, Camera, KeyRound, CheckCircle2, Trash2 } from 'lucide-react';
 import { useAppSettings } from '../../context/SettingsContext';
 import { api } from '../../services/api';
@@ -149,7 +149,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">Operator Profile</h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[13px] text-slate-500">
                 {settings.currentUser.role} • {settings.facilityCode || 'FAC-01'}
               </p>
             </div>
@@ -165,12 +165,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
 
         <form onSubmit={handleSave} className="p-6 space-y-4 text-xs">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[13px]">
               {error}
             </div>
           )}
           {savedMsg && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] flex items-center space-x-1.5">
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[13px] flex items-center space-x-1.5">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{savedMsg}</span>
             </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
   Radio,
@@ -209,7 +209,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                 {settings.companyName ? `${settings.companyName} — ` : ''}Rack &amp; Box Twin
               </h3>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${isLiveConnected && antennas.some((a) => a.is_active !== false)
+                className={`px-2 py-0.5 rounded-full text-[12px] font-bold border ${isLiveConnected && antennas.some((a) => a.is_active !== false)
                     ? 'bg-[#fff3eb] text-[#b83b00] border-[#ffd1b3]'
                     : 'bg-rose-50 text-rose-700 border-rose-200'
                   }`}
@@ -219,7 +219,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                   : 'GATEWAY OFFLINE'}
               </span>
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[13px] text-slate-500">
               Live carton bay elevation with real-time blinking RFID tags, antenna overhead beams, and misplacement tracking.
             </p>
           </div>
@@ -258,7 +258,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
         <div className="work-panel lg:col-span-8 overflow-hidden flex flex-col">
           {/* Clean Status Legend */}
           <div className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50/70">
-            <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-medium">
+            <div className="flex flex-wrap items-center gap-2.5 text-[13px] font-medium">
               <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#e7f7ee] border border-[#8ce0b3] text-[#047857]">
                 <span className="w-2 h-2 rounded-full bg-[#0fbc5f] animate-pulse" />
                 <span>In Place ({counts.inPlace})</span>
@@ -281,7 +281,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
               </span>
             </div>
 
-            <span className="text-[11px] font-mono text-slate-400">
+            <span className="text-[13px] font-mono text-slate-400">
               {shelves.length} Active {shelves.length === 1 ? 'Rack' : 'Racks'}
             </span>
           </div>
@@ -320,12 +320,12 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                           <div className="flex items-center space-x-2">
                             <span className="font-mono font-bold text-slate-900 text-sm">{shelf.shelf_code}</span>
                             {shelf.capacity > 0 && (
-                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">
+                              <span className="text-[12px] font-mono px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">
                                 {occupancyPct}% full
                               </span>
                             )}
                           </div>
-                          <span className="text-[10px] text-slate-500">
+                          <span className="text-[12px] text-slate-500">
                             {shelfBoxes.length} {shelfBoxes.length === 1 ? 'box' : 'boxes'} on rack
                           </span>
                         </div>
@@ -335,7 +335,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                             shelfAntennas.map((ant) => (
                               <span
                                 key={ant.id}
-                                className={`px-2 py-0.5 rounded-lg border text-[10px] font-mono font-bold inline-flex items-center space-x-1 ${ant.is_active
+                                className={`px-2 py-0.5 rounded-lg border text-[12px] font-mono font-bold inline-flex items-center space-x-1 ${ant.is_active
                                     ? 'bg-[#fff3eb] border-[#ffd1b3] text-[#b83b00]'
                                     : 'bg-rose-50 border-rose-300 text-rose-700'
                                   }`}
@@ -346,7 +346,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                               </span>
                             ))
                           ) : (
-                            <span className="text-[10px] font-mono text-slate-400">No Antenna</span>
+                            <span className="text-[12px] font-mono text-slate-400">No Antenna</span>
                           )}
                         </div>
                       </div>
@@ -362,7 +362,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                       {/* Steel Rack Uprights + Shelf Tiers */}
                       <div className="p-4 space-y-4 bg-white flex-1">
                         {tiers.length === 0 ? (
-                          <div className="h-28 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 flex items-center justify-center text-[11px] font-mono text-slate-400">
+                          <div className="h-28 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 flex items-center justify-center text-[13px] font-mono text-slate-400">
                             Empty Rack Bay
                           </div>
                         ) : (
@@ -445,7 +445,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                                             className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${palette.led}`}
                                           />
 
-                                          <div className="text-[9px] font-mono font-bold truncate pr-3">
+                                          <div className="text-[12px] font-mono font-bold truncate pr-3">
                                             {box.epc.slice(-6)}
                                           </div>
                                           <div className="text-[8px] font-semibold opacity-80 truncate mt-0.5">
@@ -496,19 +496,19 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
             ) : (
               <div className="space-y-3">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">Product / Box</span>
+                  <span className="text-[12px] uppercase font-bold text-slate-400">Product / Box</span>
                   <div className="font-bold text-slate-900 text-sm">{selectedBox.productName}</div>
-                  <div className="font-mono text-[11px] text-slate-600">SKU: {selectedBox.sku}</div>
+                  <div className="font-mono text-[13px] text-slate-600">SKU: {selectedBox.sku}</div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[var(--brand-tint)]/70 border border-[#ffd1b3] font-mono text-[11px] text-slate-900 break-all">
-                  <span className="text-[9px] uppercase text-[#a13406] font-bold block mb-0.5">RFID Tag EPC</span>
+                <div className="p-3 rounded-xl bg-[var(--brand-tint)]/70 border border-[#ffd1b3] font-mono text-[13px] text-slate-900 break-all">
+                  <span className="text-[12px] uppercase text-[#a13406] font-bold block mb-0.5">RFID Tag EPC</span>
                   {selectedBox.epc}
                 </div>
 
                 <div className="flex items-center gap-2">
                   <div className="flex-1 p-2.5 rounded-xl bg-[#fff3eb] border border-[#ffd1b3]">
-                    <span className="text-[10px] uppercase font-bold text-[#ff5500] block">Expected</span>
+                    <span className="text-[12px] uppercase font-bold text-[#ff5500] block">Expected</span>
                     <span className="font-mono font-bold text-[#b83b00] text-xs">{selectedBox.expectedShelfCode}</span>
                   </div>
                   <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
@@ -524,7 +524,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                               : 'bg-[#fffbeb] border-[#fcd34d]'
                       }`}
                   >
-                    <span className="text-[10px] uppercase font-bold text-slate-500 block">Observed</span>
+                    <span className="text-[12px] uppercase font-bold text-slate-500 block">Observed</span>
                     <span className={`font-mono font-bold text-xs ${selectedBox.status === 'IN_PLACE'
                         ? 'text-[#047857]'
                         : selectedBox.status === 'MISPLACED'
@@ -538,22 +538,22 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 text-[11px]">
+                <div className="grid grid-cols-2 gap-2.5 text-[13px]">
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Confidence</span>
+                    <span className="text-[12px] text-slate-400 uppercase font-bold block">Confidence</span>
                     <span className="font-mono font-bold text-slate-900">
                       {Math.round((selectedBox.confidence || 0) * 100)}%
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Latest RSSI</span>
+                    <span className="text-[12px] text-slate-400 uppercase font-bold block">Latest RSSI</span>
                     <span className="font-mono font-bold text-slate-900">
                       {selectedBox.latestRssi !== undefined ? `${selectedBox.latestRssi} dBm` : '—'}
                     </span>
                   </div>
                 </div>
 
-                <div className="text-[11px] text-slate-500 font-mono pt-1 border-t border-slate-100">
+                <div className="text-[13px] text-slate-500 font-mono pt-1 border-t border-slate-100">
                   Last Seen: {selectedBox.lastObservedAt ? new Date(selectedBox.lastObservedAt).toLocaleString() : 'Never'}
                 </div>
               </div>
@@ -579,7 +579,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                       }`}
                   >
                     <span className="font-mono font-bold text-slate-800">{s.shelf_code}</span>
-                    <span className="font-mono text-[11px] text-slate-600">
+                    <span className="font-mono text-[13px] text-slate-600">
                       {count} boxes{' '}
                       {misplaced > 0 ? <strong className="text-[#dc2626]">({misplaced} misplaced)</strong> : ''}
                     </span>

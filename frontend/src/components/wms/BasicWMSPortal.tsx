@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import {
   RefreshCw,
   Search,
@@ -364,12 +364,12 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
               <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
                 <div className="flex items-center space-x-2">
                   <Layers className="w-3.5 h-3.5 text-blue-600" />
-                  <span className="font-bold text-slate-800 text-[11px] uppercase tracking-wider">Shelves</span>
+                  <span className="font-bold text-slate-800 text-[13px] uppercase tracking-wider">Shelves</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowCreateShelfModal(true)}
-                  className="inline-flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition cursor-pointer"
+                  className="inline-flex items-center space-x-1 px-2 py-1 rounded-md text-[13px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>Add</span>
@@ -387,7 +387,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                 >
                   <span>All Shelves</span>
                   <span
-                    className={`font-mono text-[11px] px-1.5 py-0.5 rounded tabular-nums ${
+                    className={`font-mono text-[13px] px-1.5 py-0.5 rounded tabular-nums ${
                       shelfFilter === 'ALL' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'
                     }`}
                   >
@@ -423,19 +423,19 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                             <div>
                               <span className="font-mono font-semibold">{s.shelf_code}</span>
                               {s.name && (
-                                <span className={`ml-1.5 text-[11px] ${active ? 'text-blue-600' : 'text-slate-400'}`}>
+                                <span className={`ml-1.5 text-[13px] ${active ? 'text-blue-600' : 'text-slate-400'}`}>
                                   {s.name}
                                 </span>
                               )}
                             </div>
                             {mappedAntennas.length > 0 && (
-                              <div className="text-[10px] font-mono text-emerald-700 mt-0.5">
+                              <div className="text-[12px] font-mono text-emerald-700 mt-0.5">
                                 {mappedAntennas.map((a) => a.antenna_code).join(', ')}
                               </div>
                             )}
                           </div>
                           <span
-                            className={`font-mono text-[11px] px-1.5 py-0.5 rounded tabular-nums ml-2 ${
+                            className={`font-mono text-[13px] px-1.5 py-0.5 rounded tabular-nums ml-2 ${
                               active ? 'bg-blue-100 text-blue-700' : 'text-slate-400'
                             }`}
                           >
@@ -472,14 +472,14 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
               <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
                 <div className="flex items-center space-x-2">
                   <Package className="w-3.5 h-3.5 text-blue-600" />
-                  <span className="font-bold text-slate-800 text-[11px] uppercase tracking-wider">
+                  <span className="font-bold text-slate-800 text-[13px] uppercase tracking-wider">
                     Products & Cartons
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowCreateProductModal(true)}
-                  className="inline-flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition cursor-pointer"
+                  className="inline-flex items-center space-x-1 px-2 py-1 rounded-md text-[13px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>Add</span>
@@ -497,7 +497,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                 >
                   <span>All Products</span>
                   <span
-                    className={`font-mono text-[11px] px-1.5 py-0.5 rounded tabular-nums ${
+                    className={`font-mono text-[13px] px-1.5 py-0.5 rounded tabular-nums ${
                       productFilter === 'ALL' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'
                     }`}
                   >
@@ -531,7 +531,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                           <div className={`font-semibold truncate ${active ? 'text-blue-800' : 'text-slate-900'}`}>
                             {p.name}
                           </div>
-                          <div className={`font-mono text-[10px] ${active ? 'text-blue-600' : 'text-slate-400'}`}>
+                          <div className={`font-mono text-[12px] ${active ? 'text-blue-600' : 'text-slate-400'}`}>
                             {p.sku} · {cnt} tag{cnt === 1 ? '' : 's'}
                           </div>
                         </button>
@@ -602,7 +602,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
 
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
                 <div className="xl:col-span-4">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Tag EPC</label>
+                  <label className="block text-[13px] font-semibold text-slate-600 mb-1">Tag EPC</label>
                   {customEpcMode ? (
                     <input
                       type="text"
@@ -630,7 +630,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                 </div>
 
                 <div className="xl:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Box / Carton ID</label>
+                  <label className="block text-[13px] font-semibold text-slate-600 mb-1">Box / Carton ID</label>
                   <input
                     type="text"
                     placeholder="BOX-01"
@@ -641,7 +641,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                 </div>
 
                 <div className="xl:col-span-3">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Product / SKU</label>
+                  <label className="block text-[13px] font-semibold text-slate-600 mb-1">Product / SKU</label>
                   <select
                     value={formProductId}
                     onChange={(e) => setFormProductId(Number(e.target.value))}
@@ -661,7 +661,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                 </div>
 
                 <div className="xl:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Expected Shelf</label>
+                  <label className="block text-[13px] font-semibold text-slate-600 mb-1">Expected Shelf</label>
                   <select
                     value={formShelfId}
                     onChange={(e) => setFormShelfId(Number(e.target.value))}
@@ -711,7 +711,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                     <button
                       type="button"
                       onClick={clearAllFilters}
-                      className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition cursor-pointer"
+                      className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-medium transition cursor-pointer"
                     >
                       <Filter className="w-3 h-3" />
                       <span>Clear filters</span>
@@ -719,7 +719,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                   )}
                 </div>
                 <div className="flex items-center space-x-2.5 shrink-0">
-                  <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                  <span className="text-[13px] font-mono text-slate-500 tabular-nums">
                     Showing <strong className="text-slate-800">{filteredItems.length}</strong> of {inventory.length}
                   </span>
                   <button
@@ -727,7 +727,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                     onClick={() => loadAll(true)}
                     disabled={refreshing || loading}
                     title="Sync WMS Data"
-                    className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold transition cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[13px] font-semibold transition cursor-pointer disabled:opacity-60"
                   >
                     <RefreshCw className={`w-3 h-3 ${refreshing || loading ? 'animate-spin text-blue-600' : 'text-slate-500'}`} />
                     <span>Sync</span>
@@ -741,7 +741,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                   onSubmit={handleBulkAssign}
                   className="px-4 py-2.5 bg-blue-50/80 border-b border-blue-200 flex flex-wrap items-center gap-2.5"
                 >
-                  <span className="text-[11px] font-bold text-blue-800 font-mono bg-blue-100 px-2 py-0.5 rounded-md">
+                  <span className="text-[13px] font-bold text-blue-800 font-mono bg-blue-100 px-2 py-0.5 rounded-md">
                     {selectedEpcs.length} selected
                   </span>
                   <input
@@ -793,7 +793,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
               <div className="overflow-x-auto">
                 <table className="work-table">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold text-[13px] uppercase tracking-wider">
                       <th className="py-2.5 px-3 w-9">
                         <input
                           type="checkbox"
@@ -825,7 +825,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                       <tr>
                         <td colSpan={7} className="py-12 text-center text-slate-400">
                           <p className="font-medium text-slate-600">No matching inventory records</p>
-                          <p className="text-[11px] mt-1">
+                          <p className="text-[13px] mt-1">
                             {hasActiveFilters
                               ? 'Try adjusting or clearing your active filters.'
                               : 'Assign a live EPC tag above to register it in the WMS.'}
@@ -869,7 +869,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                                 className="rounded border-slate-300 text-blue-600 cursor-pointer"
                               />
                             </td>
-                            <td className="py-2 px-3 font-mono text-[11px] font-semibold text-slate-900 whitespace-nowrap">
+                            <td className="py-2 px-3 font-mono text-[13px] font-semibold text-slate-900 whitespace-nowrap">
                               {item.epc}
                             </td>
                             <td className="py-2 px-3">
@@ -925,7 +925,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                             <td className="py-2 px-3 whitespace-nowrap">
                               {item.observed_shelf_code ? (
                                 <span
-                                  className={`inline-flex items-center space-x-1 font-mono text-[11px] font-medium ${
+                                  className={`inline-flex items-center space-x-1 font-mono text-[13px] font-medium ${
                                     isMismatch ? 'text-amber-700 font-semibold' : 'text-slate-600'
                                   }`}
                                 >
@@ -933,7 +933,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                                   <span>{item.observed_shelf_code}</span>
                                 </span>
                               ) : (
-                                <span className="text-slate-400 font-mono text-[11px]">—</span>
+                                <span className="text-slate-400 font-mono text-[13px]">—</span>
                               )}
                             </td>
                             <td className="py-2 px-3 text-right whitespace-nowrap">
@@ -958,7 +958,7 @@ export const BasicWMSPortal: React.FC<BasicWMSPortalProps> = ({ embedded = false
                                   </button>
                                 </div>
                               ) : (
-                                <span className="inline-flex items-center space-x-1 text-[11px] text-slate-400 font-medium px-1.5">
+                                <span className="inline-flex items-center space-x-1 text-[13px] text-slate-400 font-medium px-1.5">
                                   <Check className="w-3 h-3 text-emerald-500" />
                                   <span>Synced</span>
                                 </span>

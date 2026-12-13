@@ -86,6 +86,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   alertSoundMode: 'alarm',
   alertVoiceGender: 'female',
   alertVoiceName: '',
+  voiceCriticalEnabled: true,
+  voiceWarningEnabled: true,
+  voiceNormalEnabled: false,
+  voiceRepeatControlled: true,
   currentUser: {
     id: 0,
     name: '',
@@ -248,6 +252,10 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             alertSoundMode: b.alert_sound_mode ?? next.alertSoundMode,
             alertVoiceGender: b.alert_voice_gender ?? next.alertVoiceGender,
             alertVoiceName: b.alert_voice_name ?? next.alertVoiceName,
+            voiceCriticalEnabled: b.voice_critical_enabled ?? next.voiceCriticalEnabled,
+            voiceWarningEnabled: b.voice_warning_enabled ?? next.voiceWarningEnabled,
+            voiceNormalEnabled: b.voice_normal_enabled ?? next.voiceNormalEnabled,
+            voiceRepeatControlled: b.voice_repeat_controlled ?? next.voiceRepeatControlled,
           };
         }
         if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value) && usersRes.value.length > 0 && next.currentUser?.token) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Clock } from 'lucide-react';
 import { useAppSettings } from '../../context/SettingsContext';
 
@@ -33,7 +33,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Live Clock */}
-        <div className="flex items-center space-x-4 text-[11px] text-slate-500">
+        <div className="flex items-center space-x-4 text-[13px] text-slate-500">
           <div className="flex items-center space-x-1.5 text-slate-600 font-mono">
             <Clock className="w-3.5 h-3.5 text-slate-400" />
             <span>{utcTime || '00:00:00 UTC'}</span>

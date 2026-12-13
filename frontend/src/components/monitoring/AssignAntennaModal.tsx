@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { X, Radio, Check, Layers, Sliders, Cpu } from 'lucide-react';
 import { ShelfItem, ReaderItem } from '../../types';
 import { api } from '../../services/api';
@@ -71,7 +71,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">Map Antenna to Shelf & Reader</h3>
-              <p className="text-[11px] text-slate-500">Configure RF sweep port, target storage shelf, and transmit power</p>
+              <p className="text-[13px] text-slate-500">Configure RF sweep port, target storage shelf, and transmit power</p>
             </div>
           </div>
           <button
@@ -85,7 +85,7 @@ export const AssignAntennaModal: React.FC<AssignAntennaModalProps> = ({
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[13px]">
               {error}
             </div>
           )}

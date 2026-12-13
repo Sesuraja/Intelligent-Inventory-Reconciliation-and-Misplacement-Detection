@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Bell,
   CheckCircle2,
@@ -42,11 +42,11 @@ export const AlertsManagementView: React.FC = () => {
           <div className="flex items-center space-x-2">
             <Bell className="w-5 h-5 text-[#ff5500]" />
             <h3 className="text-base font-bold text-slate-900">System Alerts & Fault Governance Module</h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+            <span className="px-2 py-0.5 rounded-full text-[12px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
               Active Monitoring
             </span>
           </div>
-          <p className="text-slate-500 text-[11px] mt-1">
+          <p className="text-slate-500 text-[13px] mt-1">
             Real-time notifications for RFID reader power outages, misplacements, data staleness, model drift, and failed ingestion jobs.
           </p>
         </div>
@@ -91,16 +91,16 @@ export const AlertsManagementView: React.FC = () => {
               >
                 <div className="space-y-1.5 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    <span className={`px-2 py-0.5 rounded text-[12px] font-bold uppercase ${
                       isHigh ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
                     }`}>
                       {al.severity}
                     </span>
-                    <span className="font-mono text-slate-500 text-[10px]">{al.alert_type}</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                    <span className="font-mono text-slate-500 text-[12px]">{al.alert_type}</span>
+                    <span className="px-2 py-0.5 rounded text-[12px] font-bold bg-slate-100 text-slate-700">
                       Status: {al.status}
                     </span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[12px] text-slate-400">
                       {new Date(al.created_at).toLocaleString()}
                     </span>
                   </div>
@@ -110,7 +110,7 @@ export const AlertsManagementView: React.FC = () => {
                     {String(al.description || '').replace(/confidence\s+\d+%,\s*/gi, '')}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px] text-slate-500">
+                  <div className="flex flex-wrap items-center gap-2 pt-1 text-[12px] text-slate-500">
                     <span>Dispatched via:</span>
                     {al.channels?.map((ch: string) => (
                       <span key={ch} className="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-mono">

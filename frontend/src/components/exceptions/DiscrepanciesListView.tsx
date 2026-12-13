@@ -51,9 +51,9 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
         <div>
           <div className="flex items-center space-x-2">
             <AlertTriangle className="w-5 h-5 text-amber-500" />
-            <h3 className="text-base font-bold text-slate-900">Discrepancy queue</h3>
+            <h3 className="text-base font-bold text-slate-900">Discrepancy Queue</h3>
           </div>
-          <p className="text-slate-500 text-[11px] mt-1">
+          <p className="text-slate-500 text-[13px] mt-1">
             Compare the expected shelf with reader observations. Open an EPC to inspect its evidence.
           </p>
         </div>
@@ -85,7 +85,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                 onClick={() => setFilterType(pill.id)}
               >
                 <span>{pill.label}</span>
-                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${active ? 'bg-slate-100 text-slate-800' : 'text-slate-400'}`}>
+                <span className={`px-1.5 py-0.2 rounded-full text-[12px] ${active ? 'bg-slate-100 text-slate-800' : 'text-slate-400'}`}>
                   {count}
                 </span>
               </button>
@@ -161,16 +161,16 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         <span className="font-semibold text-slate-900 block">{exc.product_name}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">{exc.product_sku}</span>
+                        <span className="text-[12px] text-slate-400 font-mono">{exc.product_sku}</span>
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex flex-col space-y-1">
                           <StatusBadge status={exc.discrepancy_type} />
-                          <span className="text-[10px] text-slate-500 font-mono">
+                          <span className="text-[12px] text-slate-500 font-mono">
                             Workflow: <strong className="uppercase text-slate-700">{exc.workflow_status || exc.status}</strong>
                           </span>
                           {exc.is_simulated && (
-                            <span className="inline-block bg-[#fff3eb] text-[#b83b00] text-[9px] font-bold px-1.5 py-0.2 rounded w-max">
+                            <span className="inline-block bg-[#fff3eb] text-[#b83b00] text-[12px] font-bold px-1.5 py-0.2 rounded w-max">
                               SIMULATED
                             </span>
                           )}
@@ -206,7 +206,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                           }}
                           className="action-secondary evidence-action whitespace-nowrap"
                         >
-                          View evidence
+                          View Evidence
                         </button>
                       </td>
                     </tr>
@@ -225,7 +225,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
 
       <dialog ref={drawer} className="evidence-drawer" aria-labelledby="evidence-title" onClose={() => setEvidence(null)}>
         {evidence && <>
-          <div className="flex items-center justify-between gap-3"><h2 id="evidence-title" className="text-xl font-semibold">Shelf evidence</h2>
+          <div className="flex items-center justify-between gap-3"><h2 id="evidence-title" className="text-xl font-semibold">Shelf Evidence</h2>
             <button className="action-secondary" aria-label="Close evidence" onClick={() => drawer.current?.close()}><X size={16} /></button></div>
           <div className="my-6"><p className="break-all font-mono text-base font-semibold">{evidence.epc}</p><p className="mb-3 text-sm text-slate-500">{evidence.product_name}</p><StatusBadge status={evidence.discrepancy_type} /></div>
           <dl className="grid grid-cols-2 gap-3 rounded-xl bg-[var(--inset)] p-4 text-sm">
@@ -236,7 +236,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
           </dl>
           {evidence.root_cause && <p className="my-4 text-sm">{evidence.root_cause}</p>}
           {!!evidence.ai_evidence?.length && <ul className="my-4 list-disc space-y-2 pl-5 text-sm">{evidence.ai_evidence.map((line, i) => <li key={i}>{line}</li>)}</ul>}
-          {!!evidence.candidate_locations?.length && <div className="my-4 text-sm"><h3 className="font-semibold">Candidate shelves</h3>{evidence.candidate_locations.map(c => <p key={c.shelf_code}>{c.shelf_code} · {Math.round(c.probability * 100)}%</p>)}</div>}
+          {!!evidence.candidate_locations?.length && <div className="my-4 text-sm"><h3 className="font-semibold">Candidate Shelves</h3>{evidence.candidate_locations.map(c => <p key={c.shelf_code}>{c.shelf_code} · {Math.round(c.probability * 100)}%</p>)}</div>}
           {evidence.recommended_action && <p className="my-4 text-sm">{evidence.recommended_action}</p>}
           <button className="action-primary mt-6" onClick={() => { onSelectException(evidence); drawer.current?.close(); onNavigateDetail?.('exceptions-actions'); }}>Open verification <ArrowRight size={16} /></button>
         </>}

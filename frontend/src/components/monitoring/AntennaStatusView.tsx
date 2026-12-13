@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Radio,
   RefreshCw,
@@ -60,7 +60,7 @@ export const AntennaStatusView: React.FC<AntennaStatusViewProps> = ({
         </div>
 
         <div className="flex items-center space-x-2">
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono inline-flex items-center space-x-1.5">
+          <span className="px-2.5 py-1 rounded-full text-[12px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono inline-flex items-center space-x-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
             <span>{antennas.length} PORTS • {lastRefreshed.toLocaleTimeString()}</span>
           </span>
@@ -134,7 +134,7 @@ export const AntennaStatusView: React.FC<AntennaStatusViewProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                          className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-bold border ${
                             ant.is_active
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                               : 'bg-rose-50 text-rose-700 border-rose-200'

@@ -132,40 +132,154 @@ export const speakAlertMessage = (
   }
 };
 
+export interface ShelfDistributionHint {
+  shelf_code: string;
+  expected_count: number;
+  observed_count: number;
+  misplaced_count: number;
+}
+
+const formatShelfLabel = (code: string): string => {
+  const clean = String(code || '').trim();
+  if (!clean) return 'the assigned shelf';
+  if (/^SHELF_[A-Za-z0-9]+$/i.test(clean)) {
+    return `Shelf ${clean.slice(6)}`;
+  }
+  return clean.replace(/_/g, ' ');
+};
+
+const formatList = (items: string[]): string => {
+  if (items.length === 0) return '';
+  if (items.length === 1) return items[0];
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+};
+
+export const buildContextualVoiceAlert = (params: {
+  misplacedCount: number;
+  missingCount: number;
+  ambiguousCount: number;
+  accuracyPercentage?: number;
+  shelfDistribution?: ShelfDistributionHint[];
+  criticalEnabled?: boolean;
+  warningEnabled?: boolean;
+  normalEnabled?: boolean;
+}): { severity: 'critical' | 'warning' | 'normal' | 'none'; text: string } => {
+  const {
+    misplacedCount,
+    missingCount,
+    ambiguousCount,
+    accuracyPercentage,
+    shelfDistribution = [],
+    criticalEnabled = true,
+    warningEnabled = true,
+    normalEnabled = false,
+  } = params;
+
+  const parts: string[] = [];
+  let severity: 'critical' | 'warning' | 'normal' | 'none' = 'none';
+
+  if (criticalEnabled && misplacedCount > 0) {
+    severity = 'critical';
+    const misplacedShelves = shelfDistribution
+      .filter((s) => (s.misplaced_count || 0) > 0)
+      .map((s) => formatShelfLabel(s.shelf_code));
+    const noun = misplacedCount === 1 ? 'product has' : 'products have';
+    if (misplacedShelves.length > 0) {
+      const shelfPhrase = formatList(misplacedShelves);
+      parts.push(
+        `Attention! ${misplacedCount} misplaced ${misplacedCount === 1 ? 'product' : 'products'} detected on ${shelfPhrase}. Please inspect ${shelfPhrase}.`
+      );
+    } else {
+      parts.push(
+        `Attention! ${misplacedCount} ${noun} been detected in the wrong shelf location. Please inspect the flagged shelves.`
+      );
+    }
+  }
+
+  if (warningEnabled && missingCount > 0) {
+    if (severity === 'none') severity = 'warning';
+    const missingShelves = shelfDistribution.filter(
+      (s) => (s.expected_count || 0) > (s.observed_count || 0)
+    );
+    if (missingShelves.length > 0) {
+      const top = missingShelves[0];
+      const diff = Math.max(1, (top.expected_count || 0) - (top.observed_count || 0));
+      const shelfName = formatShelfLabel(top.shelf_code);
+      parts.push(
+        `Inventory discrepancy detected. ${shelfName} has ${diff} expected ${diff === 1 ? 'product' : 'products'} that ${diff === 1 ? 'has' : 'have'} not been detected.`
+      );
+    } else {
+      parts.push(
+        `Inventory discrepancy detected. ${missingCount} expected ${missingCount === 1 ? 'product has' : 'products have'} not been detected.`
+      );
+    }
+  }
+
+  if (warningEnabled && ambiguousCount > 0 && misplacedCount === 0) {
+    if (severity === 'none') severity = 'warning';
+    parts.push(
+      `Warning. ${ambiguousCount} ${ambiguousCount === 1 ? 'item shows' : 'items show'} ambiguous reader overlap and may need verification.`
+    );
+  }
+
+  if (parts.length === 0 && normalEnabled) {
+    severity = 'normal';
+    const acc = typeof accuracyPercentage === 'number' ? Math.round(accuracyPercentage) : 100;
+    parts.push(`All scanned shelves are balanced. Inventory accuracy is ${acc} percent.`);
+  }
+
+  return { severity, text: parts.join(' ') };
+};
+
 export const buildAlertSpeechText = (
   misplacedCount: number,
   missingCount: number,
   ambiguousCount: number
-): string => {
-  const parts: string[] = [];
-  if (misplacedCount > 0) parts.push('Product Misplaced.');
-  if (missingCount > 0) parts.push('Product Missing.');
-  if (parts.length === 0 && ambiguousCount > 0) parts.push('Ambiguous tag location detected.');
-  return parts.join(' ');
-};
+): string =>
+  buildContextualVoiceAlert({
+    misplacedCount,
+    missingCount,
+    ambiguousCount,
+    criticalEnabled: true,
+    warningEnabled: true,
+    normalEnabled: false,
+  }).text;
 
 export const triggerAlertSound = (params: {
   mode?: AlertSoundMode;
   misplacedCount: number;
   missingCount: number;
   ambiguousCount: number;
+  accuracyPercentage?: number;
+  shelfDistribution?: ShelfDistributionHint[];
   voiceGender?: VoiceGender;
   voiceName?: string;
+  criticalEnabled?: boolean;
+  warningEnabled?: boolean;
+  normalEnabled?: boolean;
 }): void => {
   const mode = params.mode || 'alarm';
-  const speechText = buildAlertSpeechText(
-    params.misplacedCount,
-    params.missingCount,
-    params.ambiguousCount
-  );
+  const { severity, text: speechText } = buildContextualVoiceAlert({
+    misplacedCount: params.misplacedCount,
+    missingCount: params.missingCount,
+    ambiguousCount: params.ambiguousCount,
+    accuracyPercentage: params.accuracyPercentage,
+    shelfDistribution: params.shelfDistribution,
+    criticalEnabled: params.criticalEnabled,
+    warningEnabled: params.warningEnabled,
+    normalEnabled: params.normalEnabled,
+  });
+
+  if (severity === 'none') return;
 
   if (mode === 'alarm' || mode === 'both') {
-    if (params.misplacedCount > 0) playMisplacedAlarm();
-    else playAnomalyChime();
+    if (severity === 'critical') playMisplacedAlarm();
+    else if (severity === 'warning') playAnomalyChime();
   }
 
   if ((mode === 'voice' || mode === 'both') && speechText) {
-    const delayMs = mode === 'both' ? 480 : 0;
+    const delayMs = mode === 'both' && severity !== 'normal' ? 480 : 0;
     if (delayMs > 0) {
       window.setTimeout(() => {
         speakAlertMessage(speechText, {

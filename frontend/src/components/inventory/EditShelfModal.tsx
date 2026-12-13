@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, Layers, Save, Trash2, Radio } from 'lucide-react';
 import { ShelfItem, AntennaItem } from '../../types';
 import { api } from '../../services/api';
@@ -100,7 +100,7 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">Edit Shelf: {shelf.shelf_code}</h3>
-              <p className="text-[11px] text-slate-500">Configure storage dimensions, limits, and spatial positioning</p>
+              <p className="text-[13px] text-slate-500">Configure storage dimensions, limits, and spatial positioning</p>
             </div>
           </div>
           <button
@@ -115,7 +115,7 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[13px]">
               {error}
             </div>
           )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Terminal,
   Copy,
@@ -91,7 +91,7 @@ export const EventStreamRawView: React.FC<EventStreamRawViewProps> = ({
           <div className="flex items-center space-x-2">
             <Terminal className="w-5 h-5 text-slate-700" />
             <h3 className="text-base font-bold text-slate-900">RFID event stream</h3>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border flex items-center space-x-1 ${
+            <span className={`px-2 py-0.5 rounded-full text-[12px] font-bold border flex items-center space-x-1 ${
               isLiveConnected && !isPaused
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                 : 'bg-amber-50 text-amber-700 border-amber-200'
@@ -100,7 +100,7 @@ export const EventStreamRawView: React.FC<EventStreamRawViewProps> = ({
               <span>{isPaused ? 'Paused' : isLiveConnected ? 'Live stream' : 'Disconnected'}</span>
             </span>
           </div>
-          <p className="text-slate-500 text-[11px] mt-1">
+          <p className="text-slate-500 text-[13px] mt-1">
             Inspect incoming reader frames before deduplication. Pause the stream to compare readings.
           </p>
         </div>
@@ -168,7 +168,7 @@ export const EventStreamRawView: React.FC<EventStreamRawViewProps> = ({
             </option>
           ))}
         </select>
-        <div className="flex items-center space-x-2 text-[11px] text-slate-500">
+        <div className="flex items-center space-x-2 text-[13px] text-slate-500">
           <span>Min RSSI:</span>
           <input
             type="range"
@@ -189,7 +189,7 @@ export const EventStreamRawView: React.FC<EventStreamRawViewProps> = ({
               setAntennaFilter('');
               setMinRssi(-90);
             }}
-            className="text-[11px] text-blue-600 hover:underline ml-auto font-medium"
+            className="text-[13px] text-blue-600 hover:underline ml-auto font-medium"
           >
             Reset Filters
           </button>

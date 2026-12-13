@@ -22,7 +22,9 @@ import {
   Building2,
   Palette,
   Type,
-  Volume2
+  Volume2,
+  Copy,
+  Check
 } from 'lucide-react';
 import { useAppSettings, DEFAULT_GRAPH_COLORS, DEFAULT_FONT_FAMILY } from '../../context/SettingsContext';
 import { GraphColorPalette } from '../../types';
@@ -186,6 +188,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
     settings.alertVoiceGender || 'female'
   );
   const [alertVoiceName, setAlertVoiceName] = useState<string>(settings.alertVoiceName || '');
+  const [voiceCriticalEnabled, setVoiceCriticalEnabled] = useState<boolean>(settings.voiceCriticalEnabled !== false);
+  const [voiceWarningEnabled, setVoiceWarningEnabled] = useState<boolean>(settings.voiceWarningEnabled !== false);
+  const [voiceNormalEnabled, setVoiceNormalEnabled] = useState<boolean>(Boolean(settings.voiceNormalEnabled));
+  const [voiceRepeatControlled, setVoiceRepeatControlled] = useState<boolean>(settings.voiceRepeatControlled !== false);
+  const [copiedVoiceMsg, setCopiedVoiceMsg] = useState<boolean>(false);
   const [availableVoices, setAvailableVoices] = useState<ClassifiedVoice[]>([]);
 
   useEffect(() => {
@@ -253,6 +260,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
     setAlertSoundMode(settings.alertSoundMode || 'alarm');
     setAlertVoiceGender(settings.alertVoiceGender || 'female');
     setAlertVoiceName(settings.alertVoiceName || '');
+    setVoiceCriticalEnabled(settings.voiceCriticalEnabled !== false);
+    setVoiceWarningEnabled(settings.voiceWarningEnabled !== false);
+    setVoiceNormalEnabled(Boolean(settings.voiceNormalEnabled));
+    setVoiceRepeatControlled(settings.voiceRepeatControlled !== false);
   }, [settings]);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -387,6 +398,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
         alertSoundMode,
         alertVoiceGender,
         alertVoiceName,
+        voiceCriticalEnabled,
+        voiceWarningEnabled,
+        voiceNormalEnabled,
+        voiceRepeatControlled,
       });
 
       // Persist branding & gateway config to database
@@ -410,6 +425,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
             alert_sound_mode: alertSoundMode,
             alert_voice_gender: alertVoiceGender,
             alert_voice_name: alertVoiceName,
+            voice_critical_enabled: voiceCriticalEnabled,
+            voice_warning_enabled: voiceWarningEnabled,
+            voice_normal_enabled: voiceNormalEnabled,
+            voice_repeat_controlled: voiceRepeatControlled,
           },
           admin_user: settings.currentUser?.name || 'admin'
         }),
@@ -492,7 +511,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center space-x-2.5">
                 <Globe className="w-4 h-4 text-blue-600" />
-                <h3 className="font-bold text-sm text-slate-900">RFID connection</h3>
+                <h3 className="font-bold text-sm text-slate-900">RFID Connection</h3>
               </div>
             </div>
 
@@ -563,7 +582,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                     onChange={(e) => setPollingIntervalMs(parseInt(e.target.value) || 5000)}
                     className="w-40 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-[var(--utility)] transition"
                   />
-                  <span className="text-slate-500 text-[11px]">
+                  <span className="text-slate-500 text-[13px]">
                     Current: <strong>{(pollingIntervalMs / 1000).toFixed(1)} seconds</strong> (Recommended: 3000ms – 8000ms)
                   </span>
                 </div>
@@ -586,12 +605,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                     <span>{gatewayProbeResult.success ? 'Gateway Reachable & Operational' : 'Gateway Connection Failed'}</span>
                   </div>
                   {gatewayProbeResult.latencyMs !== undefined && (
-                    <span className="font-mono text-[10px] bg-white px-2 py-0.5 rounded border border-emerald-200 font-bold text-emerald-700">
+                    <span className="font-mono text-[12px] bg-white px-2 py-0.5 rounded border border-emerald-200 font-bold text-emerald-700">
                       {gatewayProbeResult.latencyMs}ms RTT
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] opacity-80">{gatewayProbeResult.message}</p>
+                <p className="text-[13px] opacity-80">{gatewayProbeResult.message}</p>
               </div>
             )}
           </div>
@@ -603,7 +622,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                 <Palette className="w-4 h-4 text-blue-600" />
                 <h3 className="font-bold text-sm text-slate-900">Theme, Font &amp; Graph Colors</h3>
               </div>
-              <span className="text-[11px] font-mono text-slate-500">{themeColor.toUpperCase()}</span>
+              <span className="text-[13px] font-mono text-slate-500">{themeColor.toUpperCase()}</span>
             </div>
 
             {/* App Theme Color Swatches + Custom Color Picker */}
@@ -641,7 +660,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                     }}
                     className="w-5 h-5 rounded border-0 bg-transparent p-0 cursor-pointer"
                   />
-                  <span className="text-[11px] font-semibold text-slate-700">Custom</span>
+                  <span className="text-[13px] font-semibold text-slate-700">Custom</span>
                 </label>
               </div>
             </div>
@@ -665,7 +684,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                   <option key={f.label} value={f.value} style={{ fontFamily: f.value }}>{f.label}</option>
                 ))}
               </select>
-              <p className="text-[11px] text-slate-500 px-1" style={{ fontFamily }}>
+              <p className="text-[13px] text-slate-500 px-1" style={{ fontFamily }}>
                 Preview: AIoT Warehouse | 57 EPC Tags | 14:00 – Current
               </p>
             </div>
@@ -674,7 +693,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
             <div className="space-y-2.5 pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between">
                 <label className="block font-semibold text-slate-700">Graph Color Combinations</label>
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-400">
                   {graphPreset === 'custom' ? 'Custom Palette' : GRAPH_COLOR_PRESETS.find((p) => p.id === graphPreset)?.label || 'Custom'}
                 </span>
               </div>
@@ -696,7 +715,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                           : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                         }`}
                     >
-                      <span className="text-[11px] font-semibold">{preset.label}</span>
+                      <span className="text-[13px] font-semibold">{preset.label}</span>
                       <span className="flex items-center space-x-1">
                         {[preset.colors.expected, preset.colors.observed, preset.colors.in_place, preset.colors.misplaced, preset.colors.ambiguous].map((c, idx) => (
                           <span key={idx} className="w-2.5 h-2.5 rounded-full border border-white/60" style={{ backgroundColor: c }} />
@@ -714,7 +733,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                     key={key}
                     className="flex items-center justify-between px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition"
                   >
-                    <span className="text-[11px] font-medium text-slate-700">{label}</span>
+                    <span className="text-[13px] font-medium text-slate-700">{label}</span>
                     <input
                       type="color"
                       aria-label={`${label} graph color`}
@@ -739,7 +758,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                   <Volume2 className="w-3.5 h-3.5 text-blue-600" />
                   <span>Alert Sound &amp; Voice (Misplaced / Missing)</span>
                 </label>
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-400">
                   {alertSoundMode === 'both' ? 'Alarm + Voice' : alertSoundMode}
                 </span>
               </div>
@@ -757,7 +776,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                       setAlertSoundMode(opt.id);
                       updateSettings({ alertSoundMode: opt.id });
                     }}
-                    className={`px-3 py-2 rounded-xl border text-[11px] font-semibold transition cursor-pointer ${alertSoundMode === opt.id
+                    className={`px-3 py-2 rounded-xl border text-[13px] font-semibold transition cursor-pointer ${alertSoundMode === opt.id
                         ? 'bg-blue-50 border-blue-500 text-slate-900'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                       }`}
@@ -770,7 +789,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
               {(alertSoundMode === 'voice' || alertSoundMode === 'both') && (
                 <div className="space-y-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-semibold text-slate-600 mr-1">Voice Type:</span>
+                    <span className="text-[13px] font-semibold text-slate-600 mr-1">Voice Type:</span>
                     {([
                       { id: 'female', label: 'Female Voice' },
                       { id: 'male', label: 'Male Voice' },
@@ -784,7 +803,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                           setAlertVoiceName('');
                           updateSettings({ alertVoiceGender: g.id, alertVoiceName: '' });
                         }}
-                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${alertVoiceGender === g.id && !alertVoiceName
+                        className={`px-2.5 py-1 rounded-lg border text-[13px] font-semibold transition cursor-pointer ${alertVoiceGender === g.id && !alertVoiceName
                             ? 'bg-blue-50 border-blue-500 text-slate-900'
                             : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
                           }`}
@@ -795,7 +814,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                   </div>
 
                   <div>
-                    <label htmlFor="settings-alert-voice" className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    <label htmlFor="settings-alert-voice" className="block text-[13px] font-semibold text-slate-700 mb-1">
                       Select Voice ({availableVoices.length} available)
                     </label>
                     <select
@@ -816,36 +835,123 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                     </select>
                   </div>
 
+                  {/* AI Voice Severity & Repeat Controls */}
+                  <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !voiceCriticalEnabled;
+                        setVoiceCriticalEnabled(next);
+                        updateSettings({ voiceCriticalEnabled: next });
+                      }}
+                      className="w-full px-3 py-2 flex items-center justify-between hover:bg-slate-50 transition cursor-pointer"
+                    >
+                      <span className="font-medium text-slate-700">Critical Alerts (Misplaced)</span>
+                      <span className={`text-[12px] font-bold ${voiceCriticalEnabled ? 'text-rose-700' : 'text-slate-400'}`}>
+                        {voiceCriticalEnabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !voiceWarningEnabled;
+                        setVoiceWarningEnabled(next);
+                        updateSettings({ voiceWarningEnabled: next });
+                      }}
+                      className="w-full px-3 py-2 flex items-center justify-between hover:bg-slate-50 transition cursor-pointer"
+                    >
+                      <span className="font-medium text-slate-700">Warning Alerts (Missing)</span>
+                      <span className={`text-[12px] font-bold ${voiceWarningEnabled ? 'text-amber-700' : 'text-slate-400'}`}>
+                        {voiceWarningEnabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !voiceNormalEnabled;
+                        setVoiceNormalEnabled(next);
+                        updateSettings({ voiceNormalEnabled: next });
+                      }}
+                      className="w-full px-3 py-2 flex items-center justify-between hover:bg-slate-50 transition cursor-pointer"
+                    >
+                      <span className="font-medium text-slate-700">Normal Updates (All Balanced)</span>
+                      <span className={`text-[12px] font-bold ${voiceNormalEnabled ? 'text-emerald-700' : 'text-slate-400'}`}>
+                        {voiceNormalEnabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !voiceRepeatControlled;
+                        setVoiceRepeatControlled(next);
+                        updateSettings({ voiceRepeatControlled: next });
+                      }}
+                      className="w-full px-3 py-2 flex items-center justify-between hover:bg-slate-50 transition cursor-pointer"
+                    >
+                      <span className="font-medium text-slate-700">Repeat Notifications</span>
+                      <span className={`text-[12px] font-bold ${voiceRepeatControlled ? 'text-blue-700' : 'text-slate-400'}`}>
+                        {voiceRepeatControlled ? 'Controlled (12s)' : 'Off'}
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-white border border-slate-200">
+                    <span className="block text-[12px] font-semibold text-slate-500 mb-0.5">Example AI Voice Output</span>
+                    <p className="text-[12px] text-slate-800 leading-relaxed">
+                      &ldquo;Attention! Three misplaced products detected on Shelf B. Please inspect Shelf B.&rdquo;
+                    </p>
+                  </div>
+
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
                     <button
                       type="button"
                       onClick={() =>
-                        speakAlertMessage('Product Misplaced.', {
-                          gender: alertVoiceGender,
-                          voiceName: alertVoiceName,
-                        })
+                        speakAlertMessage(
+                          'Attention! Three misplaced products detected on Shelf B. Please inspect Shelf B.',
+                          {
+                            gender: alertVoiceGender,
+                            voiceName: alertVoiceName,
+                          }
+                        )
                       }
-                      className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer transition"
+                      className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer transition"
                     >
-                      Test &ldquo;Product Misplaced&rdquo;
+                      Test Voice Notification
                     </button>
                     <button
                       type="button"
                       onClick={() =>
-                        speakAlertMessage('Product Missing.', {
-                          gender: alertVoiceGender,
-                          voiceName: alertVoiceName,
-                        })
+                        speakAlertMessage(
+                          'Inventory discrepancy detected. Shelf A has four expected products that have not been detected.',
+                          {
+                            gender: alertVoiceGender,
+                            voiceName: alertVoiceName,
+                          }
+                        )
                       }
-                      className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer transition"
+                      className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer transition"
                     >
-                      Test &ldquo;Product Missing&rdquo;
+                      Test Missing Alert
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(
+                          'Attention! Three misplaced products detected on Shelf B. Please inspect Shelf B.'
+                        );
+                        setCopiedVoiceMsg(true);
+                        window.setTimeout(() => setCopiedVoiceMsg(false), 1800);
+                      }}
+                      className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer transition"
+                    >
+                      {copiedVoiceMsg ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedVoiceMsg ? 'Copied' : 'Copy Test Message'}</span>
                     </button>
                     {alertSoundMode === 'both' && (
                       <button
                         type="button"
                         onClick={() => playMisplacedAlarm()}
-                        className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer transition"
+                        className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer transition"
                       >
                         Test Alarm
                       </button>
@@ -865,7 +971,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
           <div className="work-panel p-6 space-y-4">
             <div className="flex items-center space-x-2.5 pb-3 border-b border-slate-100">
               <Building2 className="w-4 h-4 text-blue-600" />
-              <h3 className="font-bold text-sm text-slate-900">Company branding</h3>
+              <h3 className="font-bold text-sm text-slate-900">Company Branding</h3>
             </div>
 
             {/* Logo Upload */}
@@ -884,11 +990,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                 )}
                 <div>
                   <span className="font-semibold text-slate-800 block">Company Logo</span>
-                  <span className="text-[11px] text-slate-500">Shown in side menu top &amp; PDF reports</span>
+                  <span className="text-[13px] text-slate-500">Shown in side menu top &amp; PDF reports</span>
                 </div>
               </div>
               <div className="flex items-center space-x-2">
-                <label className="flex items-center space-x-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-[11px] font-semibold cursor-pointer transition">
+                <label className="flex items-center space-x-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-[13px] font-semibold cursor-pointer transition">
                   <Upload className="w-3.5 h-3.5" />
                   <span>Upload</span>
                   <input
@@ -968,14 +1074,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="flex items-center space-x-2.5">
                   <Database className="w-4 h-4 text-rose-600" />
-                  <h3 className="font-bold text-sm text-slate-900">Data retention</h3>
+                  <h3 className="font-bold text-sm text-slate-900">Data Retention</h3>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                <span className="px-2 py-0.5 rounded-full text-[12px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                   ADMIN ONLY
                 </span>
               </div>
 
-              <p className="text-slate-500 text-[11px]">
+              <p className="text-slate-500 text-[13px]">
                 Delete historical telemetry, audit logs, movements, and resolved exceptions older than the selected number of days.
               </p>
 
@@ -1002,13 +1108,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                   className="flex items-center space-x-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>{purging ? 'Deleting…' : 'Delete old data'}</span>
+                  <span>{purging ? 'Deleting…' : 'Delete Old Data'}</span>
                 </button>
               </div>
 
               {purgeResult && (
                 <div
-                  className={`p-3 rounded-xl border text-[11px] font-medium ${purgeResult.success
+                  className={`p-3 rounded-xl border text-[13px] font-medium ${purgeResult.success
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                     : 'bg-rose-50 border-rose-200 text-rose-800'
                     }`}
@@ -1023,17 +1129,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
           <div className="work-panel p-6 space-y-3">
             <div className="flex items-center space-x-2.5 pb-2 border-b border-slate-100">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <h3 className="font-bold text-sm text-slate-900">Signed-in operator</h3>
+              <h3 className="font-bold text-sm text-slate-900">Signed-In Operator</h3>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-xl space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-900">{settings.currentUser.name}</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">
+                <span className="px-2 py-0.5 rounded-full text-[12px] font-bold bg-blue-100 text-blue-800">
                   {settings.currentUser.role}
                 </span>
               </div>
-              <span className="text-[11px] text-slate-500 font-mono block">{settings.currentUser.email}</span>
+              <span className="text-[13px] text-slate-500 font-mono block">{settings.currentUser.email}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">

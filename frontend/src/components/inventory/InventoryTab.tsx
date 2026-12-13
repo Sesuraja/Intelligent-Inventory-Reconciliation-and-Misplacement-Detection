@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Boxes,
   Plus,
@@ -370,11 +370,11 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                           <td className="py-3 px-4">
                             <span className="font-semibold text-slate-900 block">{p.name}</span>
                             {p.description && (
-                              <span className="text-[11px] text-slate-400 line-clamp-1">{p.description}</span>
+                              <span className="text-[13px] text-slate-400 line-clamp-1">{p.description}</span>
                             )}
                           </td>
                           <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium text-[11px] border border-slate-200">
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium text-[13px] border border-slate-200">
                               {p.category}
                             </span>
                           </td>
@@ -382,7 +382,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                             {p.min_stock} {p.unit || 'units'}
                           </td>
                           <td className="py-3 px-4">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold ${boundTags.length > 0
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-mono font-semibold ${boundTags.length > 0
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : 'bg-slate-100 text-slate-500'
                               }`}>
@@ -522,7 +522,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                           </td>
                           <td className="py-3 px-4 font-mono">
                             {tagMeta?.carton_id ? (
-                              <span className="px-2 py-0.5 rounded-md bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3] font-semibold text-[11px]">
+                              <span className="px-2 py-0.5 rounded-md bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3] font-semibold text-[13px]">
                                 {tagMeta.carton_id}
                               </span>
                             ) : (
@@ -531,7 +531,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                           </td>
                           <td className="py-3 px-4">
                             <span className="font-semibold text-slate-900 block">{item.product_name}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">{item.product_sku}</span>
+                            <span className="text-[12px] text-slate-400 font-mono">{item.product_sku}</span>
                           </td>
                           <td className="py-3 px-4 text-slate-600">{item.category}</td>
                           <td className="py-3 px-4 font-mono font-bold text-blue-600">
@@ -596,7 +596,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
           <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
             <div>
               <h3 className="text-sm font-bold text-slate-900">Warehouse Shelves &amp; Zones</h3>
-              <p className="text-[11px] text-slate-500">Add, edit, or remove physical storage shelves and inspect assigned antennas.</p>
+              <p className="text-[13px] text-slate-500">Add, edit, or remove physical storage shelves and inspect assigned antennas.</p>
             </div>
             <span className="text-xs font-mono text-slate-500">{shelves.length} Total Shelves</span>
           </div>
@@ -634,11 +634,11 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                         <td className="py-3 px-4 text-slate-600">{(s as any).zone_name || `Zone #${s.zone_id || 1}`}</td>
                         <td className="py-3 px-4">
                           {ant ? (
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[11px] font-semibold">
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[13px] font-semibold">
                               {ant.antenna_code} (P{ant.port_number})
                             </span>
                           ) : (
-                            <span className="text-slate-400 text-[11px]">Unassigned</span>
+                            <span className="text-slate-400 text-[13px]">Unassigned</span>
                           )}
                         </td>
                         <td className="py-3 px-4 font-mono text-slate-600">{s.capacity}</td>

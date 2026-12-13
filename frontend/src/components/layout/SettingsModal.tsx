@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   X,
   Server,
@@ -252,7 +252,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <Building className="w-4 h-4 text-blue-600" />
                   <span>Dynamic Brand & Warehouse Identity</span>
                 </h3>
-                <p className="text-slate-500 text-[11px]">
+                <p className="text-slate-500 text-[13px]">
                   All company names, brand labels, and subtitles update dynamically across the sidebar, header, dashboard banner, and footer.
                 </p>
 
@@ -336,7 +336,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <Globe className="w-4 h-4 text-blue-600" />
                   <span>Dynamic API Host & Endpoint Routing</span>
                 </h3>
-                <p className="text-slate-500 text-[11px]">
+                <p className="text-slate-500 text-[13px]">
                   Configure the FastAPI backend server URL. Leave blank to communicate with the current web server origin, or set a custom host (e.g. http://localhost:8000 or http://192.168.1.50:8000).
                 </p>
 
@@ -360,7 +360,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <span>{isTestingConnection ? 'Testing...' : 'Test Connection'}</span>
                     </button>
                   </div>
-                  <span className="text-[10px] text-slate-400 mt-1 block">
+                  <span className="text-[12px] text-slate-400 mt-1 block">
                     Endpoints will be requested as: <strong className="font-mono text-slate-600">{(apiHost ? apiHost.replace(/\/+$/, '') : '') + '/api/v1/...'}</strong>
                   </span>
                 </div>
@@ -426,7 +426,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <User className="w-4 h-4 text-blue-600" />
                     <span>Active User Profile & Authentication</span>
                   </h3>
-                  <p className="text-slate-500 text-[11px]">
+                  <p className="text-slate-500 text-[13px]">
                     Customize the active operator name, role, email, and authentication token. Actions performed across the system will be attributed to this identity.
                   </p>
 
@@ -505,7 +505,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div key={u.id} className="py-2.5 flex items-center justify-between">
                         <div>
                           <span className="font-semibold text-slate-900 block">{u.name}</span>
-                          <span className="text-[11px] text-slate-500">{u.email} • <strong className="text-blue-700">{u.role}</strong></span>
+                          <span className="text-[13px] text-slate-500">{u.email} • <strong className="text-blue-700">{u.role}</strong></span>
                         </div>
                         <button
                           type="button"
@@ -537,7 +537,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       Fixed UHF Reader: {readers[0]?.reader_code || 'READER_01'}
                     </h3>
                   </div>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono font-semibold">
+                  <span className="text-[13px] px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono font-semibold">
                     {readers[0]?.protocol || 'LLRP PROTOCOL'}
                   </span>
                 </div>
@@ -578,7 +578,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           {a.shelf_code || (shelves.find(s => s.id === a.shelf_id)?.shelf_code) || `SHELF_${a.port_number}`}
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600">
+                      <div className="grid grid-cols-2 gap-2 text-[13px] text-slate-600">
                         <div>Gain: <strong className="font-mono text-slate-800">{a.gain_dbi || 6.0} dBi</strong></div>
                         <div>Tx Power: <strong className="font-mono text-slate-800">{a.tx_power_dbm || 30.0} dBm</strong></div>
                       </div>
@@ -603,15 +603,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <div>
                       <div className="flex items-center space-x-2">
                         <span className="font-bold text-slate-900 text-sm">{m.model_name}</span>
-                        <span className="px-2 py-0.2 rounded-full bg-slate-200 text-slate-700 font-mono text-[10px]">
+                        <span className="px-2 py-0.2 rounded-full bg-slate-200 text-slate-700 font-mono text-[12px]">
                           {m.version}
                         </span>
-                        <span className="px-2 py-0.2 rounded-full bg-blue-50 text-blue-700 text-[10px] font-semibold">
+                        <span className="px-2 py-0.2 rounded-full bg-blue-50 text-blue-700 text-[12px] font-semibold">
                           {m.priority}
                         </span>
                       </div>
                       <p className="text-slate-600 mt-1">{m.algorithm}</p>
-                      <div className="flex items-center space-x-3 mt-2 text-slate-500 text-[11px]">
+                      <div className="flex items-center space-x-3 mt-2 text-slate-500 text-[13px]">
                         <span>Accuracy: <strong className="text-emerald-700">{(m.metrics?.accuracy ? (m.metrics.accuracy * 100).toFixed(1) + '%' : '94.2%')}</strong></span>
                         <span>Held-out Samples: <strong className="text-slate-800">{m.metrics?.held_out_samples || 400}</strong></span>
                         <span>Status: <strong className="text-emerald-700 font-semibold">{m.status}</strong></span>

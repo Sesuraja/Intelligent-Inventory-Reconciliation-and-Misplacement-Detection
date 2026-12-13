@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, Tag, Check, Package, Layers, ShieldAlert } from 'lucide-react';
 import { ProductItem, ShelfItem } from '../../types';
 import { api } from '../../services/api';
@@ -90,7 +90,7 @@ export const AssignTagModal: React.FC<AssignTagModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">Assign RFID Tag to Product</h3>
-              <p className="text-[11px] text-slate-500">Map serialized EPC to master SKU and designate storage shelf</p>
+              <p className="text-[13px] text-slate-500">Map serialized EPC to master SKU and designate storage shelf</p>
             </div>
           </div>
           <button
@@ -105,7 +105,7 @@ export const AssignTagModal: React.FC<AssignTagModalProps> = ({
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[13px]">
               {error}
             </div>
           )}
@@ -144,7 +144,7 @@ export const AssignTagModal: React.FC<AssignTagModalProps> = ({
                       setEpc('');
                     }
                   }}
-                  className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                  className="text-[13px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
                 >
                   {customEpcMode ? `Select from ${availableTags.length} Tags` : '+ Enter Custom EPC'}
                 </button>
@@ -227,7 +227,7 @@ export const AssignTagModal: React.FC<AssignTagModalProps> = ({
           </div>
 
           {/* AI Helper Banner */}
-          <div className="p-3 bg-blue-50 border border-blue-200/80 rounded-xl flex items-start space-x-2 text-[11px] text-blue-800">
+          <div className="p-3 bg-blue-50 border border-blue-200/80 rounded-xl flex items-start space-x-2 text-[13px] text-blue-800">
             <ShieldAlert className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
             <span>
               Setting a metallic/liquid packaging class informs the Read-Reliability AI to classify non-detections as <strong>RF Shadowing</strong> rather than triggering false shrinkage alarms.

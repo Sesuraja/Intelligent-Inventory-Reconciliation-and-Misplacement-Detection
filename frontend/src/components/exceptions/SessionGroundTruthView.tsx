@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -101,11 +101,11 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
           <div className="flex items-center space-x-2">
             <ShieldCheck className="w-5 h-5 text-[#ff5500]" />
             <h3 className="text-base font-bold text-slate-900">Session & Ground Truth Validation</h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3]">
+            <span className="px-2 py-0.5 rounded-full text-[12px] font-bold bg-[#fff3eb] text-[#b83b00] border border-[#ffd1b3]">
               3-Way Truth Verification
             </span>
           </div>
-          <p className="text-slate-500 text-[11px] mt-1">
+          <p className="text-slate-500 text-[13px] mt-1">
             Compare expected WMS inventory against live antenna observations and physical handheld ground truth.
           </p>
         </div>
@@ -148,7 +148,7 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
             <div>
               <div className="flex items-center space-x-2">
                 <h4 className="font-bold text-slate-900 text-base font-mono">{currentSession.session_code || `SES-${currentSession.id}`}</h4>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
+                <span className="px-2 py-0.5 rounded-full text-[12px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
                   {currentSession.status || 'OPEN'}
                 </span>
               </div>
@@ -160,15 +160,15 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
 
           <div className="grid grid-cols-3 gap-6 text-center">
             <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 min-w-[100px]">
-              <span className="text-slate-400 block text-[10px] uppercase font-bold">Exceptions</span>
+              <span className="text-slate-400 block text-[12px] uppercase font-bold">Exceptions</span>
               <strong className="text-slate-900 font-mono text-base">{exceptions.length}</strong>
             </div>
             <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 min-w-[100px]">
-              <span className="text-slate-400 block text-[10px] uppercase font-bold">Verified Scans</span>
+              <span className="text-slate-400 block text-[12px] uppercase font-bold">Verified Scans</span>
               <strong className="text-blue-600 font-mono text-base">{verifiedCount}</strong>
             </div>
             <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-200 min-w-[100px]">
-              <span className="text-emerald-700 block text-[10px] uppercase font-bold">Verified Rate</span>
+              <span className="text-emerald-700 block text-[12px] uppercase font-bold">Verified Rate</span>
               <strong className="text-emerald-700 font-mono text-base">
                 {accuracyPct !== null ? `${accuracyPct}%` : '—'}
               </strong>
@@ -181,12 +181,12 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
       <div className="work-panel overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <h4 className="font-bold text-slate-900 text-xs">Ground-Truth Audit Sessions</h4>
-          <span className="text-slate-400 text-[11px] font-mono">{sessions.length} Sessions Recorded</span>
+          <span className="text-slate-400 text-[13px] font-mono">{sessions.length} Sessions Recorded</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="work-table">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[12px]">
               <tr>
                 <th className="py-2.5 px-4">Session Code</th>
                 <th className="py-2.5 px-4">Session Name</th>
@@ -218,7 +218,7 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
                     </td>
                     <td className="py-3 px-4 font-sans text-slate-600">{ses.created_by || 'System'}</td>
                     <td className="py-3 px-4 text-right font-sans">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
+                      <span className="px-2 py-0.5 rounded-full text-[12px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
                         {ses.status || 'OPEN'}
                       </span>
                     </td>
@@ -235,16 +235,16 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h4 className="font-bold text-slate-900 text-xs">3-Way Reconciliation Comparison Matrix</h4>
-            <p className="text-[11px] text-slate-400">WMS Expected vs Live Antenna Observation vs Handheld Ground Truth</p>
+            <p className="text-[13px] text-slate-400">WMS Expected vs Live Antenna Observation vs Handheld Ground Truth</p>
           </div>
-          <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
+          <span className="text-[12px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
             Live Database Records ({threeWayLedger.length})
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="work-table">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[10px]">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[12px]">
               <tr>
                 <th className="py-2.5 px-4">Tag EPC</th>
                 <th className="py-2.5 px-4">WMS Expected</th>
@@ -268,7 +268,7 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
                     <td className="py-3 px-4 text-blue-600 font-semibold">{row.aiObserved}</td>
                     <td className="py-3 px-4 text-emerald-600 font-bold">{row.groundTruth}</td>
                     <td className="py-3 px-4 text-right font-sans">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="px-2 py-0.5 rounded-full text-[12px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         {row.result}
                       </span>
                     </td>
