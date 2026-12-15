@@ -192,6 +192,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
   const [voiceWarningEnabled, setVoiceWarningEnabled] = useState<boolean>(settings.voiceWarningEnabled !== false);
   const [voiceNormalEnabled, setVoiceNormalEnabled] = useState<boolean>(Boolean(settings.voiceNormalEnabled));
   const [voiceRepeatControlled, setVoiceRepeatControlled] = useState<boolean>(settings.voiceRepeatControlled !== false);
+  const [voiceRepeatSeconds, setVoiceRepeatSeconds] = useState<number>(settings.voiceRepeatSeconds ?? 12);
   const [copiedVoiceMsg, setCopiedVoiceMsg] = useState<boolean>(false);
   const [availableVoices, setAvailableVoices] = useState<ClassifiedVoice[]>([]);
 
@@ -295,6 +296,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
     setVoiceWarningEnabled(settings.voiceWarningEnabled !== false);
     setVoiceNormalEnabled(Boolean(settings.voiceNormalEnabled));
     setVoiceRepeatControlled(settings.voiceRepeatControlled !== false);
+    setVoiceRepeatSeconds(settings.voiceRepeatSeconds ?? 12);
   }, [settings]);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -433,6 +435,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
         voiceWarningEnabled,
         voiceNormalEnabled,
         voiceRepeatControlled,
+        voiceRepeatSeconds: Math.max(3, Number(voiceRepeatSeconds) || 12),
       });
 
       // Persist branding & gateway config to database
@@ -460,6 +463,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
             voice_warning_enabled: voiceWarningEnabled,
             voice_normal_enabled: voiceNormalEnabled,
             voice_repeat_controlled: voiceRepeatControlled,
+            voice_repeat_seconds: Math.max(3, Number(voiceRepeatSeconds) || 12),
           },
           admin_user: settings.currentUser?.name || 'admin'
         }),
@@ -997,20 +1001,46 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                         {voiceNormalEnabled ? 'Enabled' : 'Disabled'}
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = !voiceRepeatControlled;
-                        setVoiceRepeatControlled(next);
-                        updateSettings({ voiceRepeatControlled: next });
-                      }}
-                      className="w-full px-3 py-2 flex items-center justify-between hover:bg-slate-50 transition cursor-pointer"
-                    >
+                    <div className="w-full px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                       <span className="font-medium text-slate-700">Repeat Notifications</span>
-                      <span className={`text-[12px] font-bold ${voiceRepeatControlled ? 'text-blue-700' : 'text-slate-400'}`}>
-                        {voiceRepeatControlled ? 'Controlled (12s)' : 'Off'}
-                      </span>
-                    </button>
+                      <div className="flex items-center gap-2">
+                        {voiceRepeatControlled && (
+                          <label className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-0.5">
+                            <input
+                              type="number"
+                              min={3}
+                              max={300}
+                              step={1}
+                              aria-label="Repeat notifications interval in seconds"
+                              value={voiceRepeatSeconds}
+                              onChange={(e) => {
+                                const val = Math.max(1, parseInt(e.target.value, 10) || 1);
+                                setVoiceRepeatSeconds(val);
+                                updateSettings({ voiceRepeatSeconds: val });
+                              }}
+                              className="w-14 bg-transparent text-center text-[13px] font-bold text-slate-900 focus:outline-none tabular-nums"
+                              style={{ minHeight: '26px' }}
+                            />
+                            <span className="text-[12px] font-semibold text-slate-500">sec</span>
+                          </label>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !voiceRepeatControlled;
+                            setVoiceRepeatControlled(next);
+                            updateSettings({ voiceRepeatControlled: next });
+                          }}
+                          className={`px-2.5 py-1 rounded-lg border text-[12px] font-bold transition cursor-pointer ${
+                            voiceRepeatControlled
+                              ? 'bg-blue-50 border-blue-200 text-blue-700'
+                              : 'bg-slate-50 border-slate-200 text-slate-500'
+                          }`}
+                        >
+                          {voiceRepeatControlled ? `Controlled (${voiceRepeatSeconds}s)` : 'Off'}
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-white border border-slate-200">

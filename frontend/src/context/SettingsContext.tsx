@@ -90,6 +90,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   voiceWarningEnabled: true,
   voiceNormalEnabled: false,
   voiceRepeatControlled: true,
+  voiceRepeatSeconds: 12,
   currentUser: {
     id: 0,
     name: '',
@@ -256,6 +257,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             voiceWarningEnabled: b.voice_warning_enabled ?? next.voiceWarningEnabled,
             voiceNormalEnabled: b.voice_normal_enabled ?? next.voiceNormalEnabled,
             voiceRepeatControlled: b.voice_repeat_controlled ?? next.voiceRepeatControlled,
+            voiceRepeatSeconds: b.voice_repeat_seconds ?? next.voiceRepeatSeconds,
           };
         }
         if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value) && usersRes.value.length > 0 && next.currentUser?.token) {

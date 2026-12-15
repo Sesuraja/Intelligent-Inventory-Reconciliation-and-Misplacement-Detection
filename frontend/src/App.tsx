@@ -458,6 +458,7 @@ function AuthenticatedApp() {
   useEffect(() => {
     const repeatControlled = settings.voiceRepeatControlled !== false;
     const criticalEnabled = settings.voiceCriticalEnabled !== false;
+    const repeatMs = Math.max(3, Number(settings.voiceRepeatSeconds) || 12) * 1000;
     if (!soundEnabled || !repeatControlled || !criticalEnabled || misplacedCount <= 0) return;
     const interval = window.setInterval(() => {
       triggerAlertSound({
@@ -473,7 +474,7 @@ function AuthenticatedApp() {
         warningEnabled: false,
         normalEnabled: false,
       });
-    }, 12000);
+    }, repeatMs);
     return () => window.clearInterval(interval);
   }, [
     soundEnabled,
@@ -484,6 +485,7 @@ function AuthenticatedApp() {
     settings.alertVoiceGender,
     settings.alertVoiceName,
     settings.voiceRepeatControlled,
+    settings.voiceRepeatSeconds,
     settings.voiceCriticalEnabled,
   ]);
 

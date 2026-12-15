@@ -323,6 +323,7 @@ export interface AppSettings {
   voiceWarningEnabled?: boolean;
   voiceNormalEnabled?: boolean;
   voiceRepeatControlled?: boolean;
+  voiceRepeatSeconds?: number;
   currentUser: AuthUser;
 }
 
