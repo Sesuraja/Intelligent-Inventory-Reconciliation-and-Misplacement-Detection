@@ -107,11 +107,40 @@ class RFIDEventCollector:
             normalized_events = []
             source_tag = "SIMULATION" if mode == OperatingMode.SIMULATION else "PHYSICAL"
 
-            # Map antenna ports to DB Antenna records (auto-provision if missing so FK never fails)
-            from app.models.location import Shelf
+            # Map antenna ports to DB Antenna records (auto-provision Warehouse, Zone, Shelves, Reader & Antennas if missing)
+            from app.models.location import Warehouse, Zone, Shelf
             shelves = db.query(Shelf).order_by(Shelf.id.asc()).all()
             antennas = db.query(Antenna).all()
-            if not antennas:
+
+            def _ensure_warehouse_zone():
+                wh = db.query(Warehouse).order_by(Warehouse.id.asc()).first()
+                if not wh:
+                    wh = Warehouse(
+                        name="Main Distribution Warehouse",
+                        code="WH-MAIN",
+                        description="Auto-provisioned warehouse facility",
+                        company_id=None,
+                    )
+                    db.add(wh)
+                    db.flush()
+                zn = db.query(Zone).filter(Zone.warehouse_id == wh.id).order_by(Zone.id.asc()).first()
+                if not zn:
+                    zn = Zone(warehouse_id=wh.id, name="Zone A", code="ZONE-A")
+                    db.add(zn)
+                    db.flush()
+                return zn
+
+            def _shelf_code_for_port(p_num: int) -> str:
+                if 1 <= p_num <= 26:
+                    return f"SHELF_{chr(64 + p_num)}"
+                return f"SHELF_{p_num}"
+
+            observed_ports = sorted({int(r.get("antenna_port", 1) or 1) for r in raw_observations} | {1, 2})
+            existing_ports = {a.port_number for a in antennas}
+            missing_ports = [p for p in observed_ports if p not in existing_ports]
+
+            if missing_ports:
+                zn = _ensure_warehouse_zone()
                 reader = db.query(Reader).first()
                 if not reader:
                     reader = Reader(
@@ -128,13 +157,30 @@ class RFIDEventCollector:
                     )
                     db.add(reader)
                     db.flush()
-                for p_num in (1, 2):
-                    s_obj = shelves[p_num - 1] if p_num - 1 < len(shelves) else (shelves[0] if shelves else None)
+
+                for p_num in missing_ports:
+                    target_code = _shelf_code_for_port(p_num)
+                    s_obj = db.query(Shelf).filter(Shelf.shelf_code == target_code).first()
+                    if not s_obj and p_num - 1 < len(shelves):
+                        s_obj = shelves[p_num - 1]
+                    if not s_obj:
+                        s_obj = Shelf(
+                            zone_id=zn.id,
+                            shelf_code=target_code,
+                            name=f"Shelf {target_code.replace('SHELF_', '')}",
+                            capacity=100,
+                            coord_x=float((p_num - 1) * 4),
+                            coord_y=0.0,
+                        )
+                        db.add(s_obj)
+                        db.flush()
+                        shelves.append(s_obj)
+
                     ant = Antenna(
                         reader_id=reader.id,
                         port_number=p_num,
                         antenna_code=f"ANT-{p_num:02d}",
-                        shelf_id=s_obj.id if s_obj else None,
+                        shelf_id=s_obj.id,
                         tx_power_dbm=30.0,
                         gain_dbi=6.0,
                         purpose="SHELF_MONITORING",
@@ -143,11 +189,12 @@ class RFIDEventCollector:
                     db.add(ant)
                 db.flush()
                 antennas = db.query(Antenna).all()
+                shelves = db.query(Shelf).order_by(Shelf.id.asc()).all()
 
             port_to_id = {ant.port_number: ant.id for ant in antennas}
             shelf_map = {ant.port_number: ant.shelf_id for ant in antennas}
             default_ant_id = antennas[0].id
-            default_shelf_id = antennas[0].shelf_id or (shelves[0].id if shelves else 1)
+            default_shelf_id = antennas[0].shelf_id or shelves[0].id
 
             # Auto-sync live physical tags & inventory directly from real API host telemetry
             from app.models.rfid_tag import RFIDTag

@@ -62,14 +62,20 @@ class InventoryService:
         total_tracked = in_place_count + misplaced_count + likely_missing_count + possible_unread_count + ambiguous_count
         accuracy_pct = round((in_place_count / total_tracked * 100.0), 1) if total_tracked > 0 else 0.0
 
-        # Readers and Antennas
+        # Readers and Antennas (fall back to global physical reader/antennas if tenant has no dedicated reader yet)
         readers_q = db.query(Reader).filter(cls._tenant_filter(Reader, cid))
         readers_total = readers_q.count()
-        readers_online = readers_q.filter(Reader.status == "ONLINE").count()
-        active_antennas = db.query(Antenna).join(Reader).filter(
-            Antenna.is_active == True,
-            cls._tenant_filter(Reader, cid),
-        ).count()
+        if readers_total == 0:
+            readers_q = db.query(Reader)
+            readers_total = readers_q.count()
+            readers_online = readers_q.filter(Reader.status == "ONLINE").count()
+            active_antennas = db.query(Antenna).filter(Antenna.is_active == True).count()
+        else:
+            readers_online = readers_q.filter(Reader.status == "ONLINE").count()
+            active_antennas = db.query(Antenna).join(Reader).filter(
+                Antenna.is_active == True,
+                cls._tenant_filter(Reader, cid),
+            ).count()
 
         kpis = {
             "total_products": total_products,
@@ -126,6 +132,14 @@ class InventoryService:
             Inventory.observed_location_id.isnot(None),
         ).group_by(Inventory.observed_location_id).all()
         mis_map = {r[0]: r[1] for r in mis_rows}
+
+        # Ensure any shelves holding tenant-visible inventory are also included in shelf_distribution
+        active_shelf_ids = set(exp_map.keys()) | set(obs_map.keys()) | set(mis_map.keys())
+        known_shelf_ids = {s.id for s in shelves}
+        missing_shelf_ids = [sid for sid in active_shelf_ids if sid and sid not in known_shelf_ids]
+        if missing_shelf_ids:
+            extra_shelves = db.query(Shelf).filter(Shelf.id.in_(missing_shelf_ids)).order_by(Shelf.id.asc()).all()
+            shelves = list(shelves) + list(extra_shelves)
 
         shelf_distribution = []
         for s in shelves:

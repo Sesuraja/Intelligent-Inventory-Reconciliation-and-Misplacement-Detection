@@ -46,20 +46,40 @@ class GatewayReaderAdapter(AbstractReaderAdapter):
             return clean_ep
         return f"{host.rstrip('/')}/{clean_ep.lstrip('/')}"
 
-    def _refresh_endpoints_from_db(self) -> None:
+    def _refresh_endpoints_from_db(self, company_id: Optional[int] = None) -> None:
         """Load dynamic gateway host/endpoints from SystemSetting ('branding') in DB."""
         from app.core.database import SessionLocal
         from app.models.system_setting import SystemSetting
 
         db = SessionLocal()
         try:
-            row = db.query(SystemSetting).filter(SystemSetting.category == "branding").first()
-            if not row or not isinstance(row.value, dict):
-                return
-            b = row.value
-            host = (b.get("gateway_host") or "").strip().rstrip("/")
-            latest_ep = (b.get("gateway_latest_endpoint") or "").strip()
-            history_ep = (b.get("gateway_history_endpoint") or "").strip()
+            rows = (
+                db.query(SystemSetting)
+                .filter(SystemSetting.category == "branding")
+                .order_by(SystemSetting.updated_at.desc())
+                .all()
+            )
+            chosen_val: Dict[str, Any] = {}
+            if company_id is not None:
+                for r in rows:
+                    if r.company_id == company_id and isinstance(r.value, dict):
+                        if (r.value.get("gateway_host") or "").strip() or (r.value.get("gateway_latest_endpoint") or "").strip():
+                            chosen_val = r.value
+                            break
+            if not chosen_val:
+                for r in rows:
+                    if isinstance(r.value, dict) and (
+                        (r.value.get("gateway_host") or "").strip()
+                        or (r.value.get("gateway_latest_endpoint") or "").strip()
+                    ):
+                        chosen_val = r.value
+                        break
+
+            host = (chosen_val.get("gateway_host") or "").strip().rstrip("/")
+            if not host and (settings.RFID_READER_HOST or "").startswith(("http://", "https://")):
+                host = settings.RFID_READER_HOST.strip().rstrip("/")
+            latest_ep = (chosen_val.get("gateway_latest_endpoint") or "").strip()
+            history_ep = (chosen_val.get("gateway_history_endpoint") or "").strip()
 
             self.gateway_url = host
             self.ip_address = host.replace("https://", "").replace("http://", "").split("/")[0] if host else ""

@@ -64,33 +64,57 @@ DEFAULT_SETTINGS = {
 }
 
 @router.get("")
-def get_all_settings(db: Session = Depends(get_db)) -> Dict[str, Any]:
-    """Retrieves all system configuration categories."""
-    db_settings = db.query(SystemSetting).all()
+def get_all_settings(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Dict[str, Any]:
+    """Retrieves all system configuration categories for the active tenant."""
+    cid = current_user.company_id or 1
+    db_settings = db.query(SystemSetting).order_by(SystemSetting.updated_at.asc()).all()
     out = dict(DEFAULT_SETTINGS)
 
+    # First apply global / default rows (company_id is None or 1), then override with tenant-specific rows
     for s in db_settings:
-        out[s.category] = s.value
+        if s.company_id in (None, 1) and s.category:
+            out[s.category] = s.value
+    for s in db_settings:
+        if s.company_id == cid and s.category:
+            out[s.category] = s.value
 
     return out
 
 @router.put("/{category}")
-def update_category_settings(
+async def update_category_settings(
     category: str,
     body: UpdateSettingRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    """Updates settings for a specific category (admin only) and writes to audit log."""
+    """Updates settings for a specific category (admin only), refreshes gateway if needed, and logs audit."""
     if category not in DEFAULT_SETTINGS:
         raise HTTPException(status_code=400, detail=f"Invalid category '{category}'")
 
-    setting_row = db.query(SystemSetting).filter(SystemSetting.category == category).first()
+    cid = current_user.company_id or 1
+    setting_key = f"category.{category}" if cid == 1 else f"category.{category}.{cid}"
+
+    setting_row = (
+        db.query(SystemSetting)
+        .filter(
+            SystemSetting.category == category,
+            (SystemSetting.company_id == cid) | (SystemSetting.key == setting_key),
+        )
+        .first()
+    )
+    if not setting_row and cid == 1:
+        setting_row = db.query(SystemSetting).filter(SystemSetting.category == category).first()
+
     old_val = setting_row.value if setting_row else DEFAULT_SETTINGS.get(category)
 
     if not setting_row:
         setting_row = SystemSetting(
-            key=f"category.{category}",
+            key=setting_key,
             category=category,
+            company_id=cid,
             value=body.value,
             description=body.description or f"Settings for {category}",
             last_modified_by=body.admin_user
@@ -98,10 +122,27 @@ def update_category_settings(
         db.add(setting_row)
     else:
         setting_row.value = body.value
+        setting_row.company_id = cid
         setting_row.last_modified_by = body.admin_user
         setting_row.updated_at = datetime.now(timezone.utc)
 
     db.commit()
+
+    # Immediately refresh active RFID gateway adapter & sync tags/shelves when branding/gateway config changes
+    gateway_sync_result = None
+    if category == "branding":
+        try:
+            from app.rfid.reader_manager import reader_manager
+            from app.rfid.gateway_sync import sync_gateway_once
+
+            adapter = reader_manager.get_active_adapter()
+            if adapter and hasattr(adapter, "_refresh_endpoints_from_db"):
+                adapter._refresh_endpoints_from_db(company_id=cid)
+                if hasattr(adapter, "connect"):
+                    await adapter.connect()
+                gateway_sync_result = await sync_gateway_once(min_interval_seconds=0.0)
+        except Exception as sync_err:
+            gateway_sync_result = {"success": False, "error": str(sync_err)}
 
     audit_service.log(
         db=db,
@@ -109,14 +150,15 @@ def update_category_settings(
         actor=body.admin_user,
         entity="SYSTEM_SETTINGS",
         entity_id=category,
-        details={"category": category, "old_value": old_val, "new_value": body.value}
+        details={"category": category, "company_id": cid, "old_value": old_val, "new_value": body.value}
     )
 
     return {
         "category": category,
         "status": "updated",
         "value": setting_row.value,
-        "updated_at": setting_row.updated_at.isoformat()
+        "updated_at": setting_row.updated_at.isoformat(),
+        "gateway_sync": gateway_sync_result,
     }
 
 
