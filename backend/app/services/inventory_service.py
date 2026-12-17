@@ -1,5 +1,5 @@
 import time
-from sqlalchemy import func
+from sqlalchemy import func, true
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List, Optional
@@ -26,9 +26,8 @@ class InventoryService:
 
     @staticmethod
     def _tenant_filter(model, cid: int):
-        if cid == 1:
-            return (model.company_id == 1) | (model.company_id.is_(None))
-        return (model.company_id == cid) | (model.company_id.is_(None))
+        """Single-warehouse mode: all records in this database are shared without company_id isolation."""
+        return true()
 
     @classmethod
     def get_dashboard_summary(cls, db: Session, force_refresh: bool = False, company_id: int = 1) -> Dict[str, Any]:

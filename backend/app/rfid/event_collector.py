@@ -147,7 +147,7 @@ class RFIDEventCollector:
                         reader_code=settings.RFID_READER_ID,
                         name=f"Fixed Reader ({settings.RFID_READER_ID})",
                         model="Aperture UHF Gateway",
-                        ip_address=settings.RFID_READER_HOST,
+                        ip_address=getattr(adapter, "ip_address", "") or settings.RFID_READER_HOST,
                         port=settings.RFID_READER_PORT,
                         protocol=settings.RFID_READER_PROTOCOL,
                         status="ONLINE",

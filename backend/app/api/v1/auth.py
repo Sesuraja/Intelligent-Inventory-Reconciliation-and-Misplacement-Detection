@@ -89,32 +89,20 @@ def login(
     Supports optional company_code (or 'COMPANY_CODE:username') for multi-company tenant isolation.
     """
     raw_user = (form_data.username or "").strip()
-    resolved_code = (company_code or "").strip().upper()
-    if not resolved_code and ":" in raw_user:
-        prefix, rest = raw_user.split(":", 1)
-        resolved_code = prefix.strip().upper()
+    if ":" in raw_user:
+        _, rest = raw_user.split(":", 1)
         raw_user = rest.strip()
 
     clean_login = raw_user.lower()
-    query = db.query(User).filter(
-        (func.lower(User.email) == clean_login) | (func.lower(User.name) == clean_login)
+    user = (
+        db.query(User)
+        .filter((func.lower(User.email) == clean_login) | (func.lower(User.name) == clean_login))
+        .first()
     )
-
-    if resolved_code:
-        comp = db.query(Company).filter(func.upper(Company.company_code) == resolved_code, Company.is_active == True).first()
-        if not comp:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid company code, username, or password",
-                headers={"WWW-Authenticate": "Bearer"}
-            )
-        query = query.filter(User.company_id == comp.id)
-
-    user = query.first()
     if not user or not verify_password(form_data.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid company code, username, or password" if resolved_code else "Incorrect email or password",
+            detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"}
         )
 
@@ -347,8 +335,7 @@ def _ensure_rbac_seeded(db: Session) -> List[Role]:
 def get_users(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Returns registered users in the caller's company with live database activity counts."""
     _ensure_rbac_seeded(db)
-    cid = current_user.company_id or 1
-    users = db.query(User).filter((User.company_id == cid) | (User.company_id.is_(None))).order_by(User.id.asc()).all()
+    users = db.query(User).order_by(User.id.asc()).all()
     from sqlalchemy import func
     ver_counts = dict(
         db.query(VerificationLog.verified_by_user_id, func.count(VerificationLog.id))

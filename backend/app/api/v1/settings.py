@@ -68,17 +68,12 @@ def get_all_settings(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Dict[str, Any]:
-    """Retrieves all system configuration categories for the active tenant."""
-    cid = current_user.company_id or 1
+    """Retrieves all system configuration categories for this warehouse instance."""
     db_settings = db.query(SystemSetting).order_by(SystemSetting.updated_at.asc()).all()
     out = dict(DEFAULT_SETTINGS)
 
-    # First apply global / default rows (company_id is None or 1), then override with tenant-specific rows
     for s in db_settings:
-        if s.company_id in (None, 1) and s.category:
-            out[s.category] = s.value
-    for s in db_settings:
-        if s.company_id == cid and s.category:
+        if s.category:
             out[s.category] = s.value
 
     return out
@@ -94,19 +89,13 @@ async def update_category_settings(
     if category not in DEFAULT_SETTINGS:
         raise HTTPException(status_code=400, detail=f"Invalid category '{category}'")
 
-    cid = current_user.company_id or 1
-    setting_key = f"category.{category}" if cid == 1 else f"category.{category}.{cid}"
-
+    setting_key = f"category.{category}"
     setting_row = (
         db.query(SystemSetting)
-        .filter(
-            SystemSetting.category == category,
-            (SystemSetting.company_id == cid) | (SystemSetting.key == setting_key),
-        )
+        .filter((SystemSetting.key == setting_key) | (SystemSetting.category == category))
+        .order_by(SystemSetting.updated_at.desc())
         .first()
     )
-    if not setting_row and cid == 1:
-        setting_row = db.query(SystemSetting).filter(SystemSetting.category == category).first()
 
     old_val = setting_row.value if setting_row else DEFAULT_SETTINGS.get(category)
 
@@ -114,7 +103,7 @@ async def update_category_settings(
         setting_row = SystemSetting(
             key=setting_key,
             category=category,
-            company_id=cid,
+            company_id=None,
             value=body.value,
             description=body.description or f"Settings for {category}",
             last_modified_by=body.admin_user
@@ -122,7 +111,7 @@ async def update_category_settings(
         db.add(setting_row)
     else:
         setting_row.value = body.value
-        setting_row.company_id = cid
+        setting_row.company_id = None
         setting_row.last_modified_by = body.admin_user
         setting_row.updated_at = datetime.now(timezone.utc)
 
@@ -137,7 +126,12 @@ async def update_category_settings(
 
             adapter = reader_manager.get_active_adapter()
             if adapter and hasattr(adapter, "_refresh_endpoints_from_db"):
-                adapter._refresh_endpoints_from_db(company_id=cid)
+                adapter._refresh_endpoints_from_db()
+                if getattr(adapter, "ip_address", ""):
+                    from app.models.reader import Reader
+                    for r in db.query(Reader).all():
+                        r.ip_address = adapter.ip_address
+                    db.commit()
                 if hasattr(adapter, "connect"):
                     await adapter.connect()
                 gateway_sync_result = await sync_gateway_once(min_interval_seconds=0.0)
@@ -150,7 +144,7 @@ async def update_category_settings(
         actor=body.admin_user,
         entity="SYSTEM_SETTINGS",
         entity_id=category,
-        details={"category": category, "company_id": cid, "old_value": old_val, "new_value": body.value}
+        details={"category": category, "old_value": old_val, "new_value": body.value}
     )
 
     return {
