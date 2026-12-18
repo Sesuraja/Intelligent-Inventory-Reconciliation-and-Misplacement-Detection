@@ -10,7 +10,7 @@ The **Intelligent Inventory Reconciliation and Misplacement Detection** platform
     ▼
 [RFID Event Collector] (2s poll, 30s sliding window, 6s reconciliation cycle)
     │
-    ├──► [SQLite (WAL Mode) / SQLAlchemy ORM]
+    ├──► [SQLite (WAL Mode) / PostgreSQL (Neon) / SQLAlchemy ORM]
     │
     ├──► [AI & Location Inference Pipeline]
     │       ├── LocationInferenceEngine: Score = 0.50R + 0.30C + 0.20S, ConfidenceGap = Score1 - Score2
@@ -28,11 +28,11 @@ The **Intelligent Inventory Reconciliation and Misplacement Detection** platform
 ---
 
 ## 2. Backend Layers (`backend/app/`)
-- **`core/`**: `config.py` (env settings, gateway endpoints, collector thresholds), `database.py` (SQLAlchemy + SQLite WAL pragmas), `security.py` (JWT HS256, bcrypt hashing), `rbac.py`.
+- **`core/`**: `config.py` (env settings, `DATABASE_URL` for local SQLite or PostgreSQL/Neon, gateway endpoints, collector thresholds), `database.py` (SQLAlchemy + SQLite WAL pragmas), `security.py` (JWT HS256, bcrypt hashing), `rbac.py`.
 - **`rfid/`**: `gateway_adapter.py` (live Aperture HTTP gateway polling & RSSI conversion), `event_validator.py`, `event_normalizer.py`, `event_collector.py` (async polling loop, 30s buffer, observation windows, WebSocket broadcast).
 - **`ai/`**: `location_inference.py`, `read_reliability.py`, `root_cause.py`, `feature_engineering.py`, `rules_baseline.py`, `evaluation_engine.py`, `dataset_builder.py`, `demand_forecasting.py`, `cycle_counting.py`.
 - **`services/`**: `reconciliation_service.py`, `inventory_service.py`, `verification_service.py`, `audit_service.py`.
-- **`api/v1/`**: `auth.py` (login by email or username, admin-only user creation, DB-backed RBAC matrix), `dashboard.py`, `inventory.py`, `locations.py`, `readers.py`, `wms.py`, `exceptions.py`, `handheld.py`, `alerts.py`, `cycle_counts.py`, `reports.py`, `settings.py` (including `POST /settings/purge-database`), `system.py`.
+- **`api/v1/`**: `auth.py` (login by email or username, admin-only user creation, DB-backed RBAC matrix), `dashboard.py`, `inventory.py`, `locations.py`, `readers.py`, `wms.py`, `exceptions.py`, `handheld.py`, `alerts.py`, `audit.py`, `cycle_counts.py`, `datasets.py`, `events.py`, `reconciliation.py`, `reports.py`, `sessions.py`, `settings.py` (including `POST /settings/purge-database` and single-tenant API Host URL config), `system.py`.
 
 ---
 

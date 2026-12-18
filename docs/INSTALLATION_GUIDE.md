@@ -21,6 +21,10 @@ python run_server.py
 ```
 Access the web application at `http://localhost:8000/`.
 
+### Database Configuration (Local vs Cloud)
+- **Local Development / Desktop**: Uses SQLite (`backend/inventory_rfid.db` or `%LOCALAPPDATA%\SmartWarehouseAnalytics\inventory_rfid.db`) by default when `DATABASE_URL` is not set.
+- **Cloud / Render + Neon PostgreSQL**: Set `DATABASE_URL` in environment variables (e.g., `postgresql://...` with `sslmode=require`) and configure the single-tenant **API Host URL** in **Settings**. `keep_alive.py` is available to keep cloud instances warm.
+
 ## 3. Building the Windows Desktop Executable (`.exe`)
 Run the automated build script from the repository root:
 ```bat

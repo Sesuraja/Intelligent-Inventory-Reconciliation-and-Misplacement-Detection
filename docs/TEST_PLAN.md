@@ -1,28 +1,24 @@
 # Test Plan & Verification Suite
 
-## 1. Isolated Test Environment (`backend/tests/conftest.py`)
-All `pytest` runs set `REQUIRE_AUTH="false"` and isolate `DATABASE_URL` to a temporary SQLite database (`rfid_pytest_isolated.db` in the OS temp directory) seeded by `_init_isolated_test_db`, ensuring `backend/inventory_rfid.db` is never polluted with test/dummy data.
-
-## 2. Automated Test Suites (`backend/tests/`)
-Run all **90** backend tests:
+## 1. Backend & API Verification
+Verify the FastAPI server startup, RFID collector loop, and database connectivity against either local SQLite or PostgreSQL (`DATABASE_URL`):
 ```powershell
-$env:PYTHONPATH='backend'; python -m pytest backend/tests
-```
-Coverage includes:
-- `test_antenna_ai_and_security.py` (10 tests): Weighted Antenna Scoring (`0.50R + 0.30C + 0.20S`), `ConfidenceGap`, cross-reading `AMBIGUOUS` vs `MISPLACED`, antenna outage `POSSIBLE_UNREAD`, root-cause explanations, JWT/bcrypt security.
-- `test_api_endpoints.py` (16 tests): Auth, dashboard, products/tags, locations/shelves, readers/antennas, reconciliation, exceptions, reports, settings, users.
-- `test_baseline_and_abstain.py` (10 tests): Wilson 95% CI, deterministic baseline, abstain band `[0.45, 0.75]`.
-- `test_dataset_builder_and_evaluation.py` (5 tests): Leakage checks, held-out evaluation, ECE, per-shelf metrics.
-- `test_device_and_socket_security.py` (8 tests): Device auth, HMAC replay protection, hash-chained audit logs, WebSocket RBAC.
-- `test_handheld_and_wms.py` (10 tests): Handheld sessions, ground-truth overrides, WMS lifecycle, reversals, tag retirement.
-- `test_llrp_and_modes.py` (6 tests): LLRP codec, operating modes, normalizer tagging.
-- `test_model_governance_and_states.py` (4 tests): Registry metadata, candidate promotion, decoupled states.
-- `test_product_workflows.py` (7 tests): Alerts lifecycle, cycle counting, settings & audit, safe overrides, dated test reports.
-- `test_rfid_system.py` (8 tests): Event validator/normalizer, gateway adapter, location inference, reliability, dashboard summary.
-- `test_sessions_and_pipeline.py` (6 tests): Session lifecycle, ground-truth rules, ZIP export, aggregation windows.
+# Start unified backend + frontend server
+python run_server.py
 
-## 3. Frontend & Desktop Build Verification
-```bash
-cd frontend && npm run build   # TypeScript check (tsc -b) + Vite production bundle
-cmd /c build_windows_exe.bat   # Full React + PyInstaller .exe package verification
+# Check API health endpoint
+Invoke-RestMethod http://localhost:8000/api/v1/system/health
 ```
+Interactive OpenAPI documentation is also accessible from **Settings → Signed-in Operator → API Docs** (`/docs`).
+
+## 2. Frontend & Desktop Build Verification
+```powershell
+cd frontend; npm run build    # TypeScript check (tsc -b) + Vite production bundle
+cmd /c build_windows_exe.bat  # Full React + PyInstaller .exe package verification
+```
+
+## 3. Functional Verification Checklist
+- **Authentication & RBAC**: Login by email/username, sidebar collapse/expand toggle, role matrix updates in **User & Roles**.
+- **Inventory & Hardware**: Filter and Reset across **Products & SKUs**, **EPC / Tags**, **Shelves**, **Readers**, and **Antennas** (`Live EPCs` / `Avg RSSI`).
+- **Live Monitoring & AI Exceptions**: 3D Warehouse rack/status/search filters, Raw Event Stream filters (EPC, Reader, Antenna Port, Source, Min RSSI), Discrepancy shelf/type/search filters, 3-Way Ledger filters, and Alerts severity/status/search filters.
+- **Settings, Voice & Exports**: Theme/Font/Graph Color changes reflected across UI and PDF exports; Alarm/Voice alert playback and customizable repeat interval; 1–7 day database retention purge.

@@ -72,17 +72,16 @@ The reference’s Team Overview puts three small metrics beside a prominent shif
 **Suggested desktop dashboard**
 
 ```text
-Left sidebar (240 px)       Main workspace (12 columns)
-───────────────────────    ───────────────────────────────────────────────────
-Company logo and name      Page title           Stream / reader · alerts · profile
-Dashboard                  Warehouse overview
-Inventory                  Registered | In place | Misplaced | Likely missing | Ambiguous
-Live Monitoring            Shelf distribution (8 columns)     Status breakdown (4)
-AI Exceptions [count]      Discrepancy timeline (8 columns)    Verification feed (4)
+Left sidebar (collapsible) Main workspace (12 columns)
+─────────────────────────── ───────────────────────────────────────────────────
+[Toggle] Logo & name        Page title           Misplaced alert · sound · profile
+Dashboard                   Warehouse overview
+Inventory                   Registered | In place | Misplaced | Likely missing | Ambiguous
+Live Monitoring             Shelf distribution (8 columns)     Status breakdown (4)
+AI Exceptions [count]       Discrepancy timeline (12 columns, bar/pencil + Full History)
 History
 Reports
 Settings · User & Roles
-Help & Documentation
 Operator / Log out
 ```
 
@@ -144,9 +143,9 @@ Use a 2–3 px indigo focus outline with an offset around interactive controls. 
 | Inventory and WMS | Place Products, Tags, Shelves, WMS, Readers and Antennas in local navigation as available. Give the active list one relevant action, such as **Add product** or **Assign tag**. Show expected shelf as master data and observed shelf as telemetry. |
 | Live Monitoring | Give the 3D warehouse or raw event stream the main panel. Keep reader health, antenna assignment, last seen and units close to the selected device. On a narrow screen, put the device summary above the event list. |
 | AI Exceptions | Use the discrepancy queue as the entry point. Keep Verification & Actions, Session & Ground Truth, and Alerts & Faults within reach. Put the current filter and count above the queue. Carry the selected EPC into the review task. |
-| History | Use one chronological list with timestamp, event, subject and actor. Visually distinguish a hardware observation from an operator decision. Maintain the selected time range when inspecting an entry. |
-| Reports | Put the time range and column controls above the preview. Keep export formats together in one **Export** menu. Label each metric with its reporting period. |
-| Settings, User & Roles, Help | Group settings by operator task. Use clear section headings for hardware, branding and retention. In the role matrix, keep module and role labels visible while scrolling. In Help, use the same labels operators see in navigation. |
+| History | Use one chronological list with timestamp, event/status, and subject. Maintain the selected time range and filters when inspecting an entry. |
+| Reports | Put the time range, filters, and column controls above the preview. Keep export formats together in one **Export** menu styled with the active theme. Label each metric with its reporting period. |
+| Settings, User & Roles | Group settings by operator task: API Host, **Theme, Font & Graph Colors**, **Alert Sound & Voice**, Signed-in Operator (**API Docs** / **Health Check**), and retention. In the role matrix, keep module and role labels visible while scrolling. |
 
 ## 7. Responsive layout and design review
 

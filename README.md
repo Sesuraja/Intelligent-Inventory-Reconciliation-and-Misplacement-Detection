@@ -37,7 +37,7 @@ Designed for automated logistics centers and smart shelves to classify every tag
 |   • Weighted Antenna Scoring & ConfidenceGap evaluation per EPC                         |
 |   • Authoritative WMS Master comparison & authorized movement tracking                  |
 |   • Staleness & Read-Reliability check (> 120s unseen -> POSSIBLE_UNREAD / MISSING)     |
-|   • Real-time SQLite WAL persistence + WebSocket broadcast + summary cache invalidation |
+|   • Real-time SQLite WAL / PostgreSQL persistence + WebSocket broadcast + cache invalidation |
 +-----------------------------------------------------------------------------------------+
                                              ^
                                              | Calibrated Scores & Explanations
@@ -54,9 +54,10 @@ Designed for automated logistics centers and smart shelves to classify every tag
                                              v
 +-----------------------------------------------------------------------------------------+
 |                  WEB & WINDOWS DESKTOP APPLICATION (REACT + PYWEBVIEW)                  |
-|   • Dashboard • WMS Operations • Inventory • Live Monitoring (3D Twin & Raw Stream)     |
-|   • AI Exceptions (Discrepancies, Verification, Ground Truth, Alerts & Faults)          |
-|   • History • Reports (PDF/Excel/CSV/JSON) • Settings (DB Retention 1-7d) • Users/Roles |
+|   • Dashboard (Hourly Discrepancy Timeline) • WMS Operations • Inventory (+ Filters)    |
+|   • Live Monitoring (3D Twin & Raw Stream + Filters) • AI Exceptions (+ Filters)        |
+|   • History • Reports (Theme-Styled PDF/Excel/CSV/JSON) • Settings (Theme/Font/Voice)   |
+|   • Users & Roles (Database-Persisted RBAC Matrix)                                      |
 +-----------------------------------------------------------------------------------------+
 ```
 
@@ -89,18 +90,18 @@ Where:
 
 ## 3. Navigation Modules & Key Features
 
-1. **Dashboard**: Live KPIs (`Registered Tags`, `In-Place`, `Misplaced`, `Missing`, `Ambiguous`), **Inventory Status Breakdown** donut (`Correctly Located`, `Misplaced`, `Likely Missing`, `Ambiguous Location` in violet), shelf expected vs observed chart, shift discrepancy timeline, and **Physical Ground Truth Verification Feed**.
+1. **Dashboard**: Live KPIs (`Registered Tags`, `In-Place`, `Misplaced`, `Missing`, `Ambiguous`), **Inventory Status Breakdown** donut, shelf expected-vs-observed bar chart, and hourly **Discrepancy Timeline** (bar/pencil chart calculated from reconciliation history with a **Full History** modal).
 2. **WMS Operations**: Master WMS stock ledger, expected shelf assignments, and authorized transactions.
-3. **Inventory**: Product SKUs, RFID tags, readers, antenna-to-shelf port mapping, and cycle count prioritization.
+3. **Inventory**: Product SKUs, RFID tags, shelves, readers, and antenna-to-shelf port mapping (`Live EPCs` / `Avg RSSI` columns) with search, category, shelf, zone, status, tag-state, and **Reset** filters across every subpage.
 4. **Live Monitoring**:
-   - **3D Warehouse**: Interactive 3D rack & carton twin with live blinking RFID LEDs (`Emerald` = In Place, `Amber` = Misplaced, `Violet` = Ambiguous, `Rose` dashed = Missing/Unread).
-   - **Event Stream (Raw)**: Real-time WebSocket RFID telemetry stream.
+   - **3D Warehouse**: Interactive 3D rack & carton twin with live blinking RFID LEDs (`Emerald` = In Place, `Amber` = Misplaced, `Violet` = Ambiguous, `Rose` dashed = Missing/Unread) plus Search, Shelf, Box Status, and Reset filters.
+   - **Event Stream (Raw)**: Real-time WebSocket RFID telemetry stream with EPC, Reader, Antenna Port, Source (`Physical`/`Simulation`), Min RSSI, and Reset filters.
 5. **AI Exceptions**:
-   - **Discrepancies**, **Verification & Actions**, **Session & Ground Truth**, and **Alerts & Faults**.
-6. **History**: 7-day real-time audit, movement, and reconciliation ledger.
-7. **Reports**: Reconciliation summary (`Expected Live Tags`, `Observed by Readers`), per-shelf distribution, and **PDF, Excel (.xlsx), CSV, and JSON** exports.
-8. **Settings**: Gateway/API endpoints, polling interval, company branding, and **Database Delete & Retention** (1–7 days real-time purge).
-9. **User & Roles**: Admin-only user account creation and database-persisted **Role-Based Navigation & Feature Access Matrix** enforced live on the sidebar.
+   - **Discrepancies** (Type pills, Search, Expected Shelf, Reset), **Verification & Actions**, **Session & Ground Truth** (Search, Outcome, Shelf, Reset on the 3-way comparison matrix), and **Alerts & Faults** (Search, Severity, Status, Reset).
+6. **History**: 7-day real-time audit, movement, and reconciliation ledger with date/status/search filters.
+7. **Reports**: Reconciliation summary (`Expected Live Tags`, `Observed by Readers`), per-shelf distribution, filters, and theme-styled **PDF, Excel (.xlsx), CSV, and JSON** exports.
+8. **Settings**: Single-tenant **API Host URL** persistence, gateway polling interval, **Theme, Font & Graph Colors** (global accent theme, Unified Font Theme, chart palettes), **Alert Sound & Voice** (Alarm or male/female Voice alerts with customizable repeat seconds), **API Docs** / **Health Check** shortcuts, and **Database Delete & Retention** (1–7 days real-time purge).
+9. **User & Roles**: Admin-only user account creation and database-persisted **Role-Based Navigation & Feature Access Matrix** enforced live on the collapsible sidebar, paired with custom themed **Confirmation** and draggable auto-hiding (10s) **Notification** popups.
 
 ---
 
@@ -124,8 +125,11 @@ Outputs: `dist\Intelligent Inventory Reconciliation and Misplacement Detection\I
 - Supports login by either **email** or **username** (`POST /api/v1/auth/login`).
 - Persists writable SQLite data in `%LOCALAPPDATA%\SmartWarehouseAnalytics\inventory_rfid.db`.
 
-### Running Tests
+### Verification & Health Check
 ```powershell
-$env:PYTHONPATH='backend'; python -m pytest backend/tests
+# Frontend TypeScript & Vite production build
+cd frontend; npm run build
+
+# Verify backend API health
+Invoke-RestMethod http://localhost:8000/api/v1/system/health
 ```
-All **90** backend tests run against an isolated temporary SQLite database (`conftest.py`) without modifying production data.

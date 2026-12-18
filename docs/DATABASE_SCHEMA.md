@@ -1,6 +1,6 @@
 # Database Schema Documentation
 
-Primary storage uses **SQLite with WAL mode** (`PRAGMA journal_mode=WAL`, `PRAGMA foreign_keys=ON`, `PRAGMA busy_timeout=5000`), managed via SQLAlchemy ORM (`backend/app/models/`).
+Primary storage supports **SQLite with WAL mode** (`PRAGMA journal_mode=WAL`, `PRAGMA foreign_keys=ON`, `PRAGMA busy_timeout=5000`) for local/desktop runs and **PostgreSQL (Neon)** via `DATABASE_URL` for cloud deployments, managed via SQLAlchemy ORM (`backend/app/models/`).
 
 ## Core Tables
 
@@ -21,7 +21,7 @@ Primary storage uses **SQLite with WAL mode** (`PRAGMA journal_mode=WAL`, `PRAGM
 | `discrepancies` | Active & resolved exceptions | `epc`, `discrepancy_type`, `expected_location_id`, `observed_location_id`, `confidence`, `root_cause`, `status`, `resolved_at` |
 | `verification_logs`, `ground_truth_verifications` | Physical audit trail | `epc`, `verification_status`/`verification_result`, `handheld_verified_location_id`, `verified_by`, `timestamp` |
 | `audit_logs`, `system_events` | Tamper-evident logs | `action`, `actor`, `entity`, `details`, `timestamp` |
-| `system_settings` | Persisted app & gateway config | `key`, `category`, `value`, `last_modified_by` |
+| `system_settings` | Persisted app, theme & gateway config | `key`, `category`, `value`, `last_modified_by` |
 
 ## Retention & Purge
 `POST /api/v1/settings/purge-database` deletes records older than `N` days (`1`–`7` days via Settings UI) from time-series/history tables (`rfid_events`, `observation_windows`, `reconciliation_history`, `inventory_movements`, `location_predictions`, `ai_predictions`, `verification_logs`, `ground_truth_verifications`, resolved `discrepancies`, `system_events`, `audit_logs`) without deleting master `users`, `products`, `shelves`, `antennas`, `rfid_tags`, or `inventory` rows.
