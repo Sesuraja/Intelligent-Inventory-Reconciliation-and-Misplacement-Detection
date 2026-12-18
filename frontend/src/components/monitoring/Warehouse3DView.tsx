@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
   Radio,
@@ -52,6 +52,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
   const [selectedShelfCode, setSelectedShelfCode] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [shelfFilter, setShelfFilter] = useState<string>('ALL');
 
   useEffect(() => {
     if (propShelves && propShelves.length > 0) {
@@ -188,10 +189,15 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
     return rows;
   };
 
+  const visibleShelves = useMemo(
+    () => (shelfFilter === 'ALL' ? shelves : shelves.filter((s) => s.shelf_code === shelfFilter)),
+    [shelves, shelfFilter]
+  );
+
   const rackGridCols =
-    shelves.length <= 1
+    visibleShelves.length <= 1
       ? 'grid-cols-1 max-w-md mx-auto'
-      : shelves.length === 2
+      : visibleShelves.length === 2
         ? 'grid-cols-1 md:grid-cols-2'
         : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3';
 
@@ -239,6 +245,20 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
           </div>
 
           <select
+            aria-label="Filter racks by shelf"
+            value={shelfFilter}
+            onChange={(e) => setShelfFilter(e.target.value)}
+            className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
+          >
+            <option value="ALL">All Shelves ({shelves.length})</option>
+            {shelves.map((s) => (
+              <option key={s.id} value={s.shelf_code}>
+                {s.shelf_code} {s.name ? `(${s.name})` : ''}
+              </option>
+            ))}
+          </select>
+
+          <select
             aria-label="Filter boxes by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -250,6 +270,20 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
             <option value="AMBIGUOUS">Ambiguous ({counts.ambiguous})</option>
             <option value="LIKELY_MISSING">Missing ({counts.missing})</option>
           </select>
+
+          {(searchTerm || statusFilter !== 'ALL' || shelfFilter !== 'ALL') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setStatusFilter('ALL');
+                setShelfFilter('ALL');
+              }}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:text-[var(--utility)] hover:border-[var(--utility)] transition"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 
@@ -282,7 +316,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
             </div>
 
             <span className="text-[13px] font-mono text-slate-400">
-              {shelves.length} Active {shelves.length === 1 ? 'Rack' : 'Racks'}
+              {visibleShelves.length} Active {visibleShelves.length === 1 ? 'Rack' : 'Racks'}
             </span>
           </div>
 
@@ -297,7 +331,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
               </div>
             ) : (
               <div className={`grid gap-6 ${rackGridCols}`}>
-                {shelves.map((shelf) => {
+                {visibleShelves.map((shelf) => {
                   const shelfAntennas = antennas.filter((a) => a.shelf_id === shelf.id);
                   const hasActiveAntenna = shelfAntennas.some((a) => a.is_active);
                   const shelfBoxes = boxesByShelf.get(shelf.id) || [];

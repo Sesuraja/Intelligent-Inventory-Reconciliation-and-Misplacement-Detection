@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import {
   Terminal,
   Copy,
@@ -31,6 +31,7 @@ export const EventStreamRawView: React.FC<EventStreamRawViewProps> = ({
   const [epcFilter, setEpcFilter] = useState('');
   const [antennaFilter, setAntennaFilter] = useState('');
   const [readerFilter, setReaderFilter] = useState('');
+  const [sourceFilter, setSourceFilter] = useState<'ALL' | 'PHYSICAL' | 'SIMULATION'>('ALL');
   const [minRssi, setMinRssi] = useState<number>(-90);
 
   // Dynamic available antenna ports from real live stream
@@ -52,6 +53,10 @@ export const EventStreamRawView: React.FC<EventStreamRawViewProps> = ({
     if (readerFilter) {
       const rCode = String(evt.reader_code || evt.reader_id || '');
       if (!rCode.toLowerCase().includes(readerFilter.toLowerCase())) return false;
+    }
+    if (sourceFilter !== 'ALL') {
+      const src = String((evt as any).source || 'PHYSICAL').toUpperCase();
+      if (src !== sourceFilter) return false;
     }
     if (evt.rssi_dbm !== undefined && evt.rssi_dbm < minRssi) return false;
     return true;
@@ -168,6 +173,16 @@ export const EventStreamRawView: React.FC<EventStreamRawViewProps> = ({
             </option>
           ))}
         </select>
+        <select
+          aria-label="Filter stream by source"
+          value={sourceFilter}
+          onChange={(e) => setSourceFilter(e.target.value as 'ALL' | 'PHYSICAL' | 'SIMULATION')}
+          className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg focus:outline-hidden focus:border-[var(--utility)]"
+        >
+          <option value="ALL">All Sources</option>
+          <option value="PHYSICAL">Physical</option>
+          <option value="SIMULATION">Simulation</option>
+        </select>
         <div className="flex items-center space-x-2 text-[13px] text-slate-500">
           <span>Min RSSI:</span>
           <input
@@ -177,19 +192,20 @@ export const EventStreamRawView: React.FC<EventStreamRawViewProps> = ({
             aria-label="Minimum RSSI in dBm"
             value={minRssi}
             onChange={(e) => setMinRssi(Number(e.target.value))}
-            className="w-20 accent-blue-600"
+            className="w-20 accent-[var(--utility)]"
           />
           <span className="font-mono text-slate-700 font-bold">{minRssi} dBm</span>
         </div>
-        {(epcFilter || readerFilter || antennaFilter || minRssi > -90) && (
+        {(epcFilter || readerFilter || antennaFilter || sourceFilter !== 'ALL' || minRssi > -90) && (
           <button
             onClick={() => {
               setEpcFilter('');
               setReaderFilter('');
               setAntennaFilter('');
+              setSourceFilter('ALL');
               setMinRssi(-90);
             }}
-            className="text-[13px] text-blue-600 hover:underline ml-auto font-medium"
+            className="text-[13px] text-[var(--utility)] hover:underline ml-auto font-medium"
           >
             Reset Filters
           </button>

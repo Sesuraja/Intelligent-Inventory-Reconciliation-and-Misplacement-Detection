@@ -32,14 +32,19 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
 }) => {
   const [filterType, setFilterType] = useState(initialFilter || 'ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [shelfFilter, setShelfFilter] = useState('ALL');
   const [evidence, setEvidence] = useState<DiscrepancyItem | null>(null);
   const drawer = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (initialFilter) setFilterType(initialFilter); }, [initialFilter]);
   useEffect(() => { if (evidence && !drawer.current?.open) drawer.current?.showModal(); }, [evidence]);
+  const availableShelves = Array.from(
+    new Set(exceptions.map((e) => e.expected_shelf_code).filter((s): s is string => Boolean(s)))
+  ).sort();
   const query = searchQuery.trim().toLowerCase();
   const filteredExceptions = exceptions.filter(exc =>
     (filterType === 'ALL' || exc.discrepancy_type === filterType) &&
-    [exc.epc, exc.product_name, exc.product_sku].some(value => value?.toLowerCase().includes(query))
+    (shelfFilter === 'ALL' || exc.expected_shelf_code === shelfFilter) &&
+    [exc.epc, exc.product_name, exc.product_sku, exc.expected_shelf_code, exc.observed_shelf_code].some(value => value?.toLowerCase().includes(query))
   );
   const countFor = (type: string) => type === 'ALL' ? exceptions.length : exceptions.filter(exc => exc.discrepancy_type === type).length;
 
@@ -93,15 +98,46 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
           })}
         </div>
 
-        <div className="relative min-w-[min(100%,220px)] flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
-          <input
-            type="text"
-            aria-label="Search exceptions by EPC, SKU or product" placeholder="Search EPC, SKU or product"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white border border-slate-200/90 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 shadow-xs"
-          />
+        <div className="flex flex-wrap items-center gap-2 flex-1">
+          <div className="relative min-w-[min(100%,220px)] flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+            <input
+              type="text"
+              aria-label="Search exceptions by EPC, SKU or product"
+              placeholder="Search EPC, SKU, product or shelf"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-white border border-slate-200/90 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[var(--utility)] shadow-xs"
+            />
+          </div>
+
+          <select
+            aria-label="Filter exceptions by expected shelf"
+            value={shelfFilter}
+            onChange={(e) => setShelfFilter(e.target.value)}
+            className="bg-white border border-slate-200/90 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none shadow-xs"
+          >
+            <option value="ALL">All Shelves ({availableShelves.length})</option>
+            {availableShelves.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+
+          {(filterType !== 'ALL' || searchQuery !== '' || shelfFilter !== 'ALL') && (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterType('ALL');
+                setSearchQuery('');
+                setShelfFilter('ALL');
+              }}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200/90 bg-white text-slate-600 hover:text-[var(--utility)] hover:border-[var(--utility)] transition shadow-xs"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 

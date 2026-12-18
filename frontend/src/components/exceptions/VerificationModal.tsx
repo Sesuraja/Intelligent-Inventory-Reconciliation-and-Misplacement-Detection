@@ -1,7 +1,8 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, CheckCircle2, AlertTriangle, EyeOff, Radio, ShieldCheck, Smartphone, QrCode, Battery } from 'lucide-react';
 import { DiscrepancyItem, ShelfItem } from '../../types';
 import { api } from '../../services/api';
+import { useConfirm } from '../../context/ConfirmContext';
 
 interface VerificationModalProps {
   discrepancy: DiscrepancyItem;
@@ -16,6 +17,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
   onClose,
   onSubmitVerification
 }) => {
+  const { notify } = useConfirm();
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -67,7 +69,11 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
     try {
       if (mode === 'override') {
         if (!overrideConfirmed) {
-          alert('You must check the supervisor confirmation box before submitting manual override.');
+          await notify({
+            title: 'Confirmation Required',
+            message: 'You must check the supervisor confirmation box before submitting manual override.',
+            tone: 'theme',
+          });
           setSubmitting(false);
           return;
         }
@@ -93,7 +99,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
       }
       onClose();
     } catch (err: any) {
-      alert(`Verification failed: ${err.message}`);
+      await notify({ title: 'Verification Failed', message: `Verification failed: ${err.message}`, tone: 'danger' });
     } finally {
       setSubmitting(false);
     }

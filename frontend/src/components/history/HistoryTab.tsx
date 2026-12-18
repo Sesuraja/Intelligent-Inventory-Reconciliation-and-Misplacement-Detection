@@ -26,7 +26,6 @@ const HISTORY_COLUMNS = [
   { key: 'from_location', label: 'From / Expected', defaultOn: true },
   { key: 'to_location', label: 'To / Observed', defaultOn: true },
   { key: 'status_or_action', label: 'Status / Action', defaultOn: true },
-  { key: 'actor', label: 'Actor / Source', defaultOn: true },
 ] as const;
 
 type HistoryColumnKey = (typeof HISTORY_COLUMNS)[number]['key'];
@@ -522,9 +521,6 @@ export const HistoryTab: React.FC = () => {
                             {row.status_or_action || '—'}
                           </td>
                         );
-                      }
-                      if (col.key === 'actor') {
-                        return <td key={col.key} className="py-2.5 px-4 font-mono text-[13px] text-slate-600">{row.actor || '—'}</td>;
                       }
                       return null;
                     })}

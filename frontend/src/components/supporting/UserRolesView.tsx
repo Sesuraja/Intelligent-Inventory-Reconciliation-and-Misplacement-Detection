@@ -15,6 +15,7 @@ import {
   Activity
 } from 'lucide-react';
 import { useAppSettings } from '../../context/SettingsContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { api } from '../../services/api';
 
 interface UserRecord {
@@ -44,6 +45,7 @@ interface NavModuleItem {
 
 export const UserRolesView: React.FC = () => {
   const { settings, updateSettings, refreshRbac } = useAppSettings();
+  const { confirm } = useConfirm();
 
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [roles, setRoles] = useState<RoleRecord[]>([]);
@@ -177,7 +179,13 @@ export const UserRolesView: React.FC = () => {
   };
 
   const handleDeleteUser = async (user: UserRecord) => {
-    if (!window.confirm(`Delete user "${user.name}" (${user.email}) from the database?`)) return;
+    const ok = await confirm({
+      title: 'Delete User',
+      message: `Delete user "${user.name}" (${user.email}) from the database?`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.deleteUser(user.id);
       showFeedback(`Deleted user ${user.name}`);

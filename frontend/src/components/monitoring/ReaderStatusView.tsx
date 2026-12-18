@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ReaderItem } from '../../types';
 import { api } from '../../services/api';
+import { useConfirm } from '../../context/ConfirmContext';
 
 interface ReaderStatusViewProps {
   readers: ReaderItem[];
@@ -19,7 +20,9 @@ interface ReaderStatusViewProps {
 }
 
 export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onRefresh }) => {
+  const { notify } = useConfirm();
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ONLINE' | 'OFFLINE'>('ALL');
   const [probingId, setProbingId] = useState<number | null>(null);
   const [togglingId, setTogglingId] = useState<number | null>(null);
   const [probeResults, setProbeResults] = useState<Record<number, { reachable: boolean; latencyMs?: number; message?: string }>>({});
@@ -71,7 +74,7 @@ export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onR
       await api.updateReaderStatus(reader.id, nextStatus);
       onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Failed to update reader status');
+      await notify({ title: 'Reader Error', message: err?.message || 'Failed to update reader status', tone: 'danger' });
     } finally {
       setTogglingId(null);
     }
@@ -104,6 +107,9 @@ export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onR
   };
 
   const filteredReaders = readers.filter((r) => {
+    const normalizedStatus = (r.status || 'OFFLINE').toUpperCase();
+    const matchesStatus = statusFilter === 'ALL' || normalizedStatus === statusFilter;
+    if (!matchesStatus) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     return (
@@ -129,6 +135,30 @@ export const ReaderStatusView: React.FC<ReaderStatusViewProps> = ({ readers, onR
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter readers by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'ONLINE' | 'OFFLINE')}
+            className="bg-white border border-[#ebe8e4] rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none shadow-xs"
+          >
+            <option value="ALL">All Statuses ({readers.length})</option>
+            <option value="ONLINE">Online</option>
+            <option value="OFFLINE">Offline</option>
+          </select>
+
+          {(searchQuery.trim() !== '' || statusFilter !== 'ALL') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setStatusFilter('ALL');
+              }}
+              className="px-3 py-2 rounded-xl text-xs font-semibold border border-[#ebe8e4] bg-white text-slate-600 hover:text-[var(--utility)] hover:border-[var(--utility)] transition"
+            >
+              Reset
+            </button>
+          )}
+
           <span className="px-2.5 py-1 rounded-full text-[12px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono inline-flex items-center space-x-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
             <span>LIVE 5S SYNC</span>

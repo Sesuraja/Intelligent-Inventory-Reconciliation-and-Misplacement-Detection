@@ -1,8 +1,9 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Bell,
   CheckCircle2,
-  RefreshCw
+  RefreshCw,
+  Search
 } from 'lucide-react';
 import { api, subscribeRealtimeSync } from '../../services/api';
 
@@ -10,6 +11,8 @@ export const AlertsManagementView: React.FC = () => {
   const [alerts, setAlerts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [severityFilter, setSeverityFilter] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   useEffect(() => {
     loadAlerts(false);
@@ -51,8 +54,34 @@ export const AlertsManagementView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[180px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2" />
+            <input
+              type="text"
+              aria-label="Search alerts"
+              placeholder="Search alerts, EPC, shelf..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[var(--utility)] w-48"
+            />
+          </div>
+
           <select
+            aria-label="Filter alerts by severity"
+            value={severityFilter}
+            onChange={(e) => setSeverityFilter(e.target.value)}
+            className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-xl"
+          >
+            <option value="ALL">All Severities</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+
+          <select
+            aria-label="Filter alerts by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-xl"
@@ -63,6 +92,21 @@ export const AlertsManagementView: React.FC = () => {
             <option value="snoozed">Snoozed</option>
             <option value="resolved">Resolved</option>
           </select>
+
+          {(searchQuery || severityFilter !== 'ALL' || statusFilter !== '') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSeverityFilter('ALL');
+                setStatusFilter('');
+              }}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:text-[var(--utility)] hover:border-[var(--utility)] transition"
+            >
+              Reset
+            </button>
+          )}
+
           <button
             onClick={() => loadAlerts(false)}
             className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600 cursor-pointer"
@@ -74,13 +118,33 @@ export const AlertsManagementView: React.FC = () => {
 
       {/* Alerts Feed */}
       <div className="space-y-3">
-        {alerts.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-slate-400">
-            <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-            <span>No alerts matching the selected filter. System health is nominal.</span>
-          </div>
-        ) : (
-          alerts.map((al) => {
+        {(() => {
+          const filteredAlerts = alerts.filter((al) => {
+            const sev = String(al.severity || '').toLowerCase();
+            const matchesSeverity = severityFilter === 'ALL' || sev === severityFilter;
+            const q = searchQuery.trim().toLowerCase();
+            const matchesSearch =
+              !q ||
+              String(al.title || '').toLowerCase().includes(q) ||
+              String(al.message || '').toLowerCase().includes(q) ||
+              String(al.alert_type || '').toLowerCase().includes(q) ||
+              String(al.epc || '').toLowerCase().includes(q) ||
+              String(al.shelf_code || '').toLowerCase().includes(q);
+            return matchesSeverity && matchesSearch;
+          });
+          if (filteredAlerts.length === 0) {
+            return (
+              <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-slate-400">
+                <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+                <span>
+                  {alerts.length === 0
+                    ? 'No alerts matching the selected filter. System health is nominal.'
+                    : 'No alerts match your current search or severity filter.'}
+                </span>
+              </div>
+            );
+          }
+          return filteredAlerts.map((al) => {
             const isHigh = al.severity === 'high' || al.severity === 'critical';
             return (
               <div
@@ -121,8 +185,8 @@ export const AlertsManagementView: React.FC = () => {
                 </div>
               </div>
             );
-          })
-        )}
+          });
+        })()}
       </div>
 
     </div>

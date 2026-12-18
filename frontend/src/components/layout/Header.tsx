@@ -2,14 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Menu, Warehouse, Boxes, Radio, AlertTriangle, History, BarChart3, Settings, Users,
   Building2,
-  RefreshCw,
   Bell,
   Volume2,
   VolumeX,
   EyeOff,
   HelpCircle,
   Siren,
-  ArrowRight
+  ArrowRight,
+  PanelLeftOpen
 } from 'lucide-react';
 import { NavigationTab } from '../../types';
 import { useAppSettings } from '../../context/SettingsContext';
@@ -18,6 +18,8 @@ import { ProfileModal } from './ProfileModal';
 interface HeaderProps {
   currentTab: NavigationTab;
   onOpenMobileMenu: () => void;
+  isSidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
   onOpenSettings: () => void;
   isLiveConnected: boolean;
   readerOnline: boolean;
@@ -73,6 +75,8 @@ export function PageHeading({ tab }: { tab: NavigationTab }) {
 export const Header: React.FC<HeaderProps> = ({
   currentTab,
   onOpenMobileMenu,
+  isSidebarCollapsed = false,
+  onToggleSidebar,
   onOpenSettings,
   isLiveConnected,
   readerOnline = true,
@@ -109,6 +113,19 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-sm">
           <button onClick={onOpenMobileMenu} aria-controls="workspace-navigation" title="Open navigation" className="grid place-items-center xl:hidden"><Menu size={19}/></button>
+          {isSidebarCollapsed && onToggleSidebar && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              aria-controls="workspace-navigation"
+              aria-expanded={false}
+              title="Show navigation menu"
+              aria-label="Show navigation menu"
+              className="hidden xl:grid place-items-center w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0"
+            >
+              <PanelLeftOpen size={18} />
+            </button>
+          )}
           <span className="hidden min-[540px]:block truncate font-semibold text-[var(--ink)]">{currentTab === 'dashboard' ? 'Dashboard' : pages[currentTab][0]}</span>
         </div>
 
@@ -268,17 +285,6 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             )}
           </div>}
-
-          {/* Quick Refresh Button */}
-          {onRefresh && (
-            <button
-              onClick={onRefresh}
-              title="Refresh Data"
-              className="p-2 text-slate-500 hover:text-[var(--action)] hover:bg-[var(--brand-tint)] rounded-full transition"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
-          )}
 
           {/* Dynamic Facility & Active User Profile Button */}
           <button

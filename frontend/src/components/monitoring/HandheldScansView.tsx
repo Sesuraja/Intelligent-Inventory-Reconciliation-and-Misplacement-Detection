@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Smartphone,
   Plus,
@@ -14,6 +14,7 @@ import {
   RotateCw
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { useConfirm } from '../../context/ConfirmContext';
 import { ShelfItem } from '../../types';
 import { HandheldBatchModal } from '../exceptions/HandheldBatchModal';
 
@@ -26,6 +27,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
   shelves,
   onRefresh
 }) => {
+  const { notify } = useConfirm();
   const [sessions, setSessions] = useState<any[]>([]);
   const [devices, setDevices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,7 +77,7 @@ export const HandheldScansView: React.FC<HandheldScansViewProps> = ({
       await loadSessions();
       onRefresh?.();
     } catch (err: any) {
-      alert(`Error creating session: ${err.message}`);
+      await notify({ title: 'Session Error', message: `Error creating session: ${err.message}`, tone: 'danger' });
     }
   };
 

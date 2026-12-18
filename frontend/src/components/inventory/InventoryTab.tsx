@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Boxes,
   Plus,
@@ -31,6 +31,7 @@ import { ReaderStatusView } from '../monitoring/ReaderStatusView';
 import { AntennaStatusView } from '../monitoring/AntennaStatusView';
 import { BasicWMSPortal } from '../wms/BasicWMSPortal';
 import { useAppSettings } from '../../context/SettingsContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { Edit2, Trash2, RefreshCw, ExternalLink } from 'lucide-react';
 
 interface InventoryTabProps {
@@ -51,6 +52,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
   onNavigateSubPage
 }) => {
   const { settings } = useAppSettings();
+  const { confirm, notify } = useConfirm();
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [rfidTags, setRfidTags] = useState<RFIDTagItem[]>([]);
   const [products, setProducts] = useState<ProductItem[]>([]);
@@ -62,8 +64,13 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
   const [productSearchQuery, setProductSearchQuery] = useState('');
+  const [selectedProductCategory, setSelectedProductCategory] = useState<string>('ALL');
+  const [selectedProductTagState, setSelectedProductTagState] = useState<'ALL' | 'WITH_TAGS' | 'NO_TAGS'>('ALL');
   const [selectedShelf, setSelectedShelf] = useState<string>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
+  const [selectedTagCategory, setSelectedTagCategory] = useState<string>('ALL');
+  const [shelfSearchQuery, setShelfSearchQuery] = useState('');
+  const [selectedZone, setSelectedZone] = useState<string>('ALL');
   const [activeSubView, setActiveSubView] = useState<'products' | 'tags' | 'shelves' | 'wms' | 'readers' | 'antennas'>('products');
   const [selectedPortForAntenna, setSelectedPortForAntenna] = useState(1);
 
@@ -92,33 +99,51 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
   const [moveNotes, setMoveNotes] = useState('');
 
   const handleDeleteProduct = async (id: number) => {
-    if (!window.confirm('Are you sure you want to delete this master product?')) return;
+    const ok = await confirm({
+      title: 'Delete Master Product',
+      message: 'Are you sure you want to delete this master product?',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.deleteProduct(id);
       loadData();
     } catch (err: any) {
-      alert(`Error deleting product: ${err.message}`);
+      await notify({ title: 'Delete Failed', message: `Error deleting product: ${err.message}`, tone: 'danger' });
     }
   };
 
   const handleDeleteTag = async (epc: string) => {
-    if (!window.confirm(`Are you sure you want to delete RFID Tag ${epc}?`)) return;
+    const ok = await confirm({
+      title: 'Delete RFID Tag',
+      message: `Are you sure you want to delete RFID Tag ${epc}?`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.deleteRFIDTag(epc);
       loadData();
     } catch (err: any) {
-      alert(`Error deleting tag: ${err.message}`);
+      await notify({ title: 'Delete Failed', message: `Error deleting tag: ${err.message}`, tone: 'danger' });
     }
   };
 
   const handleDeleteShelf = async (id: number, shelfCode?: string) => {
-    if (!window.confirm(`Are you sure you want to delete Shelf ${shelfCode || id}?`)) return;
+    const ok = await confirm({
+      title: 'Delete Shelf',
+      message: `Are you sure you want to delete Shelf ${shelfCode || id}?`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.deleteShelf(id);
       loadData();
       onRefreshData?.();
     } catch (err: any) {
-      alert(`Error deleting shelf: ${err.message}`);
+      await notify({ title: 'Delete Failed', message: `Error deleting shelf: ${err.message}`, tone: 'danger' });
     }
   };
 
@@ -181,9 +206,17 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
       setMoveNotes('');
       await loadData();
     } catch (err: any) {
-      alert(`Error recording movement: ${err.message}`);
+      await notify({ title: 'Movement Error', message: `Error recording movement: ${err.message}`, tone: 'danger' });
     }
   };
+
+  const productCategories = Array.from(
+    new Set(products.map((p) => p.category).filter(Boolean))
+  ).sort();
+
+  const shelfZones = Array.from(
+    new Set(shelves.map((s) => (s as any).zone_name || `Zone #${s.zone_id || 1}`))
+  ).sort();
 
   const filteredItems = items.filter((item) => {
     const matchesSearch =
@@ -192,16 +225,39 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
       item.product_sku.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesShelf = selectedShelf === 'ALL' || item.expected_shelf_code === selectedShelf;
     const matchesStatus = selectedStatus === 'ALL' || item.status === selectedStatus;
-    return matchesSearch && matchesShelf && matchesStatus;
+    const itemCategory =
+      (item as any).category || products.find((p) => p.sku === item.product_sku)?.category || '';
+    const matchesCategory = selectedTagCategory === 'ALL' || itemCategory === selectedTagCategory;
+    return matchesSearch && matchesShelf && matchesStatus && matchesCategory;
   });
 
   const filteredProducts = products.filter((prod) => {
     const q = productSearchQuery.toLowerCase();
-    return (
+    const matchesSearch =
       prod.sku.toLowerCase().includes(q) ||
       prod.name.toLowerCase().includes(q) ||
-      prod.category.toLowerCase().includes(q)
-    );
+      prod.category.toLowerCase().includes(q);
+    const matchesCategory =
+      selectedProductCategory === 'ALL' || prod.category === selectedProductCategory;
+    const tagCount = items.filter((i) => i.product_sku === prod.sku).length;
+    const matchesTagState =
+      selectedProductTagState === 'ALL' ||
+      (selectedProductTagState === 'WITH_TAGS' ? tagCount > 0 : tagCount === 0);
+    return matchesSearch && matchesCategory && matchesTagState;
+  });
+
+  const filteredShelves = shelves.filter((s) => {
+    const zoneName = (s as any).zone_name || `Zone #${s.zone_id || 1}`;
+    const ant = antennas.find((a) => a.shelf_id === s.id);
+    const q = shelfSearchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      s.shelf_code.toLowerCase().includes(q) ||
+      (s.name || '').toLowerCase().includes(q) ||
+      zoneName.toLowerCase().includes(q) ||
+      (ant?.antenna_code || '').toLowerCase().includes(q);
+    const matchesZone = selectedZone === 'ALL' || zoneName === selectedZone;
+    return matchesSearch && matchesZone;
   });
 
   return (
@@ -310,20 +366,60 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
       {activeSubView === 'products' && (
         <div className="space-y-4">
           {/* Catalog Metrics & Actions Bar */}
-          <div className="work-panel p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center space-x-4 w-full sm:w-auto">
-              <div className="relative flex-1 sm:w-80">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
-                <input
-                  type="text"
-                  aria-label="Search products by SKU, name or category"
-                  placeholder="Search SKU, product or category"
-                  value={productSearchQuery}
-                  onChange={(e) => setProductSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-[#ebe8e4] rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[var(--utility)] transition"
-                />
-              </div>
-              <span className="text-xs text-slate-500 font-medium hidden md:inline">
+          <div className="work-panel p-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-[220px] max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+              <input
+                type="text"
+                aria-label="Search products by SKU, name or category"
+                placeholder="Search SKU, product or category"
+                value={productSearchQuery}
+                onChange={(e) => setProductSearchQuery(e.target.value)}
+                className="w-full bg-slate-50 border border-[#ebe8e4] rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[var(--utility)] transition"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Filter products by category"
+                value={selectedProductCategory}
+                onChange={(e) => setSelectedProductCategory(e.target.value)}
+                className="bg-white border border-[#ebe8e4] rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none shadow-xs"
+              >
+                <option value="ALL">All Categories ({productCategories.length})</option>
+                {productCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter products by tag assignment"
+                value={selectedProductTagState}
+                onChange={(e) => setSelectedProductTagState(e.target.value as 'ALL' | 'WITH_TAGS' | 'NO_TAGS')}
+                className="bg-white border border-[#ebe8e4] rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none shadow-xs"
+              >
+                <option value="ALL">All Tag States</option>
+                <option value="WITH_TAGS">With Tags</option>
+                <option value="NO_TAGS">No Tags</option>
+              </select>
+
+              {(productSearchQuery || selectedProductCategory !== 'ALL' || selectedProductTagState !== 'ALL') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProductSearchQuery('');
+                    setSelectedProductCategory('ALL');
+                    setSelectedProductTagState('ALL');
+                  }}
+                  className="px-3 py-2 rounded-xl text-xs font-semibold border border-[#ebe8e4] bg-white text-slate-600 hover:text-[var(--utility)] hover:border-[var(--utility)] transition"
+                >
+                  Reset
+                </button>
+              )}
+
+              <span className="text-xs text-slate-500 font-medium hidden md:inline pl-1">
                 {filteredProducts.length} of {products.length} SKUs Listed
               </span>
             </div>
@@ -443,7 +539,21 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
               />
             </div>
 
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Filter tags by category"
+                value={selectedTagCategory}
+                onChange={(e) => setSelectedTagCategory(e.target.value)}
+                className="bg-white border border-[#ebe8e4] rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none shadow-xs"
+              >
+                <option value="ALL">All Categories ({productCategories.length})</option>
+                {productCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
               <select
                 aria-label="Filter tags by shelf"
                 value={selectedShelf}
@@ -471,6 +581,21 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                 <option value="POSSIBLE_UNREAD">RF Unread</option>
                 <option value="AMBIGUOUS">Ambiguous</option>
               </select>
+
+              {(searchQuery || selectedShelf !== 'ALL' || selectedStatus !== 'ALL' || selectedTagCategory !== 'ALL') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedShelf('ALL');
+                    setSelectedStatus('ALL');
+                    setSelectedTagCategory('ALL');
+                  }}
+                  className="px-3 py-2 rounded-xl text-xs font-semibold border border-[#ebe8e4] bg-white text-slate-600 hover:text-[var(--utility)] hover:border-[var(--utility)] transition"
+                >
+                  Reset
+                </button>
+              )}
             </div>
           </div>
 
@@ -592,13 +717,60 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
 
       {/* View: Shelves (Separate Management) */}
       {activeSubView === 'shelves' && (
-        <div className="work-panel overflow-hidden">
+        <div className="space-y-4">
+          <div className="work-panel p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-[220px] max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+              <input
+                type="text"
+                placeholder="Search shelf code, name, zone, or antenna..."
+                value={shelfSearchQuery}
+                onChange={(e) => setShelfSearchQuery(e.target.value)}
+                className="w-full bg-white border border-[#ebe8e4] rounded-xl pl-10 pr-4 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[var(--utility)] shadow-xs"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Filter shelves by zone"
+                value={selectedZone}
+                onChange={(e) => setSelectedZone(e.target.value)}
+                className="bg-white border border-[#ebe8e4] rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none shadow-xs"
+              >
+                <option value="ALL">All Zones ({shelfZones.length})</option>
+                {shelfZones.map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone}
+                  </option>
+                ))}
+              </select>
+
+              {(shelfSearchQuery || selectedZone !== 'ALL') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShelfSearchQuery('');
+                    setSelectedZone('ALL');
+                  }}
+                  className="px-3 py-2 rounded-xl text-xs font-semibold border border-[#ebe8e4] bg-white text-slate-600 hover:text-[var(--utility)] hover:border-[var(--utility)] transition"
+                >
+                  Reset
+                </button>
+              )}
+
+              <span className="text-[13px] font-mono text-slate-500 pl-1">
+                {filteredShelves.length} of {shelves.length} Shelves
+              </span>
+            </div>
+          </div>
+
+          <div className="work-panel overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
             <div>
               <h3 className="text-sm font-bold text-slate-900">Warehouse Shelves &amp; Zones</h3>
               <p className="text-[13px] text-slate-500">Add, edit, or remove physical storage shelves and inspect assigned antennas.</p>
             </div>
-            <span className="text-xs font-mono text-slate-500">{shelves.length} Total Shelves</span>
+            <span className="text-xs font-mono text-slate-500">{filteredShelves.length} Shelves Shown</span>
           </div>
           <div className="overflow-x-auto">
             <table className="work-table">
@@ -614,17 +786,21 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
-                {shelves.length === 0 ? (
+                {filteredShelves.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-12">
                       <EmptyState
-                        title="No Shelves Configured"
-                        description="Click Add Shelf to create a warehouse storage shelf."
+                        title={shelves.length === 0 ? 'No Shelves Configured' : 'No Matching Shelves'}
+                        description={
+                          shelves.length === 0
+                            ? 'Click Add Shelf to create a warehouse storage shelf.'
+                            : 'Try adjusting your shelf search or zone filter.'
+                        }
                       />
                     </td>
                   </tr>
                 ) : (
-                  shelves.map((s) => {
+                  filteredShelves.map((s) => {
                     const ant = antennas.find((a) => a.shelf_id === s.id);
                     const boxCount = items.filter((i) => i.expected_location_id === s.id).length;
                     return (
@@ -668,6 +844,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
               </tbody>
             </table>
           </div>
+        </div>
         </div>
       )}
 

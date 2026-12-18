@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Radio,
   RefreshCw,
@@ -22,6 +22,8 @@ export const AntennaStatusView: React.FC<AntennaStatusViewProps> = ({
   onRefresh
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [shelfFilter, setShelfFilter] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'DISABLED'>('ALL');
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
 
   useEffect(() => {
@@ -33,10 +35,14 @@ export const AntennaStatusView: React.FC<AntennaStatusViewProps> = ({
   }, [onRefresh]);
 
   const filteredAntennas = antennas.filter((ant) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
     const mappedShelf = shelves.find((s) => s.id === ant.shelf_id || s.shelf_code === ant.shelf_code);
     const shelfCode = ant.shelf_code || mappedShelf?.shelf_code || '';
+    const normalizedStatus = (ant.status || 'ACTIVE').toUpperCase();
+    const matchesShelf = shelfFilter === 'ALL' || shelfCode === shelfFilter;
+    const matchesStatus = statusFilter === 'ALL' || normalizedStatus === statusFilter;
+    if (!matchesShelf || !matchesStatus) return false;
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
     return (
       (ant.antenna_code || '').toLowerCase().includes(q) ||
       shelfCode.toLowerCase().includes(q) ||
@@ -59,7 +65,46 @@ export const AntennaStatusView: React.FC<AntennaStatusViewProps> = ({
           />
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter antennas by shelf"
+            value={shelfFilter}
+            onChange={(e) => setShelfFilter(e.target.value)}
+            className="bg-white border border-[#ebe8e4] rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none shadow-xs"
+          >
+            <option value="ALL">All Shelves ({shelves.length})</option>
+            {shelves.map((s) => (
+              <option key={s.id} value={s.shelf_code}>
+                {s.shelf_code} {s.name ? `(${s.name})` : ''}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter antennas by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'DISABLED')}
+            className="bg-white border border-[#ebe8e4] rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none shadow-xs"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="ACTIVE">Active</option>
+            <option value="DISABLED">Disabled</option>
+          </select>
+
+          {(searchQuery.trim() !== '' || shelfFilter !== 'ALL' || statusFilter !== 'ALL') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setShelfFilter('ALL');
+                setStatusFilter('ALL');
+              }}
+              className="px-3 py-2 rounded-xl text-xs font-semibold border border-[#ebe8e4] bg-white text-slate-600 hover:text-[var(--utility)] hover:border-[var(--utility)] transition"
+            >
+              Reset
+            </button>
+          )}
+
           <span className="px-2.5 py-1 rounded-full text-[12px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono inline-flex items-center space-x-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
             <span>{antennas.length} PORTS • {lastRefreshed.toLocaleTimeString()}</span>

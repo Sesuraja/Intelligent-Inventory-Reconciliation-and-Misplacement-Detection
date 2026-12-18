@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -16,6 +16,7 @@ import { DiscrepancyItem, ShelfItem } from '../../types';
 import { StatusBadge } from '../common/StatusBadge';
 import { api } from '../../services/api';
 import { useAppSettings } from '../../context/SettingsContext';
+import { useConfirm } from '../../context/ConfirmContext';
 
 interface VerificationActionsViewProps {
   selectedException: DiscrepancyItem | null;
@@ -31,6 +32,7 @@ export const VerificationActionsView: React.FC<VerificationActionsViewProps> = (
   onOpenVerificationModal
 }) => {
   const { settings } = useAppSettings();
+  const { notify } = useConfirm();
   const [resolving, setResolving] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [verificationLogs, setVerificationLogs] = useState<any[]>([]);
@@ -73,7 +75,7 @@ export const VerificationActionsView: React.FC<VerificationActionsViewProps> = (
       onRefresh();
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {
-      alert(`Error updating location: ${err.message}`);
+      await notify({ title: 'Update Error', message: `Error updating location: ${err.message}`, tone: 'danger' });
     } finally {
       setResolving(false);
     }
@@ -90,7 +92,7 @@ export const VerificationActionsView: React.FC<VerificationActionsViewProps> = (
       onRefresh();
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {
-      alert(`Error marking resolved: ${err.message}`);
+      await notify({ title: 'Resolution Error', message: `Error marking resolved: ${err.message}`, tone: 'danger' });
     } finally {
       setResolving(false);
     }

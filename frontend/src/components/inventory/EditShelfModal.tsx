@@ -1,7 +1,8 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Layers, Save, Trash2, Radio } from 'lucide-react';
 import { ShelfItem, AntennaItem } from '../../types';
 import { api } from '../../services/api';
+import { useConfirm } from '../../context/ConfirmContext';
 
 interface EditShelfModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
   onDelete,
   antennas = []
 }) => {
+  const { confirm } = useConfirm();
   const [shelfCode, setShelfCode] = useState('');
   const [shelfName, setShelfName] = useState('');
   const [capacity, setCapacity] = useState('30');
@@ -75,7 +77,13 @@ export const EditShelfModal: React.FC<EditShelfModalProps> = ({
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Are you sure you want to delete shelf ${shelf.shelf_code}?`)) return;
+    const ok = await confirm({
+      title: 'Delete Shelf',
+      message: `Are you sure you want to delete shelf ${shelf.shelf_code}?`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setSubmitting(true);
     try {
       await api.deleteShelf(shelf.id);

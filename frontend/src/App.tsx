@@ -13,6 +13,7 @@ import { HistoryTab } from './components/history/HistoryTab';
 import { ReportsTab } from './components/reports/ReportsTab';
 import { LoginPage } from './components/auth/LoginPage';
 import { useAppSettings } from './context/SettingsContext';
+import { useConfirm } from './context/ConfirmContext';
 import {
   NavigationTab,
   SubPageId,
@@ -67,6 +68,7 @@ export function App() {
 
 function AuthenticatedApp() {
   const { settings, hasModuleAccess } = useAppSettings();
+  const { confirm, notify } = useConfirm();
 
   const [currentTab, setCurrentTab] = useState<NavigationTab>(() => {
     if (typeof window !== 'undefined') {
@@ -103,6 +105,22 @@ function AuthenticatedApp() {
   const [exceptionsFilter, setExceptionsFilter] = useState<string | undefined>(undefined);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('app_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const toggleSidebar = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('app_sidebar_collapsed', String(next));
+      } catch {}
+      return next;
+    });
+  };
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('app_alert_sound');
@@ -112,7 +130,65 @@ function AuthenticatedApp() {
     }
   });
   const [anomalyToast, setAnomalyToast] = useState<{ misplaced: number; missing: number; ambiguous: number } | null>(null);
+  const [toastPos, setToastPos] = useState<{ x: number; y: number } | null>(() => {
+    try {
+      const saved = localStorage.getItem('app_toast_pos');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const toastDragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const toastBoxRef = useRef<HTMLDivElement | null>(null);
   const prevAnomalyRef = useRef<{ misplaced: number; missing: number; ambiguous: number } | null>(null);
+
+  useEffect(() => {
+    if (!anomalyToast) return;
+    const timer = window.setTimeout(() => {
+      setAnomalyToast(null);
+    }, 10000);
+    return () => window.clearTimeout(timer);
+  }, [anomalyToast]);
+
+  const handleToastPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const box = toastBoxRef.current;
+    if (!box) return;
+    const rect = box.getBoundingClientRect();
+    toastDragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: rect.left,
+      origY: rect.top,
+    };
+    const onMove = (ev: PointerEvent) => {
+      if (!toastDragRef.current || !toastBoxRef.current) return;
+      const dx = ev.clientX - toastDragRef.current.startX;
+      const dy = ev.clientY - toastDragRef.current.startY;
+      const maxX = Math.max(8, window.innerWidth - toastBoxRef.current.offsetWidth - 8);
+      const maxY = Math.max(8, window.innerHeight - toastBoxRef.current.offsetHeight - 8);
+      const nextPos = {
+        x: Math.min(maxX, Math.max(8, toastDragRef.current.origX + dx)),
+        y: Math.min(maxY, Math.max(8, toastDragRef.current.origY + dy)),
+      };
+      setToastPos(nextPos);
+    };
+    const onUp = () => {
+      toastDragRef.current = null;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      setToastPos((curr) => {
+        if (curr) {
+          try {
+            localStorage.setItem('app_toast_pos', JSON.stringify(curr));
+          } catch {}
+        }
+        return curr;
+      });
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
 
   const toggleSound = () => {
     setSoundEnabled((prev) => {
@@ -294,12 +370,18 @@ function AuthenticatedApp() {
   };
 
   const handleDeleteAntenna = async (id: number) => {
-    if (!window.confirm('Are you sure you want to remove this antenna?')) return;
+    const ok = await confirm({
+      title: 'Remove Antenna',
+      message: 'Are you sure you want to remove this antenna?',
+      confirmLabel: 'Remove',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.deleteAntenna(id);
       refreshRealtimeData();
     } catch (err: any) {
-      alert(`Error removing antenna: ${err.message}`);
+      await notify({ title: 'Remove Failed', message: `Error removing antenna: ${err.message}`, tone: 'danger' });
     }
   };
 
@@ -383,7 +465,7 @@ function AuthenticatedApp() {
       const mods = await api.getAIModels();
       setModels(mods);
     } catch (err: any) {
-      alert(`Retraining failed: ${err.message}`);
+      await notify({ title: 'Retrain Failed', message: `Retraining failed: ${err.message}`, tone: 'danger' });
     }
   };
 
@@ -502,15 +584,19 @@ function AuthenticatedApp() {
         onOpenSettings={handleOpenSettings}
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={toggleSidebar}
       />
 
       {/* Main Content Area (Offset by sidebar width on lg screens) */}
-      <div className="workspace-body flex-1 flex flex-col min-w-0">
+      <div className={`workspace-body flex-1 flex flex-col min-w-0 ${isSidebarCollapsed ? 'is-sidebar-hidden' : ''}`}>
         
         {/* Top Header */}
         <Header
           currentTab={currentTab}
           onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
+          isSidebarCollapsed={isSidebarCollapsed}
+          onToggleSidebar={toggleSidebar}
           onOpenSettings={handleOpenSettings}
           isLiveConnected={isLiveConnected}
           readerOnline={readerOnline}
@@ -616,9 +702,21 @@ function AuthenticatedApp() {
         {/* Responsive Clean Footer */}
         <Footer />
 
-        {/* Live Anomaly Notification Toast */}
+        {/* Live Anomaly Notification Toast (Auto-hides in 10s, draggable anywhere) */}
         {hasModuleAccess('exceptions') && anomalyToast && (anomalyToast.misplaced > 0 || anomalyToast.missing > 0 || anomalyToast.ambiguous > 0) && (
-          <div className="fixed bottom-4 right-4 z-40 max-w-sm w-[calc(100%-2rem)] bg-white border border-amber-300 rounded-2xl shadow-xl p-4 animate-in fade-in slide-in-from-bottom-2">
+          <div
+            ref={toastBoxRef}
+            onPointerDown={handleToastPointerDown}
+            style={
+              toastPos
+                ? { left: `${toastPos.x}px`, top: `${toastPos.y}px`, right: 'auto', bottom: 'auto' }
+                : undefined
+            }
+            title="Drag to move notification anywhere"
+            className={`fixed z-40 max-w-sm w-[calc(100%-2rem)] bg-white border border-amber-300 rounded-2xl shadow-xl p-4 cursor-grab active:cursor-grabbing select-none animate-in fade-in slide-in-from-bottom-2 ${
+              toastPos ? '' : 'bottom-4 right-4'
+            }`}
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start space-x-3">
                 <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">

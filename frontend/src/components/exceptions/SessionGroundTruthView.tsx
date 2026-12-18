@@ -1,13 +1,15 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
   CheckCircle2,
   Layers,
   Plus,
   RefreshCw,
+  Search,
   Upload
 } from 'lucide-react';
 import { api, subscribeRealtimeSync } from '../../services/api';
+import { useConfirm } from '../../context/ConfirmContext';
 
 interface SessionGroundTruthViewProps {
   onRefresh?: () => void;
@@ -15,12 +17,16 @@ interface SessionGroundTruthViewProps {
 }
 
 export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ onRefresh, onOpenBatchModal }) => {
+  const { notify } = useConfirm();
   const [sessions, setSessions] = useState<any[]>([]);
   const [verifications, setVerifications] = useState<any[]>([]);
   const [exceptions, setExceptions] = useState<any[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [ledgerSearch, setLedgerSearch] = useState('');
+  const [ledgerStatusFilter, setLedgerStatusFilter] = useState('ALL');
+  const [ledgerShelfFilter, setLedgerShelfFilter] = useState('ALL');
 
   const loadData = async () => {
     setLoading(true);
@@ -64,7 +70,7 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
       if (created?.id) setSelectedSessionId(created.id);
       onRefresh?.();
     } catch (err: any) {
-      alert(`Failed to create session: ${err.message}`);
+      await notify({ title: 'Session Error', message: `Failed to create session: ${err.message}`, tone: 'danger' });
     } finally {
       setCreating(false);
     }
@@ -88,6 +94,36 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
         groundTruth: e.status === 'RESOLVED' ? (e.observed_shelf_code || e.expected_shelf_code) : 'Pending Scan',
         result: e.status || e.discrepancy_type
       }));
+
+  const ledgerShelves = Array.from(
+    new Set(
+      threeWayLedger
+        .flatMap((row) => [row.expected, row.aiObserved, row.groundTruth])
+        .filter((v) => v && v !== '—' && v !== 'Unread' && v !== 'Pending Scan')
+    )
+  ).sort();
+
+  const ledgerStatuses = Array.from(
+    new Set(threeWayLedger.map((row) => String(row.result || '')).filter(Boolean))
+  ).sort();
+
+  const filteredLedger = threeWayLedger.filter((row) => {
+    const q = ledgerSearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      String(row.epc || '').toLowerCase().includes(q) ||
+      String(row.expected || '').toLowerCase().includes(q) ||
+      String(row.aiObserved || '').toLowerCase().includes(q) ||
+      String(row.groundTruth || '').toLowerCase().includes(q) ||
+      String(row.result || '').toLowerCase().includes(q);
+    const matchesStatus = ledgerStatusFilter === 'ALL' || String(row.result || '') === ledgerStatusFilter;
+    const matchesShelf =
+      ledgerShelfFilter === 'ALL' ||
+      row.expected === ledgerShelfFilter ||
+      row.aiObserved === ledgerShelfFilter ||
+      row.groundTruth === ledgerShelfFilter;
+    return matchesSearch && matchesStatus && matchesShelf;
+  });
 
   const verifiedCount = verifications.length;
   const totalItems = exceptions.length + verifiedCount;
@@ -238,8 +274,64 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
             <p className="text-[13px] text-slate-400">WMS Expected vs Live Antenna Observation vs Handheld Ground Truth</p>
           </div>
           <span className="text-[12px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
-            Live Database Records ({threeWayLedger.length})
+            Live Database Records ({filteredLedger.length} of {threeWayLedger.length})
           </span>
+        </div>
+
+        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[200px] max-w-sm">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2" />
+            <input
+              type="text"
+              aria-label="Search 3-way reconciliation ledger"
+              placeholder="Search EPC, shelf, or outcome..."
+              value={ledgerSearch}
+              onChange={(e) => setLedgerSearch(e.target.value)}
+              className="w-full bg-white border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[var(--utility)]"
+            />
+          </div>
+
+          <select
+            aria-label="Filter ledger by status"
+            value={ledgerStatusFilter}
+            onChange={(e) => setLedgerStatusFilter(e.target.value)}
+            className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none"
+          >
+            <option value="ALL">All Outcomes ({ledgerStatuses.length})</option>
+            {ledgerStatuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter ledger by shelf"
+            value={ledgerShelfFilter}
+            onChange={(e) => setLedgerShelfFilter(e.target.value)}
+            className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none"
+          >
+            <option value="ALL">All Shelves ({ledgerShelves.length})</option>
+            {ledgerShelves.map((sh) => (
+              <option key={sh} value={sh}>
+                {sh}
+              </option>
+            ))}
+          </select>
+
+          {(ledgerSearch || ledgerStatusFilter !== 'ALL' || ledgerShelfFilter !== 'ALL') && (
+            <button
+              type="button"
+              onClick={() => {
+                setLedgerSearch('');
+                setLedgerStatusFilter('ALL');
+                setLedgerShelfFilter('ALL');
+              }}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:text-[var(--utility)] hover:border-[var(--utility)] transition"
+            >
+              Reset
+            </button>
+          )}
         </div>
 
         <div className="overflow-x-auto">
@@ -254,14 +346,16 @@ export const SessionGroundTruthView: React.FC<SessionGroundTruthViewProps> = ({ 
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700 font-mono">
-              {threeWayLedger.length === 0 ? (
+              {filteredLedger.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-8 text-center font-sans text-slate-400">
-                    No discrepancies or ground-truth verifications recorded yet.
+                    {threeWayLedger.length === 0
+                      ? 'No discrepancies or ground-truth verifications recorded yet.'
+                      : 'No reconciliation records match the active filters.'}
                   </td>
                 </tr>
               ) : (
-                threeWayLedger.map((row, idx) => (
+                filteredLedger.map((row, idx) => (
                   <tr key={idx} className="hover:bg-slate-50/80 transition">
                     <td className="py-3 px-4 font-bold text-slate-900">{row.epc}</td>
                     <td className="py-3 px-4 text-slate-600">{row.expected}</td>

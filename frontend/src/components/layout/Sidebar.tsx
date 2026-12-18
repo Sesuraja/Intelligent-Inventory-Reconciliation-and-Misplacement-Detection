@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { LayoutDashboard, Boxes, Radio, AlertTriangle, History, BarChart3, Settings, Users, LogOut, X } from 'lucide-react';
+import { LayoutDashboard, Boxes, Radio, AlertTriangle, History, BarChart3, Settings, Users, LogOut, X, PanelLeftClose } from 'lucide-react';
 import { CompanyBrand } from '../common/CompanyBrand';
 import { NavigationTab, SubPageId } from '../../types';
 import { useAppSettings } from '../../context/SettingsContext';
@@ -13,6 +13,8 @@ interface SidebarProps {
   onOpenSettings: () => void;
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 const groups = [
@@ -30,7 +32,7 @@ const groups = [
   ] },
 ] as const;
 
-export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, openExceptionsCount, isMobileOpen, onCloseMobile }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, openExceptionsCount, isMobileOpen, onCloseMobile, isCollapsed, onToggleCollapse }) => {
   const { settings, hasModuleAccess, logout } = useAppSettings();
   const closeRef = useRef<HTMLButtonElement>(null);
   const closeMenu = useRef(onCloseMobile);
@@ -54,11 +56,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, openE
   const open = (tab: NavigationTab) => { onSelectTab(tab); onCloseMobile?.(); };
   return <>
     {isMobileOpen && <div className="fixed inset-0 z-40 bg-black/35 xl:hidden" onClick={onCloseMobile} />}
-    <aside id="workspace-navigation" aria-label="Workspace navigation" className={`rail fixed inset-y-0 left-0 z-50 flex flex-col xl:visible xl:translate-x-0 ${isMobileOpen ? 'visible' : 'invisible -translate-x-full'}`}>
+    <aside
+      id="workspace-navigation"
+      aria-label="Workspace navigation"
+      className={`rail fixed inset-y-0 left-0 z-50 flex flex-col ${
+        isCollapsed ? 'xl:invisible xl:-translate-x-full' : 'xl:visible xl:translate-x-0'
+      } ${isMobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}
+    >
       <div className="rail-brand-header">
         <button className="rail-brand-home" title="Warehouse overview" onClick={() => open('dashboard')}>
           <CompanyBrand />
         </button>
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title="Hide navigation menu"
+            aria-label="Hide navigation menu"
+            className="hidden xl:grid place-items-center rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer shrink-0"
+          >
+            <PanelLeftClose size={18} />
+          </button>
+        )}
         <button ref={closeRef} onClick={onCloseMobile} aria-label="Close navigation" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 xl:hidden"><X size={18}/></button>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-2">

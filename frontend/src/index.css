@@ -471,7 +471,8 @@ button.metric:hover { border-color: #d6cec3; background: #f6f3ec; }
   .kpi-strip { grid-template-columns: 1fr; }
 }
 @media(min-width:1280px) {
-  .workspace-body { padding-left: 244px; }
+  .workspace-body { padding-left: 244px; transition: padding-left 200ms ease; }
+  .workspace-body.is-sidebar-hidden { padding-left: 0; }
   .analysis-grid { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); }
   .kpi-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }

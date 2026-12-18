@@ -1,6 +1,7 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Building2, MapPin, Plus, Trash2, Edit2, Check, Save } from 'lucide-react';
 import { api } from '../../services/api';
+import { useConfirm } from '../../context/ConfirmContext';
 
 interface WarehouseConfigModalProps {
   isOpen: boolean;
@@ -13,6 +14,7 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
   onClose,
   onSuccess
 }) => {
+  const { confirm } = useConfirm();
   const [warehouseId, setWarehouseId] = useState<number>(1);
   const [warehouseName, setWarehouseName] = useState('Central Logistics Hub');
   const [warehouseCode, setWarehouseCode] = useState('WH-CENTRAL-01');
@@ -116,7 +118,13 @@ export const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
   };
 
   const handleDeleteZone = async (zoneId: number, zoneName: string) => {
-    if (!window.confirm(`Are you sure you want to delete zone "${zoneName}"? Shelves in this zone will be deleted or unassigned.`)) return;
+    const ok = await confirm({
+      title: 'Delete Zone',
+      message: `Are you sure you want to delete zone "${zoneName}"? Shelves in this zone will be deleted or unassigned.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setSubmitting(true);
     try {
       await api.deleteZone(zoneId);
