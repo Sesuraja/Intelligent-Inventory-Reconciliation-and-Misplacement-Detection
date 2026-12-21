@@ -187,7 +187,7 @@ export const VerificationActionsView: React.FC<VerificationActionsViewProps> = (
                   verificationLogs.map((log: any, idx: number) => (
                     <tr key={log.id || idx} className="hover:bg-slate-50/50">
                       <td className="py-2.5 px-4 font-sans font-semibold text-[#b83b00] flex items-center space-x-1.5">
-                        <Smartphone className="w-3.5 h-3.5 text-[#ff5500]" />
+                        <Smartphone className="w-3.5 h-3.5 text-[var(--action)]" />
                         <span>{log.device_code ? 'Handheld Scan' : 'System Verification'}</span>
                       </td>
                       <td className="py-2.5 px-4 font-bold text-slate-900">{log.actual_shelf_code || selectedException.observed_shelf_code || 'N/A'}</td>

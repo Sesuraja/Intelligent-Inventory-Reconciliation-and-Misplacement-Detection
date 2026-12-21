@@ -41,12 +41,21 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
     new Set(exceptions.map((e) => e.expected_shelf_code).filter((s): s is string => Boolean(s)))
   ).sort();
   const query = searchQuery.trim().toLowerCase();
+  const matchesType = (exc: DiscrepancyItem, pillId: string) => {
+    if (pillId === 'ALL') return true;
+    const t = (exc.discrepancy_type || '').toUpperCase();
+    const ps = (exc.predicted_state || '').toUpperCase();
+    if (pillId === 'NEEDS_VERIFICATION') {
+      return t === 'UNCERTAIN_VERIFY' || t === 'NEEDS_VERIFICATION' || (ps === 'UNCERTAIN_VERIFY' && !['MISPLACED', 'LIKELY_MISSING', 'AMBIGUOUS', 'POSSIBLE_UNREAD'].includes(t));
+    }
+    return t === pillId;
+  };
   const filteredExceptions = exceptions.filter(exc =>
-    (filterType === 'ALL' || exc.discrepancy_type === filterType) &&
+    matchesType(exc, filterType) &&
     (shelfFilter === 'ALL' || exc.expected_shelf_code === shelfFilter) &&
     [exc.epc, exc.product_name, exc.product_sku, exc.expected_shelf_code, exc.observed_shelf_code].some(value => value?.toLowerCase().includes(query))
   );
-  const countFor = (type: string) => type === 'ALL' ? exceptions.length : exceptions.filter(exc => exc.discrepancy_type === type).length;
+  const countFor = (type: string) => exceptions.filter(exc => matchesType(exc, type)).length;
 
   return (
     <div className="space-y-6 text-xs text-slate-800">
@@ -65,7 +74,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
 
         <div className="flex items-center space-x-2 text-xs font-mono">
           <span className="text-slate-500">Unresolved</span>
-          <span className="font-bold text-white bg-[#ff5500] px-2.5 py-0.5 rounded-full">
+          <span className="font-bold text-white bg-[var(--action)] px-2.5 py-0.5 rounded-full">
             {exceptions.length} Active
           </span>
         </div>
@@ -80,6 +89,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
             { id: 'LIKELY_MISSING', label: 'Missing' },
             { id: 'AMBIGUOUS', label: 'Ambiguous' },
             { id: 'POSSIBLE_UNREAD', label: 'Possible unread' },
+            { id: 'NEEDS_VERIFICATION', label: 'Needs verification' },
           ].map((pill) => {
             const count = countFor(pill.id);
             const active = filterType === pill.id;
@@ -183,8 +193,8 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                             ? 'bg-rose-100/90 hover:bg-rose-100 border-l-4 border-l-rose-600 font-semibold'
                             : 'bg-rose-50/85 hover:bg-rose-100/75 border-l-4 border-l-rose-600'
                           : isSelected
-                            ? 'bg-[#fff3eb]/70 hover:bg-[#fff3eb]/40 font-semibold'
-                            : 'hover:bg-[#fff3eb]/40'
+                            ? 'bg-[var(--brand-tint)]/70 hover:bg-[var(--brand-tint)]/40 font-semibold'
+                            : 'hover:bg-[var(--brand-tint)]/40'
                       }`}
                     >
                       <td className={`py-3 px-4 font-mono font-bold ${isMisplaced ? 'text-rose-900' : 'text-slate-900'}`}>
@@ -206,7 +216,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
                             Workflow: <strong className="uppercase text-slate-700">{exc.workflow_status || exc.status}</strong>
                           </span>
                           {exc.is_simulated && (
-                            <span className="inline-block bg-[#fff3eb] text-[#b83b00] text-[12px] font-bold px-1.5 py-0.2 rounded w-max">
+                            <span className="inline-block bg-[var(--brand-tint)] text-[var(--action-pressed)] text-[12px] font-bold px-1.5 py-0.2 rounded w-max">
                               SIMULATED
                             </span>
                           )}

@@ -1058,8 +1058,12 @@ def export_report_csv(
     if rows_dicts:
         headers = list(rows_dicts[0].keys())
         writer.writerow(headers)
+        def _safe_csv(val: Any) -> Any:
+            s = str(val) if val is not None else ""
+            return f"'{s}" if s and s[0] in ("=", "+", "-", "@", "\t", "\r") else val
+
         for r in rows_dicts:
-            writer.writerow([r.get(h, "") for h in headers])
+            writer.writerow([_safe_csv(r.get(h, "")) for h in headers])
     else:
         writer.writerow(["Message"])
         writer.writerow([f"No live records found for {report_type}"])

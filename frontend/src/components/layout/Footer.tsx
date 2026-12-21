@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Clock } from 'lucide-react';
 import { useAppSettings } from '../../context/SettingsContext';
 
@@ -20,15 +20,8 @@ export const Footer: React.FC = () => {
     <footer className="border-t border-slate-200/90 bg-white py-3.5 px-6 text-xs text-slate-500 transition-all">
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
 
-        {/* Brand & Copyright */}
+        {/* Copyright */}
         <div className="flex flex-col sm:flex-row items-center space-y-1 sm:space-y-0 sm:space-x-3">
-          <div className="flex items-center space-x-2">
-            <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-            <span className="font-semibold text-slate-800">
-              {settings.systemTitle || 'Intelligent Inventory Reconciliation & Misplacement Detection System'}
-            </span>
-          </div>
-          <span className="hidden sm:inline text-slate-300"></span>
           <span className="text-slate-500">© 2026 {settings.companyName || 'Enterprise Logistics'}. All rights reserved.</span>
         </div>
 

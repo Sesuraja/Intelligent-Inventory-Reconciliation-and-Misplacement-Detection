@@ -206,7 +206,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
       {/* Top Control & Telemetry Strip */}
       <div className="work-panel p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-xl bg-[var(--brand-tint)] border border-[#ffd1b3] text-[var(--action)] flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[var(--brand-tint)] border border-[var(--peach)] text-[var(--action)] flex items-center justify-center">
             <Box className="w-5 h-5" />
           </div>
           <div>
@@ -293,20 +293,48 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
           {/* Clean Status Legend */}
           <div className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50/70">
             <div className="flex flex-wrap items-center gap-2.5 text-[13px] font-medium">
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#e7f7ee] border border-[#8ce0b3] text-[#047857]">
-                <span className="w-2 h-2 rounded-full bg-[#0fbc5f] animate-pulse" />
+              <span
+                className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full border"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--online) 12%, white)',
+                  borderColor: 'color-mix(in srgb, var(--online) 40%, white)',
+                  color: 'color-mix(in srgb, var(--online) 82%, black)',
+                }}
+              >
+                <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: 'var(--online)' }} />
                 <span>Detected &amp; In Place ({counts.inPlace})</span>
               </span>
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#fef2f2] border border-[#fca5a5] text-[#dc2626]">
-                <span className="w-2 h-2 rounded-full bg-[#dc2626] animate-ping" />
+              <span
+                className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full border"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--misplaced) 12%, white)',
+                  borderColor: 'color-mix(in srgb, var(--misplaced) 40%, white)',
+                  color: 'var(--misplaced)',
+                }}
+              >
+                <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: 'var(--misplaced)' }} />
                 <span>Misplaced ({counts.misplaced})</span>
               </span>
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#fffbeb] border border-[#fcd34d] text-[#b45309]">
-                <span className="w-2 h-2 rounded-full bg-[#f59e0b] animate-pulse" />
+              <span
+                className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full border"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--amber-mark) 12%, white)',
+                  borderColor: 'color-mix(in srgb, var(--amber-mark) 40%, white)',
+                  color: 'color-mix(in srgb, var(--amber-mark) 78%, black)',
+                }}
+              >
+                <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: 'var(--amber-mark)' }} />
                 <span>Missing / Unread ({counts.missing})</span>
               </span>
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#fff3eb] border border-[#ffd1b3] text-[#ff5500]">
-                <span className="w-2 h-2 rounded-full bg-[#ff5500] animate-pulse" />
+              <span
+                className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full border"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--ambiguous) 12%, white)',
+                  borderColor: 'color-mix(in srgb, var(--ambiguous) 40%, white)',
+                  color: 'var(--ambiguous)',
+                }}
+              >
+                <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: 'var(--ambiguous)' }} />
                 <span>Ambiguous ({counts.ambiguous})</span>
               </span>
               <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[var(--inset)] border border-[var(--line)] text-[var(--ink)] font-mono">
@@ -337,15 +365,16 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                   const shelfBoxes = boxesByShelf.get(shelf.id) || [];
                   const tiers = chunkRows(shelfBoxes, 3);
                   const isShelfSelected = selectedShelfCode === shelf.shelf_code;
-                  const occupancyPct = shelf.capacity ? Math.min(100, Math.round((shelfBoxes.length / shelf.capacity) * 100)) : 0;
+                  const occupancyPct = shelf.capacity ? Math.round((shelfBoxes.length / shelf.capacity) * 100) : 0;
+                  const isOverCapacity = shelf.capacity > 0 && shelfBoxes.length > shelf.capacity;
 
                   return (
                     <div
                       key={shelf.id}
                       onClick={() => setSelectedShelfCode(shelf.shelf_code)}
                       className={`rounded-2xl border-2 bg-white transition-all cursor-pointer overflow-hidden flex flex-col ${isShelfSelected
-                          ? 'border-[var(--action)] shadow-[0_12px_28px_-8px_rgba(255,79,5,0.22)]'
-                          : 'border-slate-200 hover:border-[#ff9f76] shadow-xs'
+                          ? 'border-[var(--action)] shadow-lg'
+                          : 'border-slate-200 hover:border-[var(--peach)] shadow-xs'
                         }`}
                     >
                       {/* Overhead Antenna & Rack Header Beam */}
@@ -354,13 +383,19 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                           <div className="flex items-center space-x-2">
                             <span className="font-mono font-bold text-slate-900 text-sm">{shelf.shelf_code}</span>
                             {shelf.capacity > 0 && (
-                              <span className="text-[12px] font-mono px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">
-                                {occupancyPct}% full
+                              <span
+                                className={`text-[12px] font-mono px-1.5 py-0.5 rounded ${
+                                  isOverCapacity
+                                    ? 'bg-rose-100 text-rose-700 font-bold'
+                                    : 'bg-slate-200/70 text-slate-700'
+                                }`}
+                              >
+                                {occupancyPct}% {isOverCapacity ? 'over capacity' : 'full'}
                               </span>
                             )}
                           </div>
                           <span className="text-[12px] text-slate-500">
-                            {shelfBoxes.length} {shelfBoxes.length === 1 ? 'box' : 'boxes'} on rack
+                            {shelfBoxes.length} / {shelf.capacity || '—'} {shelfBoxes.length === 1 ? 'box' : 'boxes'} on rack
                           </span>
                         </div>
 
@@ -388,7 +423,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                       {/* Subtle RF Beam Strip */}
                       <div
                         className={`h-1 w-full ${hasActiveAntenna
-                            ? 'bg-gradient-to-r from-[#ff5500] via-[#ff9f76] to-[#ff5500] opacity-90'
+                            ? 'bg-gradient-to-r from-[var(--action)] via-[var(--peach)] to-[var(--action)] opacity-90'
                             : 'bg-slate-200'
                           }`}
                       />
@@ -412,40 +447,35 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                                   const isAmbiguous = box.status === 'AMBIGUOUS' || box.status === 'uncertain_verify';
                                   const isUnread = box.status === 'POSSIBLE_UNREAD' || box.status === 'likely_unread';
 
-                                  const palette = isInPlace
-                                    ? {
-                                      top: 'bg-[#a9ebc6] border-[#0fbc5f]',
-                                      front: 'bg-gradient-to-b from-[#e7f7ee] to-[#ccf2dc] border-[#0fbc5f] text-[#047857]',
-                                      side: 'bg-[#6bdca0] border-[#0fbc5f]',
-                                      led: 'bg-[#0fbc5f]',
-                                    }
+                                  const statusColor = isInPlace
+                                    ? 'var(--online)'
                                     : isMisplaced
-                                      ? {
-                                        top: 'bg-[#fca5a5] border-[#dc2626]',
-                                        front: 'bg-gradient-to-b from-[#fef2f2] to-[#fee2e2] border-[#dc2626] text-[#991b1b]',
-                                        side: 'bg-[#f87171] border-[#dc2626]',
-                                        led: 'bg-[#dc2626]',
-                                      }
+                                      ? 'var(--misplaced)'
                                       : isAmbiguous
-                                        ? {
-                                          top: 'bg-[#ff9f76] border-[#ff5500]',
-                                          front: 'bg-gradient-to-b from-[#fff3eb] to-[#ffd8c4] border-[#ff5500] text-[#9a2e04]',
-                                          side: 'bg-[#ff7a33] border-[#ff5500]',
-                                          led: 'bg-[#ff5500]',
-                                        }
+                                        ? 'var(--ambiguous)'
                                         : isUnread
-                                          ? {
-                                            top: 'bg-slate-200 border-[#94a3b8] border-dashed',
-                                            front: 'bg-slate-100/90 border-[#94a3b8] border-dashed text-slate-700',
-                                            side: 'bg-slate-300 border-[#94a3b8] border-dashed',
-                                            led: 'bg-[#94a3b8]',
-                                          }
-                                          : {
-                                            top: 'bg-[#fde68a] border-[#f59e0b] border-dashed',
-                                            front: 'bg-[#fffbeb]/90 border-[#f59e0b] border-dashed text-[#92400e]',
-                                            side: 'bg-[#fcd34d] border-[#f59e0b] border-dashed',
-                                            led: 'bg-[#f59e0b]',
-                                          };
+                                          ? 'var(--muted-ink)'
+                                          : 'var(--amber-mark)';
+
+                                  const isDashed = !isInPlace && !isMisplaced && !isAmbiguous;
+                                  const boxStyle = {
+                                    top: {
+                                      backgroundColor: `color-mix(in srgb, ${statusColor} 32%, white)`,
+                                      borderColor: statusColor,
+                                    },
+                                    front: {
+                                      background: `linear-gradient(to bottom, color-mix(in srgb, ${statusColor} 12%, white), color-mix(in srgb, ${statusColor} 24%, white))`,
+                                      borderColor: statusColor,
+                                      color: `color-mix(in srgb, ${statusColor} 80%, black)`,
+                                    },
+                                    side: {
+                                      backgroundColor: `color-mix(in srgb, ${statusColor} 52%, white)`,
+                                      borderColor: statusColor,
+                                    },
+                                    led: {
+                                      backgroundColor: statusColor,
+                                    },
+                                  };
 
                                   return (
                                     <button
@@ -462,21 +492,25 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                                     >
                                       {/* True 3D Top Lid */}
                                       <div
-                                        className={`h-2.5 ml-1.5 mr-0.5 border border-b-0 rounded-t-sm -skew-x-[35deg] origin-bottom-left ${palette.top}`}
+                                        className={`h-2.5 ml-1.5 mr-0.5 border border-b-0 rounded-t-sm -skew-x-[35deg] origin-bottom-left ${isDashed ? 'border-dashed' : ''}`}
+                                        style={boxStyle.top}
                                       />
                                       <div className="flex items-stretch">
                                         {/* 3D Front Carton Face */}
                                         <div
-                                          className={`flex-1 min-w-0 border rounded-bl-md px-2 py-2 relative transition ${palette.front} ${isSelected ? 'ring-2 ring-[var(--action)] ring-offset-1' : ''
+                                          className={`flex-1 min-w-0 border rounded-bl-md px-2 py-2 relative transition ${isDashed ? 'border-dashed' : ''} ${isSelected ? 'ring-2 ring-[var(--action)] ring-offset-1' : ''
                                             }`}
+                                          style={boxStyle.front}
                                         >
                                           {/* Blinking RFID Tag LED */}
                                           <span
-                                            className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${palette.led} ${isMisplaced || isAmbiguous || box.isRecentlyPinged ? 'animate-ping' : 'animate-pulse'
+                                            className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${isMisplaced || isAmbiguous || box.isRecentlyPinged ? 'animate-ping' : 'animate-pulse'
                                               }`}
+                                            style={boxStyle.led}
                                           />
                                           <span
-                                            className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${palette.led}`}
+                                            className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full"
+                                            style={boxStyle.led}
                                           />
 
                                           <div className="text-[12px] font-mono font-bold truncate pr-3">
@@ -489,7 +523,8 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
 
                                         {/* True 3D Right Depth Face */}
                                         <div
-                                          className={`w-2 border border-l-0 rounded-br-sm -skew-y-[45deg] origin-top-left ${palette.side}`}
+                                          className={`w-2 border border-l-0 rounded-br-sm -skew-y-[45deg] origin-top-left ${isDashed ? 'border-dashed' : ''}`}
+                                          style={boxStyle.side}
                                         />
                                       </div>
                                     </button>
@@ -535,14 +570,14 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                   <div className="font-mono text-[13px] text-slate-600">SKU: {selectedBox.sku}</div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[var(--brand-tint)]/70 border border-[#ffd1b3] font-mono text-[13px] text-slate-900 break-all">
+                <div className="p-3 rounded-xl bg-[var(--brand-tint)]/70 border border-[var(--peach)] font-mono text-[13px] text-slate-900 break-all">
                   <span className="text-[12px] uppercase text-[#a13406] font-bold block mb-0.5">RFID Tag EPC</span>
                   {selectedBox.epc}
                 </div>
 
                 <div className="flex items-center gap-2">
                   <div className="flex-1 p-2.5 rounded-xl bg-[#fff3eb] border border-[#ffd1b3]">
-                    <span className="text-[12px] uppercase font-bold text-[#ff5500] block">Expected</span>
+                    <span className="text-[12px] uppercase font-bold text-[var(--action)] block">Expected</span>
                     <span className="font-mono font-bold text-[#b83b00] text-xs">{selectedBox.expectedShelfCode}</span>
                   </div>
                   <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
@@ -564,7 +599,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                         : selectedBox.status === 'MISPLACED'
                           ? 'text-[#dc2626]'
                           : selectedBox.status === 'AMBIGUOUS' || selectedBox.status === 'uncertain_verify'
-                            ? 'text-[#ff5500]'
+                            ? 'text-[var(--action)]'
                             : selectedBox.status === 'POSSIBLE_UNREAD' || selectedBox.status === 'likely_unread'
                               ? 'text-[#64748b]'
                               : 'text-[#d97706]'
@@ -608,7 +643,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
                     key={s.id}
                     onClick={() => setSelectedShelfCode(s.shelf_code)}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition cursor-pointer ${selectedShelfCode === s.shelf_code
-                        ? 'bg-[var(--brand-tint)] border-[#ffd1b3]'
+                        ? 'bg-[var(--brand-tint)] border-[var(--peach)]'
                         : 'bg-slate-50 border-slate-200/80 hover:bg-slate-100'
                       }`}
                   >

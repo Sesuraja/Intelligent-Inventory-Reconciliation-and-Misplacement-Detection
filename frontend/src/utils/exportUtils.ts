@@ -4,6 +4,12 @@ export const escapeHtml = (v: unknown): string =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+export const sanitizeCsvCell = (v: unknown): string => {
+  const s = String(v ?? '');
+  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
 export const downloadBlobFile = async (url: string, filename: string): Promise<void> => {
   const res = await fetch(url);
   if (!res.ok) {

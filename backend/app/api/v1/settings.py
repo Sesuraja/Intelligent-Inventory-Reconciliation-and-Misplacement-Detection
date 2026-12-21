@@ -85,9 +85,24 @@ async def update_category_settings(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Updates settings for a specific category (admin only), refreshes gateway if needed, and logs audit."""
+    """Updates settings for a specific category (admin only), validates gateway URLs, and logs audit."""
+    caller_role = (current_user.role.role_name if current_user and current_user.role else "").lower()
+    if "admin" not in caller_role:
+        raise HTTPException(status_code=403, detail="Only Administrator can modify system settings")
     if category not in DEFAULT_SETTINGS:
         raise HTTPException(status_code=400, detail=f"Invalid category '{category}'")
+
+    if category == "branding":
+        from urllib.parse import urlparse
+        for url_key in ("gateway_host", "gateway_latest_endpoint", "gateway_history_endpoint"):
+            raw_url = str(body.value.get(url_key) or "").strip()
+            if raw_url and (url_key == "gateway_host" or raw_url.startswith("http")):
+                parsed = urlparse(raw_url)
+                if parsed.scheme not in ("http", "https") or not parsed.hostname:
+                    raise HTTPException(status_code=400, detail=f"Invalid URL scheme or host for '{url_key}'")
+                host_low = parsed.hostname.lower()
+                if host_low in ("169.254.169.254", "metadata.google.internal", "0.0.0.0"):
+                    raise HTTPException(status_code=400, detail=f"Disallowed metadata/wildcard host in '{url_key}'")
 
     setting_key = f"category.{category}"
     setting_row = (
@@ -201,7 +216,7 @@ async def purge_old_database_records(
         .delete(synchronize_session=False)
     )
     deleted["system_events"] = db.query(SystemEvent).filter(SystemEvent.timestamp < cutoff).delete(synchronize_session=False)
-    deleted["audit_logs"] = db.query(AuditLog).filter(AuditLog.timestamp < cutoff).delete(synchronize_session=False)
+    # AuditLog records are immutable compliance logs and are preserved across telemetry purges (S13/F17)
 
     db.commit()
 

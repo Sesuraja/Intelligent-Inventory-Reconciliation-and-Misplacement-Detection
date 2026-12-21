@@ -87,32 +87,45 @@ class DuplicateDetectionEngine:
             .all()
         )
         ant_shelf_map = {
-            a.id: (a.shelf.shelf_code if a.shelf else None)
+            a.id: (a.shelf.shelf_code if a.shelf else None, a.antenna_code)
             for a in db.query(Antenna).all()
         }
-        epc_shelf_reads: Dict[str, Dict[str, List[datetime]]] = defaultdict(lambda: defaultdict(list))
+        epc_shelf_reads: Dict[str, Dict[str, List[RFIDEvent]]] = defaultdict(lambda: defaultdict(list))
         for ev in recent_events:
-            sc = ant_shelf_map.get(ev.antenna_id)
+            sc, _ = ant_shelf_map.get(ev.antenna_id, (None, None))
             if sc:
-                epc_shelf_reads[ev.epc][sc].append(ev.observed_at)
+                epc_shelf_reads[ev.epc][sc].append(ev)
 
-        for epc, shelf_times in epc_shelf_reads.items():
-            if len(shelf_times) >= 2:
-                shelves_sorted = sorted(shelf_times.keys())
-                # Check if reads at different shelves occurred within 5 seconds of each other
-                t_a = max(shelf_times[shelves_sorted[0]])
-                t_b = max(shelf_times[shelves_sorted[1]])
+        for epc, shelf_evs in epc_shelf_reads.items():
+            if len(shelf_evs) >= 2:
+                shelves_sorted = sorted(shelf_evs.keys())
+                evs_a = shelf_evs[shelves_sorted[0]]
+                evs_b = shelf_evs[shelves_sorted[1]]
+                t_a = max(e.observed_at for e in evs_a)
+                t_b = max(e.observed_at for e in evs_b)
                 if abs((t_a - t_b).total_seconds()) <= 5.0:
+                    rssi_a = round(sum(e.rssi_dbm for e in evs_a) / len(evs_a), 1)
+                    rssi_b = round(sum(e.rssi_dbm for e in evs_b) / len(evs_b), 1)
+                    _, ant_a = ant_shelf_map.get(evs_a[0].antenna_id, (None, "N/A"))
+                    _, ant_b = ant_shelf_map.get(evs_b[0].antenna_id, (None, "N/A"))
                     conflicts.append({
                         "epc": epc,
-                        "conflict_type": "SIMULTANEOUS_MULTI_SHELF_READ",
-                        "severity": "HIGH",
+                        "conflict_type": "POSSIBLE_CROSS_READ_OVERLAP",
+                        "severity": "MEDIUM",
                         "primary_sku": inv_by_epc[epc].product.sku if epc in inv_by_epc and inv_by_epc[epc].product else None,
                         "conflicting_sku": None,
                         "expected_shelf": shelves_sorted[0],
                         "conflicting_shelf": shelves_sorted[1],
-                        "reason": f"EPC {epc} detected simultaneously at {shelves_sorted[0]} and {shelves_sorted[1]} within 5s (possible cloned tag or strong cross-read).",
-                        "recommended_action": "Inspect both shelves physically and check antenna TX power / cross-read calibration.",
+                        "evidence": {
+                            "shelf_a": {"shelf": shelves_sorted[0], "antenna": ant_a, "reads": len(evs_a), "avg_rssi_dbm": rssi_a, "last_seen_utc": t_a.isoformat()},
+                            "shelf_b": {"shelf": shelves_sorted[1], "antenna": ant_b, "reads": len(evs_b), "avg_rssi_dbm": rssi_b, "last_seen_utc": t_b.isoformat()},
+                        },
+                        "reason": (
+                            f"Possible antenna overlap / cross-read (not a confirmed clone): EPC {epc} read within 5s at "
+                            f"{shelves_sorted[0]} ({ant_a}, {len(evs_a)} reads, avg {rssi_a} dBm) and "
+                            f"{shelves_sorted[1]} ({ant_b}, {len(evs_b)} reads, avg {rssi_b} dBm)."
+                        ),
+                        "recommended_action": "Verify physical shelf location and check adjacent antenna TX power / overlap.",
                     })
 
         return {

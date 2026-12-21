@@ -57,17 +57,19 @@ class DiscrepancyPredictionEngine:
             )
             missed_read_rate = (unread_or_missing / item_count) if item_count > 0 else 0.0
 
-            # 4. Reader / antenna health & recent RF activity
+            # 4. Reader / antenna health & recent RF activity (from Inventory.last_observed_at — avoids scanning 300k+ RFIDEvent rows)
             antennas = db.query(Antenna).filter(Antenna.shelf_id == shelf.id).all()
-            offline_antennas = 0
-            recent_reads = 0
-            for ant in antennas:
-                if not ant.is_active or (ant.reader and ant.reader.status != "ONLINE"):
-                    offline_antennas += 1
-                recent_reads += db.query(RFIDEvent).filter(
-                    RFIDEvent.antenna_id == ant.id,
-                    RFIDEvent.observed_at >= recent_cutoff
-                ).count()
+            offline_antennas = sum(
+                1 for ant in antennas
+                if not ant.is_active or (ant.reader and ant.reader.status != "ONLINE")
+            )
+            recent_reads = sum(
+                1 for i in items
+                if i.last_observed_at and (
+                    (i.last_observed_at.replace(tzinfo=timezone.utc) if i.last_observed_at.tzinfo is None else i.last_observed_at)
+                    >= recent_cutoff
+                )
+            )
 
             # 5. WMS vs RFID expected location mismatches
             wms_items = db.query(WMSInventory).filter(WMSInventory.expected_shelf_id == shelf.id).all()

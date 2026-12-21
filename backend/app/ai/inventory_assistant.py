@@ -349,7 +349,7 @@ class InventoryAssistantEngine:
             intents_triggered.append("SHELF_LOOKUP")
             risks_by_id = {r["shelf_id"]: r for r in DiscrepancyPredictionEngine.predict_shelf_discrepancy_risks(db)}
             sched_by_id = {s["shelf_id"]: s for s in SmartAuditScheduler.generate_schedule(db)}
-            lines = ["**Shelf Analysis**"]
+            lines = ["**Shelf Analysis (Assigned Inventory & Risk)**"]
             for sh in entities["shelves"][:5]:
                 sh_items = db.query(Inventory).filter(Inventory.expected_location_id == sh.id).all()
                 st_counts = Counter(i.status for i in sh_items)
@@ -357,8 +357,13 @@ class InventoryAssistantEngine:
                 risk = risks_by_id.get(sh.id, {})
                 sched = sched_by_id.get(sh.id, {})
                 ants = [f"**{a.antenna_code}** ({'Active' if a.is_active else 'Inactive'})" for a in sh.antennas]
+                sh_open_discs = db.query(Discrepancy).filter(
+                    Discrepancy.expected_location_id == sh.id,
+                    Discrepancy.status.in_(["NEW", "AI_ANALYZED", "PENDING_VERIFICATION"])
+                ).count()
                 lines.append(
-                    f"- **{sh.shelf_code}** (*{sh.zone.name if sh.zone else 'Unassigned'}*) currently holds **{len(sh_items)} of {sh.capacity}** items ({st_str}).\n"
+                    f"- **{sh.shelf_code}** (*{sh.zone.name if sh.zone else 'Unassigned'}*) has **{len(sh_items)}** assigned item(s) vs **{sh.capacity}** capacity ({st_str}).\n"
+                    f"  - Open discrepancies on this shelf: **{sh_open_discs}**\n"
                     f"  - Discrepancy risk: **{risk.get('risk_level', 'N/A')}** (**{risk.get('risk_score', 0)}/100**) — {', '.join(risk.get('signals', ['Stable'])[:2])}\n"
                     f"  - Recommended audit: **{str(sched.get('recommended_window', 'N/A')).replace('_', ' ')}**\n"
                     f"  - Antennas: {', '.join(ants) or 'None'}"
@@ -467,14 +472,16 @@ class InventoryAssistantEngine:
             else:
                 sections.append("**Read-Reliability Check**\nAll tracked RFID items are being read normally — **0** items are missing or unread.")
 
-        if any(k in q for k in ("discrepanc", "exception", "verif", "root cause", "fault")) and not is_summary:
+        if any(k in q for k in ("discrepanc", "exception", "verif", "root cause", "fault")) and not is_summary and not entities["shelves"]:
             intents_triggered.append("DISCREPANCIES")
             open_discs = db.query(Discrepancy).filter(
                 Discrepancy.status.in_(["NEW", "AI_ANALYZED", "PENDING_VERIFICATION"])
             ).order_by(Discrepancy.created_at.desc()).all()
             if open_discs:
-                lines = [f"**Open Discrepancies ({len(open_discs)})**\nThere are **{len(open_discs)}** open discrepancy(ies) that need verification:"]
-                for d in open_discs[:10]:
+                shown = open_discs[:10]
+                trunc_note = f" (showing first {len(shown)} of {len(open_discs)})" if len(open_discs) > len(shown) else ""
+                lines = [f"**Open Discrepancies ({len(open_discs)})**{trunc_note}\nThere are **{len(open_discs)}** open discrepancy(ies) awaiting verification:"]
+                for d in shown:
                     exp = d.expected_shelf.shelf_code if d.expected_shelf else "UNKNOWN"
                     obs = d.observed_shelf.shelf_code if d.observed_shelf else "None"
                     cause_txt = str(d.root_cause or "Pending Analysis").replace("_", " ").title()

@@ -44,7 +44,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
 
   useEffect(() => {
     loadExceptions(false);
-    const timer = setInterval(() => loadExceptions(true), 5000);
+    const timer = setInterval(() => loadExceptions(true), 15000);
     const unsub = subscribeRealtimeSync(() => loadExceptions(true));
     return () => {
       clearInterval(timer);
@@ -111,7 +111,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
             aria-pressed={activeSubView === 'ground-truth'}
             onClick={() => handleSubNav('ground-truth', 'exceptions-ground-truth')}
           >
-            <Layers className="w-3.5 h-3.5 text-[#ff5500]" />
+            <Layers className="w-3.5 h-3.5 text-[var(--action)]" />
             <span>Session & Ground Truth</span>
           </button>
 
@@ -127,7 +127,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
             aria-pressed={activeSubView === 'intelligence'}
             onClick={() => handleSubNav('intelligence', 'exceptions-intelligence')}
           >
-            <Brain className="w-3.5 h-3.5 text-[#ff5500]" />
+            <Brain className="w-3.5 h-3.5 text-[var(--action)]" />
             <span>AI Intelligence</span>
           </button>
         </div>

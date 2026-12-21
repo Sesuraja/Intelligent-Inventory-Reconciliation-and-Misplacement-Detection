@@ -59,7 +59,7 @@ const FormattedAssistantText: React.FC<{ text: string }> = ({ text }) => {
         if (topBullet) {
           return (
             <div key={idx} className="pl-1 flex items-start space-x-1.5">
-              <span className="text-[#ff5500] font-bold mt-0.5">•</span>
+              <span className="text-[var(--action)] font-bold mt-0.5">•</span>
               <span>{renderInlineFormatting(topBullet[1])}</span>
             </div>
           );
@@ -125,7 +125,7 @@ export const AIAssistantDrawer: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center space-x-2 px-4 py-2.5 rounded-full bg-[#ff5500] text-white text-xs font-bold shadow-lg hover:bg-[#e04b00] cursor-pointer transition-transform hover:scale-105"
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center space-x-2 px-4 py-2.5 rounded-full bg-[var(--action)] text-white text-xs font-bold shadow-lg hover:bg-[var(--action-hover)] cursor-pointer transition-transform hover:scale-105"
           title="Open AI Inventory Assistant"
         >
           <Sparkles className="w-4 h-4" />
@@ -137,7 +137,7 @@ export const AIAssistantDrawer: React.FC = () => {
         <div className="fixed bottom-5 right-5 z-50 w-[400px] max-w-[calc(100vw-2rem)] h-[540px] max-h-[calc(100vh-3rem)] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
           <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <Bot className="w-4 h-4 text-[#ff5500]" />
+              <Bot className="w-4 h-4 text-[var(--action)]" />
               <span className="text-xs font-bold">AI Inventory Assistant</span>
             </div>
             <button
@@ -159,7 +159,7 @@ export const AIAssistantDrawer: React.FC = () => {
                 <div
                   className={`max-w-[90%] rounded-xl px-3 py-2.5 ${
                     msg.role === 'user'
-                      ? 'bg-[#ff5500] text-white text-xs'
+                      ? 'bg-[var(--action)] text-white text-xs'
                       : 'bg-white border border-slate-200 text-slate-800 shadow-xs'
                   }`}
                 >
@@ -177,7 +177,7 @@ export const AIAssistantDrawer: React.FC = () => {
                         key={f}
                         type="button"
                         onClick={() => sendQuestion(f)}
-                        className="text-[11px] px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-[#ff5500] hover:text-[#ff5500] cursor-pointer"
+                        className="text-[11px] px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-[var(--action)] hover:text-[var(--action)] cursor-pointer"
                       >
                         {f}
                       </button>
@@ -199,7 +199,7 @@ export const AIAssistantDrawer: React.FC = () => {
                       key={p}
                       type="button"
                       onClick={() => sendQuestion(p)}
-                      className="text-[11px] text-left px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-[#ff5500] hover:text-[#ff5500] cursor-pointer"
+                      className="text-[11px] text-left px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-[var(--action)] hover:text-[var(--action)] cursor-pointer"
                     >
                       {p}
                     </button>
@@ -226,12 +226,12 @@ export const AIAssistantDrawer: React.FC = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask anything about your warehouse..."
-              className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-[#ff5500]"
+              className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-[var(--action)]"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="p-2 rounded-lg bg-[#ff5500] text-white hover:bg-[#e04b00] disabled:opacity-50 cursor-pointer"
+              className="p-2 rounded-lg bg-[var(--action)] text-white hover:bg-[var(--action-hover)] disabled:opacity-50 cursor-pointer"
               aria-label="Send question"
             >
               <Send className="w-3.5 h-3.5" />

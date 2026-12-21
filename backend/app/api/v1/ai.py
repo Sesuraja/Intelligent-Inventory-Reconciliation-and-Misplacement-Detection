@@ -256,7 +256,7 @@ def get_cycle_counting_priorities(db: Session = Depends(get_db)):
             misplaced_count=misplaced_cnt,
             total_shelf_value=total_val,
             items_count=len(items),
-            days_since_last_audit=days_since
+            days_since_last_audit=days_since if days_since is not None else 30
         )
         rec["last_audit_date"] = last_audit_iso
         results.append(CycleCountingRecommendation(**rec))
@@ -592,9 +592,58 @@ def get_model_evaluation(db: Session = Depends(get_db)):
 
 @router.get("/scored-events")
 def get_all_scored_events(db: Session = Depends(get_db)):
-    """Returns standardized scored event JSON for all registered items."""
-    items = db.query(Inventory).all()
-    return [get_scored_event_json(i.epc, db) for i in items]
+    """Returns standardized scored event JSON for all registered items in a single eager-loaded pass."""
+    from sqlalchemy.orm import joinedload
+    from datetime import datetime, timezone
+
+    items = (
+        db.query(Inventory)
+        .options(
+            joinedload(Inventory.expected_shelf),
+            joinedload(Inventory.observed_shelf),
+            joinedload(Inventory.product),
+            joinedload(Inventory.tag),
+        )
+        .all()
+    )
+    now_iso = datetime.now(timezone.utc).isoformat()
+    results = []
+    for item in items:
+        exp_code = item.expected_shelf.shelf_code if item.expected_shelf else "UNKNOWN"
+        obs_code = item.observed_shelf.shelf_code if item.observed_shelf else None
+
+        if item.status == "IN_PLACE":
+            results.append({
+                "epc": item.epc,
+                "predicted_state": "present_ok",
+                "score": round(float(item.confidence or 1.0), 3),
+                "root_cause": {"label": "NONE", "probs": {}},
+                "candidate_zones": [{"shelf_code": exp_code, "probability": round(float(item.confidence or 1.0), 2)}],
+                "timestamp": now_iso,
+            })
+            continue
+
+        pkg_class = item.tag.packaging_class if (item.tag and item.tag.packaging_class) else "CARDBOARD"
+        rc = root_cause_model.explain_discrepancy(
+            epc=item.epc,
+            discrepancy_type=item.status,
+            expected_shelf=exp_code,
+            observed_shelf=obs_code,
+            packaging_class=pkg_class,
+        )
+        dest = destination_engine.infer_destination(epc=item.epc, expected_shelf=exp_code)
+        results.append({
+            "epc": item.epc,
+            "predicted_state": "likely_unread" if item.status == "POSSIBLE_UNREAD" else "likely_absent_or_misplaced",
+            "score": round(float(item.confidence or 0.0), 3),
+            "root_cause": {
+                "label": rc["predicted_cause"],
+                "probs": rc.get("class_probabilities", {}),
+            },
+            "candidate_zones": dest.get("candidate_locations", []),
+            "timestamp": now_iso,
+        })
+    return results
 
 
 @router.get("/discrepancy-prediction")

@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 from typing import Any, Dict, List, Optional
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from app.core.database import get_db
 from app.api.v1.auth import get_current_user
@@ -53,10 +53,9 @@ def _build_ai_evidence(
 ) -> List[str]:
     """Combines per-EPC RF telemetry with stored model evidence so each discrepancy is distinct."""
     lines: List[str] = []
-    if stats and stats.get("reads"):
-        avg_rssi = round(stats["avg_rssi"], 1) if stats.get("avg_rssi") is not None else "—"
+    if stats and stats.get("last_observed_at"):
         lines.append(
-            f"EPC {d.epc}: {stats['reads']} RF read(s), avg RSSI {avg_rssi} dBm — expected {exp_code}, observed {obs_code or 'Unread'}"
+            f"EPC {d.epc}: last observed at {stats['last_observed_at']} — expected {exp_code}, observed {obs_code or 'Unread'}"
         )
     else:
         lines.append(
@@ -97,21 +96,6 @@ def get_exceptions(
         query = query.filter(Discrepancy.discrepancy_type == type)
 
     exceptions = query.order_by(Discrepancy.id.desc()).all()
-    epcs = list({d.epc for d in exceptions if d.epc})
-    rf_stats: Dict[str, Dict[str, Any]] = {}
-    if epcs:
-        rows = (
-            db.query(
-                RFIDEvent.epc,
-                func.count(RFIDEvent.id),
-                func.avg(RFIDEvent.rssi_dbm),
-            )
-            .filter(RFIDEvent.epc.in_(epcs))
-            .group_by(RFIDEvent.epc)
-            .all()
-        )
-        for epc_val, cnt, avg_rssi in rows:
-            rf_stats[epc_val] = {"reads": cnt, "avg_rssi": avg_rssi}
 
     results = []
 
@@ -126,6 +110,11 @@ def get_exceptions(
             continue
 
         ai_pred = d.ai_predictions[-1] if d.ai_predictions else None
+        stats = (
+            {"last_observed_at": inv.last_observed_at.isoformat()}
+            if (inv and inv.last_observed_at)
+            else None
+        )
 
         results.append(DiscrepancyResponse(
             id=d.id,
@@ -149,7 +138,7 @@ def get_exceptions(
             verification_required=d.verification_required,
             created_at=d.created_at,
             resolved_at=d.resolved_at,
-            ai_evidence=_build_ai_evidence(d, exp_code, obs_code, ai_pred, rf_stats.get(d.epc)),
+            ai_evidence=_build_ai_evidence(d, exp_code, obs_code, ai_pred, stats),
             recommended_action=ai_pred.recommended_action if ai_pred else "VERIFY_PHYSICAL_LOCATION",
             candidate_locations=[
                 {"shelf_code": obs_code or "SHELF_C", "probability": round(d.confidence, 2)},

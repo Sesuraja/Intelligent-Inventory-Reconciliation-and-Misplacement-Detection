@@ -21,7 +21,7 @@ class SmartAuditScheduler:
     version = "audit-scheduler-v1.0"
 
     @classmethod
-    def get_days_since_last_audit(cls, db: Session, shelf: Shelf) -> tuple[int, Optional[str]]:
+    def get_days_since_last_audit(cls, db: Session, shelf: Shelf) -> tuple[Optional[int], Optional[str]]:
         now = datetime.now(timezone.utc)
         latest_dt: Optional[datetime] = None
 
@@ -44,18 +44,9 @@ class SmartAuditScheduler:
             if latest_dt is None or last_verif.timestamp > latest_dt:
                 latest_dt = last_verif.timestamp
 
+        # Do NOT fall back to Inventory.last_reconciled_at (automated reconciliation is not a physical audit)
         if latest_dt is None:
-            last_inv = (
-                db.query(Inventory)
-                .filter(Inventory.expected_location_id == shelf.id, Inventory.last_reconciled_at.isnot(None))
-                .order_by(Inventory.last_reconciled_at.desc())
-                .first()
-            )
-            if last_inv and last_inv.last_reconciled_at:
-                latest_dt = last_inv.last_reconciled_at
-
-        if latest_dt is None:
-            return 30, None
+            return None, None
 
         if latest_dt.tzinfo is None:
             latest_dt = latest_dt.replace(tzinfo=timezone.utc)
@@ -90,7 +81,8 @@ class SmartAuditScheduler:
             days_since, last_audit_iso = cls.get_days_since_last_audit(db, shelf)
             upcoming_orders = pending_by_shelf.get(shelf.id, [])
 
-            staleness_boost = min(30.0, days_since * 1.2)
+            effective_days = days_since if days_since is not None else 30
+            staleness_boost = min(30.0, effective_days * 1.2)
             order_boost = 15.0 if upcoming_orders else 0.0
             urgency_score = round(min(100.0, (r["risk_score"] * 0.65) + staleness_boost + order_boost), 1)
 
@@ -98,13 +90,13 @@ class SmartAuditScheduler:
                 recommended_window = "TODAY"
             elif upcoming_orders and urgency_score >= 35.0:
                 recommended_window = "BEFORE_NEXT_SHIPMENT"
-            elif urgency_score >= 35.0 or days_since >= 14:
+            elif urgency_score >= 35.0 or effective_days >= 14:
                 recommended_window = "THIS_WEEK"
             else:
                 recommended_window = "ROUTINE"
 
             reasons = list(r["signals"])
-            reasons.append(f"{days_since} day(s) since last audit")
+            reasons.append("Never physically audited" if days_since is None else f"{days_since} day(s) since last physical audit")
             if upcoming_orders:
                 reasons.append(f"Upcoming order(s): {', '.join(upcoming_orders[:2])}")
 

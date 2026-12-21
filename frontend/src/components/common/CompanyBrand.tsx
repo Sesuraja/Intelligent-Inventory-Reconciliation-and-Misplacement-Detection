@@ -32,12 +32,13 @@ export function CompanyBrand() {
   const { settings } = useAppSettings();
   const [failedLogo, setFailedLogo] = useState('');
   const brand = settings.brandName?.trim() || '';
-  const company = settings.companyName?.trim() || brand || 'AIoT Warehouse';
+  const company = settings.companyName?.trim() || '';
+  const title = brand || company;
   const logoUrl = settings.logoUrl?.trim() || '';
   const detail = [
-    brand && brand.toLowerCase() !== company.toLowerCase() ? brand : '',
+    brand && company && brand.toLowerCase() !== company.toLowerCase() ? company : '',
     settings.brandSubtitle?.trim(),
-  ].filter(Boolean).join(' · ') || 'Intelligent Inventory';
+  ].filter(Boolean).join(' · ');
 
   const showCustomImage = Boolean(logoUrl && failedLogo !== logoUrl);
 
@@ -48,10 +49,12 @@ export function CompanyBrand() {
           ? <img src={logoUrl} alt="" onError={() => setFailedLogo(logoUrl)} />
           : <OrangeWarehouseMark />}
       </span>
-      <span className="company-brand-type">
-        <strong title={company}>{company}</strong>
-        <small title={detail}>{detail}</small>
-      </span>
+      {(title || detail) && (
+        <span className="company-brand-type">
+          {title && <strong title={title}>{title}</strong>}
+          {detail && <small title={detail}>{detail}</small>}
+        </span>
+      )}
     </span>
   );
 }

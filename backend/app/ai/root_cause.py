@@ -222,17 +222,19 @@ class RootCauseModel:
                 action = f"MANUAL_RESCAN_REQUIRED_{cand_str or expected_shelf}"
 
         else:
-            # LIKELY_MISSING
-            cause = "PHYSICAL_RELOCATION"
-            confidence = 0.86
-            class_probs["physical_relocation"] = 0.86
-            class_probs["rf_shadowing"] = 0.08
+            # LIKELY_MISSING with zero positive detections on any other antenna:
+            # Never infer physical relocation solely from absence of reads (F04).
+            cause = "UNKNOWN"
+            confidence = 0.45
+            class_probs["unknown"] = 0.45
+            class_probs["rf_shadowing"] = 0.30
+            class_probs["physical_relocation"] = 0.25
             evidence = [
-                f"Zero RF detections on expected shelf {expected_shelf}",
-                "No detections logged across any other warehouse antennas",
-                "Reader health is 100% nominal; missed-read probability is low"
+                f"Zero RF detections on expected shelf {expected_shelf} and no detections on other antennas",
+                "Absence of reads alone is insufficient to confirm physical relocation vs. RF shadowing",
+                "Manual physical check or handheld rescan required before any inventory adjustment"
             ]
-            action = f"DISPATCH_CYCLE_COUNT_CHECK_AT_{expected_shelf}"
+            action = f"MANUAL_RESCAN_REQUIRED_AT_{expected_shelf}"
 
         # Feature importance / SHAP attribution factors
         feat_names = [

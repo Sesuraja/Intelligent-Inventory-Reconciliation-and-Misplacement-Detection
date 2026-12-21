@@ -253,11 +253,11 @@ export const api = {
   getDemandForecast: () => fetchJSON<DemandForecastItem[]>('/ai/demand-forecast'),
   getCycleCountingPriorities: () => fetchJSON<CycleCountingItem[]>('/ai/cycle-counting'),
   getMisplacementDestination: (epc: string) => fetchJSON<any>(`/ai/destination/${encodeURIComponent(epc)}`),
-  getScoredEvents: () => fetchJSON<any[]>('/ai/scored-events'),
-  getDiscrepancyPrediction: () => fetchJSON<any[]>('/ai/discrepancy-prediction'),
-  getDuplicateDetection: () => fetchJSON<any>('/ai/duplicate-detection'),
-  getMovementPatterns: () => fetchJSON<any>('/ai/movement-patterns'),
-  getAuditSchedule: () => fetchJSON<any[]>('/ai/audit-schedule'),
+  getScoredEvents: () => fetchCachedJSON<any[]>('/ai/scored-events', 10000),
+  getDiscrepancyPrediction: () => fetchCachedJSON<any[]>('/ai/discrepancy-prediction', 10000),
+  getDuplicateDetection: () => fetchCachedJSON<any>('/ai/duplicate-detection', 10000),
+  getMovementPatterns: () => fetchCachedJSON<any>('/ai/movement-patterns', 10000),
+  getAuditSchedule: () => fetchCachedJSON<any[]>('/ai/audit-schedule', 10000),
   getSearchIntelligence: (query: string, limit: number = 10) =>
     fetchJSON<any>(`/ai/search-intelligence?q=${encodeURIComponent(query)}&limit=${limit}`),
   queryAIAssistant: (question: string) =>

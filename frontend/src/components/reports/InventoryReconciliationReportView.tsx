@@ -135,8 +135,13 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
     );
   });
 
+  const isActivelyObserved = (r: any) =>
+    Boolean(r.observed_shelf && r.observed_shelf !== 'N/A' && r.observed_shelf !== 'Unread') &&
+    r.status !== 'LIKELY_MISSING' &&
+    r.status !== 'POSSIBLE_UNREAD';
+
   const totalExpected = accuracyStats?.total_tracked_epcs ?? reconciliationRows.length;
-  const observedCount = reconciliationRows.filter((r) => r.observed_shelf && r.observed_shelf !== 'N/A').length;
+  const observedCount = reconciliationRows.filter(isActivelyObserved).length;
   const inPlaceCount = accuracyStats?.metrics_breakdown?.in_place ?? reconciliationRows.filter((r) => r.status === 'IN_PLACE').length;
   const misplacedCount = accuracyStats?.metrics_breakdown?.misplaced ?? reconciliationRows.filter((r) => r.status === 'MISPLACED').length;
   const reconciliationRate = accuracyStats?.overall_accuracy_percentage ?? (totalExpected > 0 ? Math.round((inPlaceCount / totalExpected) * 1000) / 10 : 0);
@@ -153,7 +158,7 @@ export const InventoryReconciliationReportView: React.FC<InventoryReconciliation
   const shelfStats = shelfCodes.map((code) => ({
     code,
     expected: reconciliationRows.filter((r) => r.expected_shelf === code).length,
-    observed: reconciliationRows.filter((r) => r.observed_shelf === code).length,
+    observed: reconciliationRows.filter((r) => r.observed_shelf === code && isActivelyObserved(r)).length,
     inPlace: reconciliationRows.filter((r) => r.expected_shelf === code && r.status === 'IN_PLACE').length
   }));
   const maxShelfCount = Math.max(1, ...shelfStats.flatMap((s) => [s.expected, s.observed]));

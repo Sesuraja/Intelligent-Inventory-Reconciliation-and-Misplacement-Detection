@@ -82,6 +82,10 @@ class SearchIntelligenceEngine:
                 for sc, rssis in shelf_rssi.items()
             }
 
+            # Include observed_shelf if present and not already in recent_detections
+            if observed_code and observed_code != "UNKNOWN" and observed_code not in recent_detections:
+                recent_detections[observed_code] = -52.0
+
             # Gather neighbor/recent movement shelves
             movements = (
                 db.query(InventoryMovement)
@@ -120,6 +124,7 @@ class SearchIntelligenceEngine:
                     "read_count": len(shelf_rssi.get(sc, [])),
                 })
 
+            has_rf_evidence = bool(recent_detections or neighbor_shelves or observed_code)
             results.append({
                 "epc": item.epc,
                 "sku": item.product.sku if item.product else None,
@@ -128,6 +133,8 @@ class SearchIntelligenceEngine:
                 "expected_shelf": expected_code,
                 "observed_shelf": observed_code,
                 "last_observed_at": item.last_observed_at.isoformat() if item.last_observed_at else None,
+                "evidence_status": "SUFFICIENT_EVIDENCE" if has_rf_evidence else "INSUFFICIENT_EVIDENCE",
+                "note": None if has_rf_evidence else "No recent RF reads available — suggest manual rescan.",
                 "candidate_locations": formatted_candidates,
             })
 
