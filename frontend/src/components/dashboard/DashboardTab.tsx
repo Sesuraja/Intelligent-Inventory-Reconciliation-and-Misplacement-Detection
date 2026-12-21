@@ -80,11 +80,11 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
 
   const review = hasModuleAccess('exceptions');
   const metrics = [
-    { label: 'Registered Tags', count: kpis.total_tags, detail: kpis.total_products + ' Master SKUs', icon: Package, iconColor: '', barColor: themeColor },
-    { label: 'In Place', count: kpis.correctly_located, detail: 'On expected shelf', icon: CheckCircle2, iconColor: '', barColor: gc.in_place },
-    { label: 'Misplaced', count: kpis.misplaced, detail: 'Wrong shelf detected', icon: MapPin, iconColor: '', barColor: gc.misplaced, filter: 'MISPLACED' },
-    { label: 'Likely Missing', count: kpis.likely_missing, detail: 'Awaiting check', icon: Search, iconColor: '', barColor: gc.missing, filter: 'LIKELY_MISSING' },
-    { label: 'Ambiguous', count: kpis.ambiguous, detail: 'Conflicting reads', icon: GitBranch, iconColor: '', barColor: gc.ambiguous, filter: 'AMBIGUOUS' },
+    { label: 'Expected', count: kpis.total_tags, icon: Package, iconColor: '', barColor: themeColor },
+    { label: 'Detected & In Place', count: kpis.correctly_located, icon: CheckCircle2, iconColor: '', barColor: gc.in_place },
+    { label: 'Misplaced', count: kpis.misplaced, icon: MapPin, iconColor: '', barColor: gc.misplaced, filter: 'MISPLACED' },
+    { label: 'Missing', count: kpis.likely_missing, icon: Search, iconColor: '', barColor: gc.missing, filter: 'LIKELY_MISSING' },
+    { label: 'Ambiguous', count: kpis.ambiguous, icon: GitBranch, iconColor: '', barColor: gc.ambiguous, filter: 'AMBIGUOUS' },
   ];
 
   const distribution = status_distribution.map((item) => ({
@@ -97,13 +97,14 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
     <div className="space-y-5">
       {/* WareSync KPI Strip with Color-Matched 5-Bar Mini Graphics */}
       <div className="kpi-strip">
-        {metrics.map(({ label, count, detail, icon: Icon, iconColor, barColor, filter }, idx) => {
+        {metrics.map(({ label, count, icon: Icon, iconColor, barColor, filter }, idx) => {
           const bars = miniBarShapes[idx % miniBarShapes.length];
           const content = (
             <>
               <span className="metric-head">
                 <Icon size={15} className={iconColor} style={{ color: barColor }} />
                 <span>{label}</span>
+                {filter && review && <ArrowUpRight size={13} className="ml-auto" style={{ color: barColor }} />}
               </span>
               <div className="flex items-end justify-between gap-3">
                 <strong>{count.toLocaleString()}</strong>
@@ -113,10 +114,6 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                   ))}
                 </div>
               </div>
-              <small className="flex items-center justify-between gap-1">
-                <span>{detail}</span>
-                {filter && review && <ArrowUpRight size={13} style={{ color: barColor }} />}
-              </small>
             </>
           );
           return filter && review ? (
@@ -212,7 +209,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
             {distribution.map((d) => (
               <li key={d.name} className="flex items-center gap-2.5 text-[13px] font-medium text-[#3f3b36]">
                 <i className="chart-dot" style={{ background: d.color }} />
-                <span>{d.name === 'Correctly Located' ? 'In Place' : d.name}</span>
+                <span>{d.name === 'Correctly Located' ? 'Detected & In Place' : (d.name === 'Likely Missing' ? 'Missing' : d.name)}</span>
                 <strong className="ml-auto font-semibold tabular-nums text-[#222222]">{d.count}</strong>
               </li>
             ))}
@@ -258,7 +255,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
             </div>
           </div>
           <div className="chart-key mb-3">
-            <span><i className="chart-dot" style={{ background: gc.in_place }} />In Place</span>
+            <span><i className="chart-dot" style={{ background: gc.in_place }} />Detected &amp; In Place</span>
             <span><i className="chart-dot" style={{ background: gc.misplaced }} />Misplaced</span>
             <span><i className="chart-dot" style={{ background: gc.missing }} />Missing</span>
             <span><i className="chart-dot" style={{ background: gc.ambiguous }} />Ambiguous</span>
@@ -275,7 +272,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                     cursor={{ fill: '#faf8f4' }}
                     labelFormatter={(lbl) => (lbl === 'Current' ? 'Current (Live)' : `Hour: ${lbl}`)}
                   />
-                  <Bar dataKey="in_place" name="In place" fill={gc.in_place} maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="in_place" name="Detected & In Place" fill={gc.in_place} maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   <Bar dataKey="misplaced" name="Misplaced" fill={gc.misplaced} maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   <Bar dataKey="missing" name="Missing" fill={gc.missing} maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   <Bar dataKey="ambiguous" name="Ambiguous" fill={gc.ambiguous} maxBarSize={18} radius={[4, 4, 0, 0]} isAnimationActive={false} />
@@ -292,7 +289,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                   <Line
                     type="monotone"
                     dataKey="in_place"
-                    name="In place"
+                    name="Detected & In Place"
                     stroke={gc.in_place}
                     strokeWidth={2}
                     dot={{ r: 3.5, fill: '#ffffff', stroke: gc.in_place, strokeWidth: 2 }}
@@ -391,7 +388,7 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900">
                       <Bell size={14} className="text-amber-600 shrink-0" />
-                      <span>Likely Missing Stock</span>
+                      <span>Missing Stock</span>
                     </span>
                     <span className="font-mono text-xs font-bold text-amber-800">{kpis.likely_missing}</span>
                   </div>

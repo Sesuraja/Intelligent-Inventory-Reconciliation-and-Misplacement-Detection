@@ -3,10 +3,10 @@ import type { LucideIcon } from 'lucide-react';
 
 type Badge = [label: string, tone: string, icon: LucideIcon];
 const states: Record<string, Badge> = {
-  IN_PLACE: ['In place', 'ok', CheckCircle2],
-  PRESENT_OK: ['In place', 'ok', CheckCircle2],
+  IN_PLACE: ['Detected & In Place', 'ok', CheckCircle2],
+  PRESENT_OK: ['Detected & In Place', 'ok', CheckCircle2],
   MISPLACED: ['Misplaced', 'warn', MapPin],
-  LIKELY_MISSING: ['Likely missing', 'danger', Search],
+  LIKELY_MISSING: ['Missing', 'danger', Search],
   LIKELY_ABSENT_OR_MISPLACED: ['Review location', 'warn', MapPin],
   POSSIBLE_UNREAD: ['Possible unread', 'hardware', Radio],
   LIKELY_UNREAD: ['Possible unread', 'hardware', Radio],

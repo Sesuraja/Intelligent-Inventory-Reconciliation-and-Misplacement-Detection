@@ -265,7 +265,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
             className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
           >
             <option value="ALL">All Boxes ({counts.total})</option>
-            <option value="IN_PLACE">In Place ({counts.inPlace})</option>
+            <option value="IN_PLACE">Detected &amp; In Place ({counts.inPlace})</option>
             <option value="MISPLACED">Misplaced ({counts.misplaced})</option>
             <option value="AMBIGUOUS">Ambiguous ({counts.ambiguous})</option>
             <option value="LIKELY_MISSING">Missing ({counts.missing})</option>
@@ -295,7 +295,7 @@ export const Warehouse3DView: React.FC<Warehouse3DViewProps> = ({
             <div className="flex flex-wrap items-center gap-2.5 text-[13px] font-medium">
               <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#e7f7ee] border border-[#8ce0b3] text-[#047857]">
                 <span className="w-2 h-2 rounded-full bg-[#0fbc5f] animate-pulse" />
-                <span>In Place ({counts.inPlace})</span>
+                <span>Detected &amp; In Place ({counts.inPlace})</span>
               </span>
               <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#fef2f2] border border-[#fca5a5] text-[#dc2626]">
                 <span className="w-2 h-2 rounded-full bg-[#dc2626] animate-ping" />

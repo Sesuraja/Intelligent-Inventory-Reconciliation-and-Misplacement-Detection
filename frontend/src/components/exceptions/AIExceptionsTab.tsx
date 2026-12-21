@@ -3,7 +3,8 @@ import {
   AlertTriangle,
   ShieldCheck,
   Layers,
-  Bell
+  Bell,
+  Brain
 } from 'lucide-react';
 import { DiscrepancyItem, ShelfItem } from '../../types';
 import { api, subscribeRealtimeSync } from '../../services/api';
@@ -11,6 +12,7 @@ import { DiscrepanciesListView } from './DiscrepanciesListView';
 import { VerificationActionsView } from './VerificationActionsView';
 import { SessionGroundTruthView } from './SessionGroundTruthView';
 import { AlertsManagementView } from '../monitoring/AlertsManagementView';
+import { AIIntelligenceView } from './AIIntelligenceView';
 import { VerificationModal } from './VerificationModal';
 import { HandheldBatchModal } from './HandheldBatchModal';
 
@@ -32,7 +34,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
   const [exceptions, setExceptions] = useState<DiscrepancyItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedException, setSelectedException] = useState<DiscrepancyItem | null>(null);
-  const [activeSubView, setActiveSubView] = useState<'discrepancies' | 'actions' | 'ground-truth' | 'alerts'>('discrepancies');
+  const [activeSubView, setActiveSubView] = useState<'discrepancies' | 'actions' | 'ground-truth' | 'alerts' | 'intelligence'>('discrepancies');
 
   const [loadError, setLoadError] = useState(false);
 
@@ -54,6 +56,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
     if (subPage === 'exceptions-actions') setActiveSubView('actions');
     else if (subPage === 'exceptions-ground-truth') setActiveSubView('ground-truth');
     else if (subPage === 'exceptions-alerts') setActiveSubView('alerts');
+    else if (subPage === 'exceptions-intelligence') setActiveSubView('intelligence');
     else if (subPage === 'exceptions-discrepancies') setActiveSubView('discrepancies');
   }, [subPage]);
 
@@ -78,7 +81,7 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
     }
   };
 
-  const handleSubNav = (view: 'discrepancies' | 'actions' | 'ground-truth' | 'alerts', id: string) => {
+  const handleSubNav = (view: 'discrepancies' | 'actions' | 'ground-truth' | 'alerts' | 'intelligence', id: string) => {
     setActiveSubView(view);
     onNavigateSubPage?.(id);
   };
@@ -118,6 +121,14 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
           >
             <Bell className="w-3.5 h-3.5 text-rose-600" />
             <span>Alerts &amp; Faults</span>
+          </button>
+
+          <button
+            aria-pressed={activeSubView === 'intelligence'}
+            onClick={() => handleSubNav('intelligence', 'exceptions-intelligence')}
+          >
+            <Brain className="w-3.5 h-3.5 text-[#ff5500]" />
+            <span>AI Intelligence</span>
           </button>
         </div>
 
@@ -167,6 +178,10 @@ export const AIExceptionsTab: React.FC<AIExceptionsTabProps> = ({
 
       {activeSubView === 'alerts' && (
         <AlertsManagementView />
+      )}
+
+      {activeSubView === 'intelligence' && (
+        <AIIntelligenceView />
       )}
 
       {/* Verification Modal */}

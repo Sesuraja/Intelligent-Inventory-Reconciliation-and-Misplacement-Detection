@@ -77,7 +77,7 @@ const FONT_THEMES = [
 const GRAPH_COLOR_PRESETS: { id: string; label: string; colors: GraphColorPalette }[] = [
   {
     id: 'classic',
-    label: 'AIoT Orange',
+    label: 'Default Orange',
     colors: {
       expected: '#ff5500',
       observed: '#f59e0b',
@@ -145,7 +145,7 @@ const GRAPH_COLOR_PRESETS: { id: string; label: string; colors: GraphColorPalett
 const GRAPH_COLOR_FIELDS: { key: keyof GraphColorPalette; label: string }[] = [
   { key: 'expected', label: 'Expected' },
   { key: 'observed', label: 'Observed' },
-  { key: 'in_place', label: 'In Place' },
+  { key: 'in_place', label: 'Detected & In Place' },
   { key: 'misplaced', label: 'Misplaced' },
   { key: 'missing', label: 'Missing' },
   { key: 'ambiguous', label: 'Ambiguous' },
@@ -204,37 +204,37 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
       const handleThemeColorChange = (nextHex: string) => {
-    setThemeColor(nextHex);
-    updateSettings({ themeColor: nextHex });
-    api.updateSettingsCategory('branding', {
-      category: 'branding',
-      admin_user: settings.currentUser?.name || 'Admin',
-      value: {
-        company_name: companyName.trim(),
-        brand_name: brandName.trim(),
-        brand_subtitle: brandSubtitle.trim(),
-        facility_code: facilityCode.trim(),
-        logo_data_url: logoUrl,
-        gateway_host: gatewayHost.trim(),
-        gateway_latest_endpoint: latestEndpoint.trim(),
-        gateway_history_endpoint: historyEndpoint.trim(),
-        polling_interval_ms: Number(pollingIntervalMs) || 5000,
-        theme_color: nextHex,
-        font_family: fontFamily,
-        graph_preset: graphPreset,
-        graph_colors: graphColors,
-        alert_sound_mode: alertSoundMode,
-        alert_voice_gender: alertVoiceGender,
-        alert_voice_name: alertVoiceName,
-        voice_critical_enabled: voiceCriticalEnabled,
-        voice_warning_enabled: voiceWarningEnabled,
-        voice_normal_enabled: voiceNormalEnabled,
-        voice_repeat_controlled: voiceRepeatControlled,
-      }
-    }).catch(() => {});
-  };
+        setThemeColor(nextHex);
+        updateSettings({ themeColor: nextHex });
+        api.updateSettingsCategory('branding', {
+          category: 'branding',
+          admin_user: settings.currentUser?.name || 'Admin',
+          value: {
+            company_name: companyName.trim(),
+            brand_name: brandName.trim(),
+            brand_subtitle: brandSubtitle.trim(),
+            facility_code: facilityCode.trim(),
+            logo_data_url: logoUrl,
+            gateway_host: gatewayHost.trim(),
+            gateway_latest_endpoint: latestEndpoint.trim(),
+            gateway_history_endpoint: historyEndpoint.trim(),
+            polling_interval_ms: Number(pollingIntervalMs) || 5000,
+            theme_color: nextHex,
+            font_family: fontFamily,
+            graph_preset: graphPreset,
+            graph_colors: graphColors,
+            alert_sound_mode: alertSoundMode,
+            alert_voice_gender: alertVoiceGender,
+            alert_voice_name: alertVoiceName,
+            voice_critical_enabled: voiceCriticalEnabled,
+            voice_warning_enabled: voiceWarningEnabled,
+            voice_normal_enabled: voiceNormalEnabled,
+            voice_repeat_controlled: voiceRepeatControlled,
+          }
+        }).catch(() => { });
+      };
 
-  return () => window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+      return () => window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
     }
   }, []);
 
@@ -517,7 +517,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
         voice_normal_enabled: voiceNormalEnabled,
         voice_repeat_controlled: voiceRepeatControlled,
       }
-    }).catch(() => {});
+    }).catch(() => { });
   };
 
   return (
@@ -698,37 +698,37 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                 {THEME_COLOR_PRESETS.map((preset) => {
                   const active = themeColor.toLowerCase() === preset.hex.toLowerCase();
                   const handleThemeColorChange = (nextHex: string) => {
-    setThemeColor(nextHex);
-    updateSettings({ themeColor: nextHex });
-    api.updateSettingsCategory('branding', {
-      category: 'branding',
-      admin_user: settings.currentUser?.name || 'Admin',
-      value: {
-        company_name: companyName.trim(),
-        brand_name: brandName.trim(),
-        brand_subtitle: brandSubtitle.trim(),
-        facility_code: facilityCode.trim(),
-        logo_data_url: logoUrl,
-        gateway_host: gatewayHost.trim(),
-        gateway_latest_endpoint: latestEndpoint.trim(),
-        gateway_history_endpoint: historyEndpoint.trim(),
-        polling_interval_ms: Number(pollingIntervalMs) || 5000,
-        theme_color: nextHex,
-        font_family: fontFamily,
-        graph_preset: graphPreset,
-        graph_colors: graphColors,
-        alert_sound_mode: alertSoundMode,
-        alert_voice_gender: alertVoiceGender,
-        alert_voice_name: alertVoiceName,
-        voice_critical_enabled: voiceCriticalEnabled,
-        voice_warning_enabled: voiceWarningEnabled,
-        voice_normal_enabled: voiceNormalEnabled,
-        voice_repeat_controlled: voiceRepeatControlled,
-      }
-    }).catch(() => {});
-  };
+                    setThemeColor(nextHex);
+                    updateSettings({ themeColor: nextHex });
+                    api.updateSettingsCategory('branding', {
+                      category: 'branding',
+                      admin_user: settings.currentUser?.name || 'Admin',
+                      value: {
+                        company_name: companyName.trim(),
+                        brand_name: brandName.trim(),
+                        brand_subtitle: brandSubtitle.trim(),
+                        facility_code: facilityCode.trim(),
+                        logo_data_url: logoUrl,
+                        gateway_host: gatewayHost.trim(),
+                        gateway_latest_endpoint: latestEndpoint.trim(),
+                        gateway_history_endpoint: historyEndpoint.trim(),
+                        polling_interval_ms: Number(pollingIntervalMs) || 5000,
+                        theme_color: nextHex,
+                        font_family: fontFamily,
+                        graph_preset: graphPreset,
+                        graph_colors: graphColors,
+                        alert_sound_mode: alertSoundMode,
+                        alert_voice_gender: alertVoiceGender,
+                        alert_voice_name: alertVoiceName,
+                        voice_critical_enabled: voiceCriticalEnabled,
+                        voice_warning_enabled: voiceWarningEnabled,
+                        voice_normal_enabled: voiceNormalEnabled,
+                        voice_repeat_controlled: voiceRepeatControlled,
+                      }
+                    }).catch(() => { });
+                  };
 
-  return (
+                  return (
                     <button
                       key={preset.hex}
                       type="button"
@@ -793,37 +793,37 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                 {GRAPH_COLOR_PRESETS.map((preset) => {
                   const selected = graphPreset === preset.id;
                   const handleThemeColorChange = (nextHex: string) => {
-    setThemeColor(nextHex);
-    updateSettings({ themeColor: nextHex });
-    api.updateSettingsCategory('branding', {
-      category: 'branding',
-      admin_user: settings.currentUser?.name || 'Admin',
-      value: {
-        company_name: companyName.trim(),
-        brand_name: brandName.trim(),
-        brand_subtitle: brandSubtitle.trim(),
-        facility_code: facilityCode.trim(),
-        logo_data_url: logoUrl,
-        gateway_host: gatewayHost.trim(),
-        gateway_latest_endpoint: latestEndpoint.trim(),
-        gateway_history_endpoint: historyEndpoint.trim(),
-        polling_interval_ms: Number(pollingIntervalMs) || 5000,
-        theme_color: nextHex,
-        font_family: fontFamily,
-        graph_preset: graphPreset,
-        graph_colors: graphColors,
-        alert_sound_mode: alertSoundMode,
-        alert_voice_gender: alertVoiceGender,
-        alert_voice_name: alertVoiceName,
-        voice_critical_enabled: voiceCriticalEnabled,
-        voice_warning_enabled: voiceWarningEnabled,
-        voice_normal_enabled: voiceNormalEnabled,
-        voice_repeat_controlled: voiceRepeatControlled,
-      }
-    }).catch(() => {});
-  };
+                    setThemeColor(nextHex);
+                    updateSettings({ themeColor: nextHex });
+                    api.updateSettingsCategory('branding', {
+                      category: 'branding',
+                      admin_user: settings.currentUser?.name || 'Admin',
+                      value: {
+                        company_name: companyName.trim(),
+                        brand_name: brandName.trim(),
+                        brand_subtitle: brandSubtitle.trim(),
+                        facility_code: facilityCode.trim(),
+                        logo_data_url: logoUrl,
+                        gateway_host: gatewayHost.trim(),
+                        gateway_latest_endpoint: latestEndpoint.trim(),
+                        gateway_history_endpoint: historyEndpoint.trim(),
+                        polling_interval_ms: Number(pollingIntervalMs) || 5000,
+                        theme_color: nextHex,
+                        font_family: fontFamily,
+                        graph_preset: graphPreset,
+                        graph_colors: graphColors,
+                        alert_sound_mode: alertSoundMode,
+                        alert_voice_gender: alertVoiceGender,
+                        alert_voice_name: alertVoiceName,
+                        voice_critical_enabled: voiceCriticalEnabled,
+                        voice_warning_enabled: voiceWarningEnabled,
+                        voice_normal_enabled: voiceNormalEnabled,
+                        voice_repeat_controlled: voiceRepeatControlled,
+                      }
+                    }).catch(() => { });
+                  };
 
-  return (
+                  return (
                     <button
                       key={preset.id}
                       type="button"
@@ -833,8 +833,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                         updateSettings({ graphPreset: preset.id, graphColors: preset.colors });
                       }}
                       className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition cursor-pointer ${selected
-                          ? 'bg-blue-50 border-blue-500 text-slate-900'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                        ? 'bg-blue-50 border-blue-500 text-slate-900'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                         }`}
                     >
                       <span className="text-[13px] font-semibold">{preset.label}</span>
@@ -899,8 +899,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                       updateSettings({ alertSoundMode: opt.id });
                     }}
                     className={`px-3 py-2 rounded-xl border text-[13px] font-semibold transition cursor-pointer ${alertSoundMode === opt.id
-                        ? 'bg-blue-50 border-blue-500 text-slate-900'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                      ? 'bg-blue-50 border-blue-500 text-slate-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                       }`}
                   >
                     {opt.label}
@@ -926,8 +926,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                           updateSettings({ alertVoiceGender: g.id, alertVoiceName: '' });
                         }}
                         className={`px-2.5 py-1 rounded-lg border text-[13px] font-semibold transition cursor-pointer ${alertVoiceGender === g.id && !alertVoiceName
-                            ? 'bg-blue-50 border-blue-500 text-slate-900'
-                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                          ? 'bg-blue-50 border-blue-500 text-slate-900'
+                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
                           }`}
                       >
                         {g.label}
@@ -1031,11 +1031,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                             setVoiceRepeatControlled(next);
                             updateSettings({ voiceRepeatControlled: next });
                           }}
-                          className={`px-2.5 py-1 rounded-lg border text-[12px] font-bold transition cursor-pointer ${
-                            voiceRepeatControlled
-                              ? 'bg-blue-50 border-blue-200 text-blue-700'
-                              : 'bg-slate-50 border-slate-200 text-slate-500'
-                          }`}
+                          className={`px-2.5 py-1 rounded-lg border text-[12px] font-bold transition cursor-pointer ${voiceRepeatControlled
+                            ? 'bg-blue-50 border-blue-200 text-blue-700'
+                            : 'bg-slate-50 border-slate-200 text-slate-500'
+                            }`}
                         >
                           {voiceRepeatControlled ? `Controlled (${voiceRepeatSeconds}s)` : 'Off'}
                         </button>

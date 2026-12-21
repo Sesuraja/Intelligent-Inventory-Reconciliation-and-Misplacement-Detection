@@ -77,7 +77,7 @@ export const DiscrepanciesListView: React.FC<DiscrepanciesListViewProps> = ({
           {[
             { id: 'ALL', label: 'All Exceptions' },
             { id: 'MISPLACED', label: 'Misplaced' },
-            { id: 'LIKELY_MISSING', label: 'Likely missing' },
+            { id: 'LIKELY_MISSING', label: 'Missing' },
             { id: 'AMBIGUOUS', label: 'Ambiguous' },
             { id: 'POSSIBLE_UNREAD', label: 'Possible unread' },
           ].map((pill) => {

@@ -577,7 +577,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                 <option value="ALL">All Statuses</option>
                 <option value="IN_PLACE">In-Place</option>
                 <option value="MISPLACED">Misplaced</option>
-                <option value="LIKELY_MISSING">Likely Missing</option>
+                <option value="LIKELY_MISSING">Missing</option>
                 <option value="POSSIBLE_UNREAD">RF Unread</option>
                 <option value="AMBIGUOUS">Ambiguous</option>
               </select>

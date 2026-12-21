@@ -12,6 +12,7 @@ import { AIExceptionsTab } from './components/exceptions/AIExceptionsTab';
 import { HistoryTab } from './components/history/HistoryTab';
 import { ReportsTab } from './components/reports/ReportsTab';
 import { LoginPage } from './components/auth/LoginPage';
+import { AIAssistantDrawer } from './components/common/AIAssistantDrawer';
 import { useAppSettings } from './context/SettingsContext';
 import { useConfirm } from './context/ConfirmContext';
 import {
@@ -770,6 +771,9 @@ function AuthenticatedApp() {
         antennas={antennas}
         shelves={shelves}
       />
+
+      {/* Floating AI Inventory Assistant */}
+      <AIAssistantDrawer />
 
     </div>
   );

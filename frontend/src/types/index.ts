@@ -27,6 +27,7 @@ export type SubPageId =
   | 'exceptions-actions'
   | 'exceptions-ground-truth'
   | 'exceptions-alerts'
+  | 'exceptions-intelligence'
   // 5. Reports (2 Pages)
   | 'reports-reconciliation'
   | 'reports-exports'
@@ -273,6 +274,123 @@ export interface CycleCountingItem {
     total_shelf_value: number;
   };
   items_count: number;
+  last_audit_date?: string | null;
+}
+
+export interface DiscrepancyPredictionItem {
+  shelf_id: number;
+  shelf_code: string;
+  zone_name: string;
+  risk_score: number;
+  predicted_discrepancy_probability: number;
+  risk_level: 'HIGH' | 'MEDIUM' | 'LOW';
+  items_count: number;
+  open_discrepancies: number;
+  unauthorized_movements: number;
+  missed_read_rate: number;
+  wms_mismatches: number;
+  recent_24h_reads: number;
+  signals: string[];
+  model_version: string;
+}
+
+export interface DuplicateConflictItem {
+  epc: string;
+  conflict_type: string;
+  severity: 'HIGH' | 'MEDIUM' | 'LOW';
+  primary_sku?: string | null;
+  conflicting_sku?: string | null;
+  expected_shelf?: string | null;
+  conflicting_shelf?: string | null;
+  reason: string;
+  recommended_action: string;
+}
+
+export interface DuplicateDetectionResponse {
+  total_epcs_scanned: number;
+  conflicts_detected: number;
+  conflicts: DuplicateConflictItem[];
+  model_version: string;
+}
+
+export interface MovementPatternItem {
+  sku: string;
+  from_shelf: string;
+  to_shelf: string;
+  occurrences: number;
+  route_share: number;
+  typical_time_window: string;
+}
+
+export interface AbnormalMovementItem {
+  movement_id: number;
+  epc: string;
+  sku: string;
+  from_shelf: string;
+  to_shelf: string;
+  movement_type: string;
+  time_window: string;
+  timestamp?: string | null;
+  anomaly_score: number;
+  reasons: string[];
+}
+
+export interface MovementPatternResponse {
+  total_movements_analyzed: number;
+  learned_patterns: MovementPatternItem[];
+  abnormal_movements: AbnormalMovementItem[];
+  model_version: string;
+}
+
+export interface AuditScheduleItem {
+  shelf_id: number;
+  shelf_code: string;
+  zone_name: string;
+  urgency_score: number;
+  risk_score: number;
+  risk_level: 'HIGH' | 'MEDIUM' | 'LOW';
+  recommended_window: 'TODAY' | 'BEFORE_NEXT_SHIPMENT' | 'THIS_WEEK' | 'ROUTINE';
+  days_since_last_audit: number;
+  last_audit_at?: string | null;
+  upcoming_orders: string[];
+  estimated_minutes: number;
+  reasons: string[];
+  model_version: string;
+}
+
+export interface SearchIntelligenceCandidate {
+  shelf_code: string;
+  probability: number;
+  confidence_pct: number;
+  median_rssi?: number | null;
+  read_count: number;
+}
+
+export interface SearchIntelligenceItem {
+  epc: string;
+  sku?: string | null;
+  product_name?: string | null;
+  status: string;
+  expected_shelf: string;
+  observed_shelf?: string | null;
+  last_observed_at?: string | null;
+  candidate_locations: SearchIntelligenceCandidate[];
+}
+
+export interface SearchIntelligenceResponse {
+  query: string;
+  total_matches: number;
+  results: SearchIntelligenceItem[];
+  model_version: string;
+}
+
+export interface AIAssistantResponse {
+  question: string;
+  intent: string;
+  answer: string;
+  items: any[];
+  suggested_followups: string[];
+  generated_at: string;
 }
 
 export interface AuthUser {

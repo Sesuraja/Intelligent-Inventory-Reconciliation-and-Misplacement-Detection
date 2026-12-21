@@ -252,7 +252,22 @@ export const api = {
   retrainModel: (id: number) => fetchJSON<any>(`/ai/models/${id}/retrain`, { method: 'POST' }),
   getDemandForecast: () => fetchJSON<DemandForecastItem[]>('/ai/demand-forecast'),
   getCycleCountingPriorities: () => fetchJSON<CycleCountingItem[]>('/ai/cycle-counting'),
-  getMisplacementDestination: (epc: string) => fetchJSON<any>(`/ai/destination/${epc}`),
+  getMisplacementDestination: (epc: string) => fetchJSON<any>(`/ai/destination/${encodeURIComponent(epc)}`),
+  getScoredEvents: () => fetchJSON<any[]>('/ai/scored-events'),
+  getDiscrepancyPrediction: () => fetchJSON<any[]>('/ai/discrepancy-prediction'),
+  getDuplicateDetection: () => fetchJSON<any>('/ai/duplicate-detection'),
+  getMovementPatterns: () => fetchJSON<any>('/ai/movement-patterns'),
+  getAuditSchedule: () => fetchJSON<any[]>('/ai/audit-schedule'),
+  getSearchIntelligence: (query: string, limit: number = 10) =>
+    fetchJSON<any>(`/ai/search-intelligence?q=${encodeURIComponent(query)}&limit=${limit}`),
+  queryAIAssistant: (question: string) =>
+    fetchJSON<any>('/ai/assistant', { method: 'POST', body: JSON.stringify({ question }) }),
+  getAIAssistantSuggestions: () =>
+    fetchJSON<{ suggestions: string[] }>('/ai/assistant/suggestions'),
+  inferReadReliability: (payload: any) =>
+    fetchJSON<any>('/ai/infer/read-reliability', { method: 'POST', body: JSON.stringify(payload) }),
+  inferRootCause: (payload: any) =>
+    fetchJSON<any>('/ai/infer/root-cause', { method: 'POST', body: JSON.stringify(payload) }),
 
   // Calibration
   runCalibrationExperiment: (data: any) =>

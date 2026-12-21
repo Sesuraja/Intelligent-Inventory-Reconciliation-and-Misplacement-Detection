@@ -61,8 +61,7 @@ export function ShelfScanPreview() {
         <div className="hero-copy">
           <span className="hero-bar" aria-hidden="true" />
           <div>
-            <h2>Intelligent Inventory &amp;<br />Misplacement Detection</h2>
-            <p>Real-time RFID monitoring, AI analysis and smart warehouse insights.</p>
+            <h2>AI Enabled Inventory Warehouse</h2>
           </div>
         </div>
 

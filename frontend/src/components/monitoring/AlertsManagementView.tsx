@@ -173,15 +173,6 @@ export const AlertsManagementView: React.FC = () => {
                   <p className="text-slate-600 text-xs">
                     {String(al.description || '').replace(/confidence\s+\d+%,\s*/gi, '')}
                   </p>
-
-                  <div className="flex flex-wrap items-center gap-2 pt-1 text-[12px] text-slate-500">
-                    <span>Dispatched via:</span>
-                    {al.channels?.map((ch: string) => (
-                      <span key={ch} className="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-mono">
-                        {ch}
-                      </span>
-                    ))}
-                  </div>
                 </div>
               </div>
             );

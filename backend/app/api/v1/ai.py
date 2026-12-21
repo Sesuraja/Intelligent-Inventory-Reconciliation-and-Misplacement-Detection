@@ -15,12 +15,19 @@ from app.ai.demand_forecasting import demand_engine
 from app.ai.cycle_counting import cycle_counting_engine
 from app.ai.destination_inference import destination_engine
 from app.ai.rules_baseline import rules_baseline_engine
+from app.ai.discrepancy_prediction import DiscrepancyPredictionEngine
+from app.ai.duplicate_detection import DuplicateDetectionEngine
+from app.ai.movement_patterns import MovementPatternEngine
+from app.ai.audit_scheduling import SmartAuditScheduler
+from app.ai.search_intelligence import SearchIntelligenceEngine
+from app.ai.inventory_assistant import InventoryAssistantEngine
 from app.schemas.ai import (
     ReadReliabilityInput, ReadReliabilityOutput,
     RootCauseInput, RootCauseOutput,
     LocationPredictionSchema,
     DemandForecastOutput, CycleCountingRecommendation,
-    MisplacementDestinationOutput
+    MisplacementDestinationOutput,
+    AssistantQueryInput, AssistantQueryOutput
 )
 
 router = APIRouter(prefix="/ai", tags=["AI Intelligence Engine"])
@@ -238,18 +245,20 @@ def get_cycle_counting_priorities(db: Session = Depends(get_db)):
             Discrepancy.expected_location_id == s.id,
             Discrepancy.status.in_(["NEW", "AI_ANALYZED", "PENDING_VERIFICATION"])
         ).count()
-        total_val = float(len(items) * 100.0)
+        total_val = float(sum((i.product.unit_cost if (i.product and i.product.unit_cost) else 0.0) for i in items))
+        days_since, last_audit_iso = SmartAuditScheduler.get_days_since_last_audit(db, s)
 
         rec = cycle_counting_engine.calculate_shelf_risk(
             shelf_id=s.id,
             shelf_code=s.shelf_code,
-            zone_name=s.zone.name if s.zone else "Zone A",
+            zone_name=s.zone.name if s.zone else "Unassigned",
             open_exceptions_count=exceptions_cnt,
             misplaced_count=misplaced_cnt,
             total_shelf_value=total_val,
             items_count=len(items),
-            days_since_last_audit=12
+            days_since_last_audit=days_since
         )
+        rec["last_audit_date"] = last_audit_iso
         results.append(CycleCountingRecommendation(**rec))
     
     # Sort descending by risk score
@@ -258,10 +267,36 @@ def get_cycle_counting_priorities(db: Session = Depends(get_db)):
 
 @router.get("/destination/{epc}", response_model=MisplacementDestinationOutput)
 def infer_misplacement_destination(epc: str, db: Session = Depends(get_db)):
-    """P1 AI Extension: Estimates most probable destination shelf for missing or misplaced item."""
+    """P1 AI Extension: Estimates most probable destination shelf for missing or misplaced item using live RFID events."""
+    from collections import defaultdict
+    import statistics
+    from app.models.rfid_event import RFIDEvent
+    from app.models.reader import Antenna
+    from app.models.inventory import InventoryMovement
+
     item = db.query(Inventory).filter(Inventory.epc == epc).first()
-    expected_shelf = item.expected_shelf.shelf_code if (item and item.expected_shelf) else "SHELF_A"
-    dest = destination_engine.infer_destination(epc=epc, expected_shelf=expected_shelf)
+    if not item:
+        raise HTTPException(status_code=404, detail=f"EPC {epc} not found in inventory")
+    expected_shelf = item.expected_shelf.shelf_code if item.expected_shelf else "UNKNOWN"
+
+    ant_shelf_map = {a.id: (a.shelf.shelf_code if a.shelf else None) for a in db.query(Antenna).all()}
+    events = db.query(RFIDEvent).filter(RFIDEvent.epc == epc, RFIDEvent.valid == True).order_by(RFIDEvent.observed_at.desc()).limit(50).all()
+    shelf_rssi: Dict[str, List[float]] = defaultdict(list)
+    for ev in events:
+        sc = ant_shelf_map.get(ev.antenna_id)
+        if sc:
+            shelf_rssi[sc].append(ev.rssi_dbm)
+    recent_detections = {sc: round(statistics.median(v), 1) for sc, v in shelf_rssi.items()}
+
+    moves = db.query(InventoryMovement).filter(InventoryMovement.epc == epc).order_by(InventoryMovement.timestamp.desc()).limit(5).all()
+    neighbor_shelves = [m.to_shelf.shelf_code for m in moves if m.to_shelf]
+
+    dest = destination_engine.infer_destination(
+        epc=epc,
+        expected_shelf=expected_shelf,
+        recent_antenna_detections=recent_detections or None,
+        neighbor_epc_shelves=neighbor_shelves or None,
+    )
     return MisplacementDestinationOutput(**dest)
 
 @router.get("/scored-event/{epc}")
@@ -560,6 +595,54 @@ def get_all_scored_events(db: Session = Depends(get_db)):
     """Returns standardized scored event JSON for all registered items."""
     items = db.query(Inventory).all()
     return [get_scored_event_json(i.epc, db) for i in items]
+
+
+@router.get("/discrepancy-prediction")
+def get_discrepancy_prediction(db: Session = Depends(get_db)):
+    """Core AI #8: Predicts which inventory locations are likely to develop discrepancies."""
+    return DiscrepancyPredictionEngine.predict_shelf_discrepancy_risks(db)
+
+
+@router.get("/duplicate-detection")
+def get_duplicate_detection(db: Session = Depends(get_db)):
+    """Core AI #10: Detects suspicious duplicate product identities or EPC mapping conflicts."""
+    return DuplicateDetectionEngine.detect_duplicates(db)
+
+
+@router.get("/movement-patterns")
+def get_movement_patterns(db: Session = Depends(get_db)):
+    """Core AI #11: Learns normal movement routes and flags abnormal transitions."""
+    return MovementPatternEngine.analyze_patterns(db)
+
+
+@router.get("/audit-schedule")
+def get_smart_audit_schedule(db: Session = Depends(get_db)):
+    """Core AI #12: Recommends when each storage location should be physically audited."""
+    return SmartAuditScheduler.generate_schedule(db)
+
+
+@router.get("/search-intelligence")
+def get_search_intelligence(
+    q: str = Query(..., min_length=1, description="EPC, SKU, or product name"),
+    limit: int = Query(10, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    """Core AI #13: Ranks candidate locations for a searched product/EPC using live RFID & spatial data."""
+    return SearchIntelligenceEngine.search_item_locations(db, query=q, limit=limit)
+
+
+@router.post("/assistant", response_model=AssistantQueryOutput)
+def query_ai_assistant(payload: AssistantQueryInput, db: Session = Depends(get_db)):
+    """Core AI #14: Natural-language AI Inventory Assistant backed by live database state."""
+    res = InventoryAssistantEngine.answer_question(db, payload.question)
+    return AssistantQueryOutput(**res)
+
+
+@router.get("/assistant/suggestions")
+def get_ai_assistant_suggestions(db: Session = Depends(get_db)):
+    """Returns dynamic starter questions generated from live warehouse state."""
+    return {"suggestions": InventoryAssistantEngine.get_dynamic_suggestions(db)}
+
 
 
 

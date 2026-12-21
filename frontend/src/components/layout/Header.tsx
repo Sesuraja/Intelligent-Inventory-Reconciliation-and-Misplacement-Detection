@@ -34,15 +34,15 @@ interface HeaderProps {
 }
 
 const pages: Record<NavigationTab, [string, string, React.ComponentType<{ size?: number; className?: string }>]> = {
-  dashboard: ['Warehouse Overview', 'RFID inventory, shelf accuracy and exceptions across your warehouse.', Warehouse],
-  inventory: ['Inventory', 'Products, EPC tags, shelf assignments and warehouse master records.', Boxes],
+  dashboard: ['Dashboard', '', Warehouse],
+  inventory: ['Inventory', '', Boxes],
   wms: ['WMS Operations', 'Manage master stock and authorised movements.', Boxes],
-  monitoring: ['Live Monitoring', 'Reader health, antenna coverage and incoming RFID observations.', Radio],
-  exceptions: ['AI Exceptions', 'Compare shelf evidence and verify inventory discrepancies.', AlertTriangle],
-  history: ['History', 'Reconciliation snapshots, movements and operator decisions.', History],
-  reports: ['Reports', 'Filter reconciliation records and export your results.', BarChart3],
-  settings: ['Settings', 'Manage hardware, branding and data retention.', Settings],
-  users: ['User & Roles', 'Manage operator accounts and access by role.', Users],
+  monitoring: ['Live Monitoring', '', Radio],
+  exceptions: ['AI Exceptions', '', AlertTriangle],
+  history: ['History', '', History],
+  reports: ['Reports', '', BarChart3],
+  settings: ['Settings', '', Settings],
+  users: ['User & Roles', '', Users],
 };
 
 export function PageHeading({ tab }: { tab: NavigationTab }) {
@@ -65,7 +65,7 @@ export function PageHeading({ tab }: { tab: NavigationTab }) {
         </div>
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold tracking-tight text-white sm:text-[25px]">{title}</h1>
-          <p className="mt-0.5 text-[13px] text-white/95 sm:text-sm line-clamp-2">{description}</p>
+          {description && <p className="mt-0.5 text-[13px] text-white/95 sm:text-sm line-clamp-2">{description}</p>}
         </div>
       </div>
     </section>

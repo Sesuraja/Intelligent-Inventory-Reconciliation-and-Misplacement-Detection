@@ -84,3 +84,17 @@ class MisplacementDestinationOutput(BaseModel):
     top_predicted_shelf: Optional[str] = None
     confidence: float
 
+
+class AssistantQueryInput(BaseModel):
+    question: str = Field(..., min_length=1, max_length=500)
+
+
+class AssistantQueryOutput(BaseModel):
+    question: str
+    intent: str
+    answer: str
+    items: List[Dict[str, Any]] = []
+    suggested_followups: List[str] = []
+    generated_at: str
+
+
