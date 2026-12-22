@@ -24,6 +24,7 @@ import {
   MicOff,
   Volume2,
   VolumeX,
+  Square,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import {
@@ -180,10 +181,17 @@ export const AIWarehouseAssistantTab: React.FC = () => {
   const [isListening, setIsListening] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeConvIdRef = useRef<string | null>(null);
   activeConvIdRef.current = activeConvId;
+  const skipLoadConvRef = useRef<string | null>(null);
+  const streamingRef = useRef<boolean>(false);
+  streamingRef.current = streaming;
+  const abortControllerRef = useRef<AbortController | null>(null);
   const recognitionRef = useRef<any>(null);
+  const micSilenceTimerRef = useRef<number | null>(null);
+  const micTranscriptRef = useRef<string>('');
   const spokenBufferRef = useRef<string>('');
   const voiceModeRef = useRef(voiceMode);
   voiceModeRef.current = voiceMode;
@@ -221,17 +229,28 @@ export const AIWarehouseAssistantTab: React.FC = () => {
       setProposals([]);
       return;
     }
+    if (skipLoadConvRef.current === activeConvId || streamingRef.current) {
+      skipLoadConvRef.current = null;
+      return;
+    }
     api.getAssistantConversation(activeConvId)
       .then((res) => {
-        setMessages(res.messages || []);
-        setProposals(res.proposals || []);
+        if (!streamingRef.current) {
+          setMessages(res.messages || []);
+          setProposals(res.proposals || []);
+        }
       })
       .catch(() => {});
   }, [activeConvId]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, streaming, streamStatus]);
+    const el = messagesContainerRef.current;
+    if (!el || messages.length === 0) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (distanceFromBottom < 140) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [messages.length, streaming]);
 
   const sendPromptRef = useRef<(text: string) => void>(() => {});
 
@@ -336,7 +355,13 @@ export const AIWarehouseAssistantTab: React.FC = () => {
       try {
         const created = await api.createAssistantConversation(trimmed.slice(0, 72));
         convId = created.id;
+        skipLoadConvRef.current = convId;
+        activeConvIdRef.current = convId;
         setActiveConvId(convId);
+        setConversations((prev) => [
+          { id: created.id, title: created.title, updated_at: created.updated_at, message_count: 0 },
+          ...prev.filter((c) => c.id !== created.id),
+        ]);
       } catch (err: any) {
         setErrorMsg(err?.message || 'Failed to initialize conversation.');
         return;
@@ -357,6 +382,9 @@ export const AIWarehouseAssistantTab: React.FC = () => {
     if (voiceModeRef.current) {
       stopSpeaking();
     }
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     try {
       await api.streamAssistantMessage(convId!, trimmed, (ev) => {
@@ -401,19 +429,33 @@ export const AIWarehouseAssistantTab: React.FC = () => {
             setProposals(ev.proposals);
           }
         }
-      });
+      }, controller.signal);
       const convRes = await api.listAssistantConversations();
       setConversations(convRes.conversations || []);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Streaming failed. You can retry the last message.');
-      setLastFailedPrompt(trimmed);
-      setMessages((prev) => prev.filter((m) => m.id !== tempAssistantId));
+      if (err?.name === 'AbortError') {
+        stopSpeaking();
+      } else {
+        setErrorMsg(err?.message || 'Streaming failed. You can retry the last message.');
+        setLastFailedPrompt(trimmed);
+        setMessages((prev) => prev.filter((m) => m.id !== tempAssistantId));
+      }
     } finally {
+      abortControllerRef.current = null;
       setStreaming(false);
       setStreamStatus('');
     }
   };
   sendPromptRef.current = sendPrompt;
+
+  const handleStopStreaming = () => {
+    try {
+      abortControllerRef.current?.abort();
+    } catch {}
+    stopSpeaking();
+    setStreaming(false);
+    setStreamStatus('');
+  };
 
   const handleCopy = (id: string, text: string) => {
     navigator.clipboard?.writeText(text);
@@ -423,10 +465,19 @@ export const AIWarehouseAssistantTab: React.FC = () => {
 
   const toggleVoiceMic = () => {
     if (isListening) {
+      if (micSilenceTimerRef.current) {
+        window.clearTimeout(micSilenceTimerRef.current);
+        micSilenceTimerRef.current = null;
+      }
       try {
         recognitionRef.current?.stop();
       } catch {}
+      const pending = micTranscriptRef.current.trim();
+      micTranscriptRef.current = '';
       setIsListening(false);
+      if (pending) {
+        sendPrompt(pending);
+      }
       return;
     }
 
@@ -437,26 +488,41 @@ export const AIWarehouseAssistantTab: React.FC = () => {
 
     setVoiceMode(true);
     voiceModeRef.current = true;
-    const rec = createSpeechRecognition({ continuous: false, interimResults: true });
+    micTranscriptRef.current = '';
+    const rec = createSpeechRecognition({ continuous: true, interimResults: true });
     if (!rec) return;
     recognitionRef.current = rec;
 
     rec.onstart = () => setIsListening(true);
-    rec.onend = () => setIsListening(false);
+    rec.onend = () => {
+      setIsListening(false);
+    };
     rec.onerror = () => setIsListening(false);
     rec.onresult = (event: any) => {
-      let interim = '';
-      let finalChunk = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const res = event.results[i];
-        if (res.isFinal) finalChunk += res[0].transcript;
-        else interim += res[0].transcript;
+      let fullText = '';
+      for (let i = 0; i < event.results.length; i++) {
+        fullText += ` ${event.results[i][0]?.transcript || ''}`;
       }
-      if (interim) setInput(interim);
-      if (finalChunk.trim()) {
-        setInput(finalChunk.trim());
-        sendPrompt(finalChunk.trim());
+      const cleanFull = fullText.replace(/\s+/g, ' ').trim();
+      if (!cleanFull) return;
+
+      micTranscriptRef.current = cleanFull;
+      setInput(cleanFull);
+
+      if (micSilenceTimerRef.current) {
+        window.clearTimeout(micSilenceTimerRef.current);
       }
+      micSilenceTimerRef.current = window.setTimeout(() => {
+        micSilenceTimerRef.current = null;
+        const toSend = micTranscriptRef.current.trim();
+        micTranscriptRef.current = '';
+        try {
+          rec.stop();
+        } catch {}
+        if (toSend) {
+          sendPrompt(toSend);
+        }
+      }, 1600);
     };
     try {
       rec.start();
@@ -519,18 +585,10 @@ export const AIWarehouseAssistantTab: React.FC = () => {
           <button
             type="button"
             onClick={handleNewConversation}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#0f294a] hover:bg-[#163a66] text-white text-xs font-semibold transition cursor-pointer shadow-xs"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--action)] hover:bg-[var(--action-hover)] text-white text-xs font-semibold transition cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
             <span>New Conversation</span>
-          </button>
-          <button
-            type="button"
-            onClick={openDocsModal}
-            title="Documentation Knowledge Base (RAG)"
-            className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-blue-50 text-[#0f294a] transition cursor-pointer"
-          >
-            <BookOpen className="w-4 h-4" />
           </button>
         </div>
 
@@ -573,8 +631,8 @@ export const AIWarehouseAssistantTab: React.FC = () => {
           )}
         </div>
 
-        <div className="p-3 border-t border-slate-200 bg-white text-[11px] text-slate-500 space-y-2">
-          {conversations.length > 0 && (
+        {conversations.length > 0 && (
+          <div className="p-3 border-t border-slate-200 bg-white text-[11px]">
             <button
               type="button"
               onClick={handleClearAllHistory}
@@ -583,18 +641,8 @@ export const AIWarehouseAssistantTab: React.FC = () => {
               <Trash2 className="w-3.5 h-3.5" />
               <span>Clear All History</span>
             </button>
-          )}
-          <div className="flex items-center justify-between">
-            <span className="font-medium text-slate-700">Engine</span>
-            <span className={`px-2 py-0.5 rounded-full font-semibold ${status?.gemini_configured ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-              {status?.gemini_configured ? 'AI Engine Active' : 'Fallback Mode'}
-            </span>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="font-medium text-slate-700">RAG Docs Indexed</span>
-            <span className="font-semibold text-[#0f294a]">{status?.indexed_documents ?? 0}</span>
-          </div>
-        </div>
+        )}
       </aside>
 
       {/* Main Chat Panel */}
@@ -602,11 +650,11 @@ export const AIWarehouseAssistantTab: React.FC = () => {
         {/* Top Bar */}
         <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-white">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#0f294a] text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[var(--action)] text-white flex items-center justify-center shrink-0">
               <Bot className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-[#0f294a] truncate">AI Assistant</h2>
+              <h2 className="text-sm font-bold text-[var(--ink)] truncate">AI Assistant</h2>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -641,7 +689,7 @@ export const AIWarehouseAssistantTab: React.FC = () => {
         </div>
 
         {/* Messages Feed */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-slate-50/40">
+        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-5 space-y-5 bg-slate-50/40">
           {messages.length === 0 && (
             <div className="max-w-2xl mx-auto py-8 text-center space-y-5">
               <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center mx-auto">
@@ -670,7 +718,7 @@ export const AIWarehouseAssistantTab: React.FC = () => {
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-3 shadow-2xs ${
                   m.role === 'user'
-                    ? 'bg-[#0f294a] text-white rounded-br-sm'
+                    ? 'bg-[var(--action)] text-white rounded-br-sm'
                     : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
                 }`}
               >
@@ -687,36 +735,9 @@ export const AIWarehouseAssistantTab: React.FC = () => {
                       </div>
                     )}
 
-                    {/* Evidence Citations & Copy */}
+                    {/* Copy Action */}
                     {m.content && (
-                      <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {Array.from(
-                            new Map((m.citations || []).map((c) => [`${c.source_type}:${c.label}`, c])).values()
-                          )
-                            .slice(0, 5)
-                            .map((c, idx) => (
-                              <span
-                                key={idx}
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                                  c.source_type === 'Documentation'
-                                    ? 'bg-indigo-50 text-indigo-700 border border-indigo-100'
-                                    : c.source_type === 'ML Model'
-                                    ? 'bg-sky-50 text-sky-700 border border-sky-100'
-                                    : 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                                }`}
-                              >
-                                {c.source_type === 'Documentation' ? (
-                                  <FileText className="w-3 h-3" />
-                                ) : c.source_type === 'ML Model' ? (
-                                  <Cpu className="w-3 h-3" />
-                                ) : (
-                                  <Database className="w-3 h-3" />
-                                )}
-                                <span>{c.label}</span>
-                              </span>
-                            ))}
-                        </div>
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-end">
                         <button
                           type="button"
                           onClick={() => handleCopy(m.id, m.content)}
@@ -853,14 +874,26 @@ export const AIWarehouseAssistantTab: React.FC = () => {
               disabled={streaming}
               className="flex-1 px-4 py-2.5 rounded-full border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
             />
-            <button
-              type="submit"
-              disabled={streaming || !input.trim()}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0f294a] hover:bg-[#163a66] disabled:opacity-50 text-white text-xs font-semibold transition cursor-pointer"
-            >
-              {streaming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              <span>Send</span>
-            </button>
+            {streaming ? (
+              <button
+                type="button"
+                onClick={handleStopStreaming}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition cursor-pointer"
+                title="Stop generating response"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" />
+                <span>Stop</span>
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!input.trim()}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[var(--action)] hover:bg-[var(--action-hover)] disabled:opacity-50 text-white text-xs font-semibold transition cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+                <span>Send</span>
+              </button>
+            )}
           </form>
         </div>
       </div>

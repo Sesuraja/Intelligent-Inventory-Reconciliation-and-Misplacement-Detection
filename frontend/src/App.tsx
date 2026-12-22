@@ -785,6 +785,7 @@ function AuthenticatedApp() {
       {/* Global Voice Control Overlay */}
       <VoiceControlOverlay
         isActive={voiceControlActive}
+        currentTab={currentTab}
         onClose={() => setVoiceControlActive(false)}
         onNavigate={(tab, subPage) => handleNavigateTab(tab, subPage)}
       />

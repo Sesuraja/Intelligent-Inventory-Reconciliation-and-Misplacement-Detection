@@ -13,11 +13,25 @@ import {
   CycleCountingItem
 } from '../types';
 
+function normalizeHostToApiBase(rawHost: string): string {
+  let clean = rawHost.trim().replace(/\/+$/, '');
+  if (!clean) return '/api/v1';
+  if (clean.startsWith('/')) {
+    return clean.endsWith('/api/v1') ? clean : `${clean}/api/v1`;
+  }
+  if (!/^https?:\/\//i.test(clean)) {
+    const proto = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'https://' : 'http://';
+    clean = `${proto}${clean}`;
+  }
+  clean = clean.replace(/\/api\/v1$/i, '');
+  return `${clean}/api/v1`;
+}
+
 function getBaseUrl(): string {
   try {
     const customHost = localStorage.getItem('app_api_host');
-    if (customHost) {
-      return customHost.replace(/\/+$/, '') + '/api/v1';
+    if (customHost && customHost.trim()) {
+      return normalizeHostToApiBase(customHost);
     }
   } catch {}
   return '/api/v1';
@@ -502,7 +516,8 @@ export const api = {
   updateSystemSettings: (data: any) =>
     fetchJSON<any>('/system/settings', { method: 'POST', body: JSON.stringify(data) }),
   testConnection: async (host?: string) => {
-    const targetUrl = host ? `${host.replace(/\/+$/, '')}/api/v1/system/health` : `${getBaseUrl()}/system/health`;
+    const base = host && host.trim() ? normalizeHostToApiBase(host) : getBaseUrl();
+    const targetUrl = `${base}/system/health`;
     const t0 = performance.now();
     const res = await fetch(targetUrl);
     const dt = Math.round(performance.now() - t0);

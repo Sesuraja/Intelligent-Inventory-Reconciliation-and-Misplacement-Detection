@@ -1,4 +1,4 @@
-import { AlertTriangle, Wifi, ScanBarcode, Layers, BarChart2, Monitor } from 'lucide-react';
+import { AlertTriangle, Wifi, ScanBarcode, Layers, BarChart2, Monitor, Mic } from 'lucide-react';
 
 export function ShelfScanPreview() {
   return (
@@ -81,6 +81,10 @@ export function ShelfScanPreview() {
           <div className="hero-feature">
             <Monitor size={20} />
             <span>Reports</span>
+          </div>
+          <div className="hero-feature">
+            <Mic size={20} />
+            <span>Voice Control</span>
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { AppSettings, AuthUser, GraphColorPalette } from '../types';
-import { api } from '../services/api';
+import { api, invalidateApiCache } from '../services/api';
 
 export const DEFAULT_GRAPH_COLORS: GraphColorPalette = {
   expected: '#ff5500',
@@ -194,6 +194,17 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [settings.themeColor, settings.fontFamily, settings.graphColors]);
 
   const updateSettings = (partial: Partial<AppSettings>) => {
+    if ('apiHost' in partial) {
+      try {
+        const nextHost = (partial.apiHost || '').trim();
+        if (nextHost) {
+          localStorage.setItem('app_api_host', nextHost);
+        } else {
+          localStorage.removeItem('app_api_host');
+        }
+      } catch {}
+      invalidateApiCache();
+    }
     setSettings((prev) => ({
       ...prev,
       ...partial,

@@ -194,8 +194,8 @@ export const Header: React.FC<HeaderProps> = ({
               title={voiceControlActive ? 'Close Voice Control Mode' : 'Open Voice Control Mode (Navigate & Check All Pages)'}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${
                 voiceControlActive
-                  ? 'bg-[#0f294a] text-white border-[#0f294a]'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-[#0f294a] hover:border-blue-200'
+                  ? 'bg-[var(--action)] text-white border-[var(--action)]'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-[var(--brand-tint)] hover:text-[var(--action)] hover:border-[var(--peach)]'
               }`}
             >
               <Mic className="w-3.5 h-3.5" />

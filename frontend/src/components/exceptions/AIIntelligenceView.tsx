@@ -11,7 +11,10 @@ import {
   CheckCircle2,
   Clock,
   ArrowRight,
-  ShieldAlert
+  ShieldAlert,
+  Sparkles,
+  Loader2,
+  Wrench
 } from 'lucide-react';
 import { api } from '../../services/api';
 import {
@@ -32,6 +35,82 @@ const formatLabel = (raw?: string | null): string => {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
+const renderInlineMd = (line: string): React.ReactNode[] => {
+  const tokens = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return tokens.map((tok, i) => {
+    if (tok.startsWith('**') && tok.endsWith('**')) {
+      return <strong key={i} className="font-semibold text-slate-900">{tok.slice(2, -2)}</strong>;
+    }
+    if (tok.startsWith('*') && tok.endsWith('*')) {
+      return <em key={i} className="italic text-slate-700">{tok.slice(1, -1)}</em>;
+    }
+    if (tok.startsWith('`') && tok.endsWith('`')) {
+      return (
+        <code key={i} className="px-1.5 py-0.5 rounded bg-slate-100 text-[#0f294a] font-mono text-[11px]">
+          {tok.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={i}>{tok}</React.Fragment>;
+  });
+};
+
+const FormattedDiagnosis: React.FC<{ text: string }> = ({ text }) => {
+  const lines = (text || '').split('\n');
+  return (
+    <div className="space-y-1.5 text-xs leading-relaxed text-slate-700">
+      {lines.map((raw, idx) => {
+        const line = raw.trimEnd();
+        if (!line.trim()) return <div key={idx} className="h-1" />;
+        if (line.startsWith('### ')) {
+          return <h5 key={idx} className="text-xs font-bold text-[#0f294a] pt-2">{renderInlineMd(line.slice(4))}</h5>;
+        }
+        if (line.startsWith('## ')) {
+          return <h4 key={idx} className="text-[13px] font-bold text-[#0f294a] pt-2.5 border-b border-slate-100 pb-1">{renderInlineMd(line.slice(3))}</h4>;
+        }
+        if (line.startsWith('# ')) {
+          return <h3 key={idx} className="text-sm font-bold text-[#0f294a] pt-2">{renderInlineMd(line.slice(2))}</h3>;
+        }
+        if (line.startsWith('> ')) {
+          return (
+            <blockquote key={idx} className="border-l-3 border-blue-500 bg-blue-50/70 px-3 py-1.5 rounded-r-lg text-[11px] text-slate-700">
+              {renderInlineMd(line.slice(2))}
+            </blockquote>
+          );
+        }
+        const numbered = line.match(/^\s*(\d+\.)\s+(.*)$/);
+        if (numbered) {
+          return (
+            <div key={idx} className="pl-1 flex items-start gap-2">
+              <span className="font-bold text-[#0f294a] shrink-0">{numbered[1]}</span>
+              <span>{renderInlineMd(numbered[2])}</span>
+            </div>
+          );
+        }
+        const nestedBullet = line.match(/^\s{2,}[-•*]\s+(.*)$/);
+        if (nestedBullet) {
+          return (
+            <div key={idx} className="pl-5 flex items-start gap-2">
+              <span className="text-slate-400 mt-0.5">◦</span>
+              <span>{renderInlineMd(nestedBullet[1])}</span>
+            </div>
+          );
+        }
+        const bullet = line.match(/^\s*[-•*]\s+(.*)$/);
+        if (bullet) {
+          return (
+            <div key={idx} className="pl-2 flex items-start gap-2">
+              <span className="text-blue-600 font-bold mt-0.5">•</span>
+              <span>{renderInlineMd(bullet[1])}</span>
+            </div>
+          );
+        }
+        return <p key={idx}>{renderInlineMd(line)}</p>;
+      })}
+    </div>
+  );
+};
+
 export const AIIntelligenceView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<IntelligenceTab>('overview');
   const [loading, setLoading] = useState(true);
@@ -50,6 +129,24 @@ export const AIIntelligenceView: React.FC = () => {
 
   // Filter for Read-Reliability table
   const [showOnlyIssues, setShowOnlyIssues] = useState(true);
+
+  // Automatic Live AI Diagnosis & Solutions (no chatbot UI, no hardcoded data)
+  const [aiDiagnosis, setAiDiagnosis] = useState<string>('');
+  const [aiDiagLoading, setAiDiagLoading] = useState<boolean>(false);
+
+  const loadAIDiagnosis = useCallback(async () => {
+    setAiDiagLoading(true);
+    try {
+      const res = await api.queryAIAssistant(
+        'Analyze all current live inventory discrepancies, misplaced or missing items, RFID reader and antenna health, gateway status, and system error logs. List each detected issue and its concrete step-by-step solution.'
+      );
+      setAiDiagnosis(res?.answer || '');
+    } catch {
+      setAiDiagnosis('');
+    } finally {
+      setAiDiagLoading(false);
+    }
+  }, []);
 
   const loadAll = useCallback(async (silent: boolean = false) => {
     if (!silent) setLoading(true);
@@ -77,7 +174,8 @@ export const AIIntelligenceView: React.FC = () => {
 
   useEffect(() => {
     loadAll(false);
-  }, [loadAll]);
+    loadAIDiagnosis();
+  }, [loadAll, loadAIDiagnosis]);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -244,7 +342,41 @@ export const AIIntelligenceView: React.FC = () => {
 
       {/* TAB 1: PRIORITY ACTIONS (What should the user do right now?) */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="space-y-5">
+          {/* Automatic Live AI Diagnosis & Solutions (Inventory, Hardware, Gateway & Software) */}
+          <div className="work-panel p-4 space-y-2.5 border-blue-200 bg-blue-50/40">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Wrench className="w-4 h-4 text-[#0f294a]" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#0f294a]">
+                  Live AI Issue Diagnosis &amp; Solutions
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={loadAIDiagnosis}
+                disabled={aiDiagLoading}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-[#0f294a] hover:bg-slate-50 cursor-pointer"
+              >
+                {aiDiagLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                <span>Re-analyze</span>
+              </button>
+            </div>
+            {aiDiagLoading ? (
+              <div className="flex items-center gap-2 text-xs text-slate-600 py-2">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
+                <span>Analyzing live inventory, RFID hardware, gateway, and system logs...</span>
+              </div>
+            ) : aiDiagnosis ? (
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <FormattedDiagnosis text={aiDiagnosis} />
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">No active issues detected.</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Top Audit Recommendations */}
           <div className="work-panel p-4 space-y-3">
             <div className="flex items-center justify-between">
@@ -333,6 +465,7 @@ export const AIIntelligenceView: React.FC = () => {
                 })}
               </div>
             )}
+          </div>
           </div>
         </div>
       )}

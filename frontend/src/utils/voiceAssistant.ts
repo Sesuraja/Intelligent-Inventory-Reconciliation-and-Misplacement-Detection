@@ -7,7 +7,10 @@ export interface VoiceNavMatch {
 }
 
 export interface VoiceExportMatch {
-  format: 'pdf' | 'excel' | 'view';
+  target: 'report' | 'history';
+  format: 'pdf' | 'excel' | 'json' | 'view';
+  hours: number | null; // null = all / default
+  timeLabel: string;
   label: string;
 }
 
@@ -29,8 +32,25 @@ export function createSpeechRecognition(options?: {
   const rec = new SpeechRecognitionCtor();
   rec.continuous = options?.continuous ?? false;
   rec.interimResults = options?.interimResults ?? true;
+  rec.maxAlternatives = 1;
   rec.lang = options?.lang || 'en-US';
   return rec;
+}
+
+export async function enableMicNoiseSuppression(): Promise<MediaStream | null> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) return null;
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1,
+      },
+    });
+  } catch {
+    return null;
+  }
 }
 
 export function stripMarkdownForSpeech(text: string): string {
@@ -98,10 +118,93 @@ export function isCheckEverythingCommand(transcript: string): boolean {
   );
 }
 
+export function parseVoiceScrollCommand(transcript: string): 'down' | 'up' | 'top' | 'bottom' | null {
+  const q = transcript.toLowerCase().replace(/[.!?,]+/g, '').trim();
+  if (q.includes('go to top') || q.includes('scroll to top') || q === 'top') {
+    return 'top';
+  }
+  if (q.includes('go to bottom') || q.includes('scroll to bottom') || q === 'bottom') {
+    return 'bottom';
+  }
+  if (
+    q.includes('go down') ||
+    q === 'godown' ||
+    q.includes('scroll down') ||
+    q.includes('move down') ||
+    q.includes('page down') ||
+    q === 'down'
+  ) {
+    return 'down';
+  }
+  if (
+    q.includes('go up') ||
+    q === 'goup' ||
+    q.includes('scroll up') ||
+    q.includes('move up') ||
+    q.includes('page up') ||
+    q === 'up'
+  ) {
+    return 'up';
+  }
+  return null;
+}
+
+export function extractVoiceAssistantTypePrompt(transcript: string, isOnAssistantPage: boolean): string | null {
+  const raw = transcript.trim();
+  const q = raw.toLowerCase().replace(/[.!?,]+/g, '').trim();
+
+  // e.g. "go to ai and type why is it misplaced" or "open ai assistant and ask ..."
+  const navAndType = raw.match(
+    /(?:go to|open|switch to)\s+(?:ai\s+assistant|ai|assistant|chatbot)\s+(?:and\s+)?(?:type|ask|write|enter|say)\s+(.+)/i
+  );
+  if (navAndType && navAndType[1]?.trim()) {
+    return navAndType[1].trim();
+  }
+
+  // e.g. "type in ai ..." or "ask ai ..." or "ask aaa agent to ..."
+  const directAiType = raw.match(
+    /(?:type|ask|write)\s+(?:in\s+)?(?:ai\s+assistant|ai\s+agent|aaa\s+agent|ai|assistant)\s+(?:to\s+)?(.+)/i
+  );
+  if (directAiType && directAiType[1]?.trim()) {
+    return directAiType[1].trim();
+  }
+
+  // When already on the AI Assistant page, require "type/ask ..." OR a multi-word question (ignore 1-word noise like "Godown")
+  if (isOnAssistantPage) {
+    const onPageType = raw.match(/^(?:type|ask|write|enter)\s+(.+)/i);
+    if (onPageType && onPageType[1]?.trim()) {
+      return onPageType[1].trim();
+    }
+    const wordCount = q.split(/\s+/).filter(Boolean).length;
+    if (
+      wordCount >= 2 &&
+      !parseVoiceNavigationCommand(raw) &&
+      !parseVoiceScrollCommand(raw) &&
+      !parseVoiceExportCommand(raw)
+    ) {
+      return raw;
+    }
+  }
+
+  return null;
+}
+
+export function isProblemOrSolutionQuery(transcript: string): boolean {
+  const q = transcript.toLowerCase().trim();
+  return /\b(why|how to|how do|how can|solve|fix|solution|problem|issue|error|root cause|reason|troubleshoot|diagnose|explain|recommend|what happened|not working|offline|failed|timeout)\b/.test(
+    q
+  );
+}
+
 export function isStatusCountQuery(transcript: string): boolean {
   const q = transcript.toLowerCase().trim();
   return (
     q.includes('how many') ||
+    q.includes('which') ||
+    q.includes('what product') ||
+    q.includes('what tag') ||
+    q.includes('product name') ||
+    q.includes('tag number') ||
     q.includes('count of') ||
     q.includes('total tags') ||
     q.includes('registered tags') ||
@@ -120,16 +223,73 @@ export function parseVoiceExportCommand(transcript: string): VoiceExportMatch | 
     q.includes('download') ||
     q.includes('create report') ||
     q.includes('generate report') ||
-    q.includes('make report');
-  if (!wantsExport) return null;
+    q.includes('make report') ||
+    q.includes('report') ||
+    q.includes('history');
 
-  if (q.includes('pdf')) {
-    return { format: 'pdf', label: 'PDF Report' };
+  const hasActionOrFormat =
+    q.includes('export') ||
+    q.includes('download') ||
+    q.includes('create') ||
+    q.includes('generate') ||
+    q.includes('pdf') ||
+    q.includes('excel') ||
+    q.includes('csv') ||
+    q.includes('json');
+
+  if (!wantsExport || !hasActionOrFormat) return null;
+
+  const target: 'report' | 'history' = q.includes('history') ? 'history' : 'report';
+
+  let format: 'pdf' | 'excel' | 'json' | 'view' = 'view';
+  if (q.includes('pdf')) format = 'pdf';
+  else if (q.includes('excel') || q.includes('xlsx') || q.includes('csv') || q.includes('sheet')) format = 'excel';
+  else if (q.includes('json')) format = 'json';
+
+  let hours: number | null = null;
+  let timeLabel = 'all records';
+
+  const wordToNum: Record<string, number> = {
+    a: 1, an: 1, one: 1, two: 2, couple: 2, three: 3, four: 4, five: 5,
+    six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+    fifteen: 15, twenty: 20, thirty: 30,
+  };
+  const normalizedForNums = q.replace(
+    /\b(a|an|one|two|couple|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty)\b/g,
+    (m) => String(wordToNum[m] ?? m)
+  );
+
+  const hourMatch = normalizedForNums.match(/(?:last|past)\s+(\d+)\s*hours?/);
+  const dayMatch = normalizedForNums.match(/(?:last|past)\s+(\d+)\s*days?/);
+
+  if (hourMatch) {
+    hours = Math.max(1, parseInt(hourMatch[1], 10));
+    timeLabel = `last ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  } else if (dayMatch) {
+    const days = Math.max(1, parseInt(dayMatch[1], 10));
+    hours = days * 24;
+    timeLabel = `last ${days} ${days === 1 ? 'day' : 'days'}`;
+  } else if (normalizedForNums.includes('today')) {
+    hours = 24;
+    timeLabel = 'last 1 day';
+  } else if (normalizedForNums.includes('yesterday')) {
+    hours = 48;
+    timeLabel = 'last 2 days';
+  } else if (normalizedForNums.includes('last week') || normalizedForNums.includes('past week')) {
+    hours = 24 * 7;
+    timeLabel = 'last 7 days';
+  } else if (normalizedForNums.includes('last month') || normalizedForNums.includes('past month')) {
+    hours = 24 * 30;
+    timeLabel = 'last 30 days';
   }
-  if (q.includes('excel') || q.includes('xlsx') || q.includes('csv') || q.includes('sheet')) {
-    return { format: 'excel', label: 'Excel / CSV Report' };
-  }
-  return { format: 'view', label: 'Reports' };
+
+  return {
+    target,
+    format,
+    hours,
+    timeLabel,
+    label: `${target === 'history' ? 'History' : 'Report'} (${format.toUpperCase()})`,
+  };
 }
 
 export function parseVoiceNavigationCommand(transcript: string): VoiceNavMatch | null {

@@ -1,4 +1,5 @@
 import json
+import re
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
@@ -20,11 +21,10 @@ SYSTEM_INSTRUCTION = """You are the central AI Warehouse Assistant for the Intel
 STRICT EVIDENCE & ACCURACY RULES:
 1. NEVER fabricate or guess inventory quantities, EPCs, SKUs, shelf locations, reader statuses, RSSI values, BLE readings, or timestamps.
 2. Always call the appropriate backend tool(s) to inspect live database records, ML model outputs, or software documentation before answering factual questions about the warehouse or software.
-3. Clearly distinguish between:
-   - **Live Database** facts (include exact timestamps, EPCs, SKUs, shelf codes, reader IDs, and record IDs when available).
-   - **ML Model** predictions (include confidence scores and model version when supplied).
-   - **Documentation** guidance (cite the document filename/title).
-   - **Possible Root Causes / Recommendations** (explicitly label as hypotheses or recommended steps, not confirmed facts).
+3. Keep every answer **short, accurate, clear, and easy to understand**:
+   - Use concise bullet points and plain operational language.
+   - Include exact live counts, EPCs, SKUs, shelf codes, or reader IDs when relevant.
+   - NEVER mention internal file names (such as `.py`, `.md`, `.docx`, `.pdf`, `.tsx`, `.ts`, `README`, etc.) or internal backend function/tool names.
 4. If BLE telemetry or an external integration is not connected or returns `ble_connected: false` or empty records, state that clearly and honestly.
 5. When asked why an EPC/item is misplaced or missing, structure your analysis clearly with:
    - Expected Inventory Location
@@ -295,37 +295,59 @@ def _dispatch_tool(
     return res
 
 
-def _build_history_contents(conversation: AIConversation, new_user_text: str):
+def _get_quick_snapshot(db: Session, user: User) -> str:
+    """Fast 1-query summary of live warehouse state so the AI can answer immediately without extra round-trips."""
+    try:
+        rep = assistant_tools.generate_inventory_report(db, user, report_type="summary", period_hours=24)
+        k = rep.get("kpis", {})
+        return (
+            f"[Live Warehouse Snapshot: total_tagged={k.get('total_tagged_items', 0)}, "
+            f"in_place={k.get('in_place', 0)}, misplaced={k.get('misplaced', 0)}, "
+            f"likely_missing={k.get('likely_missing', 0)}, possible_unread={k.get('possible_unread', 0)}, "
+            f"ambiguous={k.get('ambiguous', 0)}, accuracy_pct={k.get('inventory_accuracy_pct', 0)}%, "
+            f"open_discrepancies={k.get('open_discrepancies', 0)}, "
+            f"readers_online={k.get('readers_online', 0)}/{k.get('readers_total', 0)}]"
+        )
+    except Exception:
+        return ""
+
+
+def _build_history_contents(conversation: AIConversation, new_user_text: str, snapshot: str = ""):
     from google.genai import types
 
     contents = []
-    prior = conversation.messages[-16:] if conversation.messages else []
+    prior = conversation.messages[-12:] if conversation.messages else []
     for m in prior:
         role = "user" if m.role == "user" else "model"
         contents.append(types.Content(role=role, parts=[types.Part.from_text(text=m.content)]))
-    contents.append(types.Content(role="user", parts=[types.Part.from_text(text=new_user_text)]))
+    prompt_with_ctx = f"{snapshot}\n\nUser Question: {new_user_text}" if snapshot else new_user_text
+    contents.append(types.Content(role="user", parts=[types.Part.from_text(text=prompt_with_ctx)]))
     return contents
 
 
+def _strip_internal_filenames(text: str) -> str:
+    """Removes accidental internal file references from assistant output."""
+    if not text:
+        return text
+    cleaned = re.sub(
+        r"`?[A-Za-z0-9_\- ]+\.(?:py|md|docx|pdf|tsx|ts|jsx|js|json|yaml|yml)`?",
+        "system records",
+        text,
+        flags=re.IGNORECASE,
+    )
+    return cleaned
+
+
 def _fallback_response(db: Session, user: User, question: str, reason: str) -> Dict[str, Any]:
-    """Graceful fallback when Gemini API key is not configured or API fails."""
+    """Graceful fallback when AI API key is not configured or API fails."""
     local_res = InventoryAssistantEngine.answer_question(db, question)
-    doc_hits = RAGService.search(db, question, top_k=2)
-    answer = local_res.get("answer", "")
-    if doc_hits:
-        answer += "\n\n**Documentation References:**\n" + "\n".join(
-            f"- `{d['filename']}` (relevance {d['relevance_score']}): {d['excerpt'][:180]}..."
-            for d in doc_hits
-        )
-    answer += f"\n\n> *Note: AI LLM is currently in fallback mode ({reason}). Configure the AI API key in backend `.env` for full AI reasoning.*"
+    answer = _strip_internal_filenames(local_res.get("answer", ""))
+    answer += f"\n\n> *Note: AI LLM is currently in fallback mode ({reason}).*"
     return {
         "answer": answer,
         "model_name": "local-fallback",
         "tool_calls": [],
-        "citations": [
-            {"source_type": "Live Database", "label": "Local Warehouse Engine"},
-            *[{"source_type": "Documentation", "label": d["filename"]} for d in doc_hits],
-        ],
+        "citations": [{"source_type": "Live Database", "label": "Live Warehouse Data"}],
     }
 
 
@@ -373,7 +395,8 @@ class GeminiWarehouseAssistant:
         from google.genai import types
 
         tools = _build_tool_declarations()
-        contents = _build_history_contents(conversation, clean_prompt)
+        snapshot = _get_quick_snapshot(db, user)
+        contents = _build_history_contents(conversation, clean_prompt, snapshot=snapshot)
 
         tool_calls_log: List[Dict[str, Any]] = []
         citations: List[Dict[str, Any]] = []
@@ -391,6 +414,7 @@ class GeminiWarehouseAssistant:
                             system_instruction=SYSTEM_INSTRUCTION,
                             tools=tools,
                             temperature=0.2,
+                            thinking_config=types.ThinkingConfig(thinking_budget=0),
                         ),
                     )
                     fn_calls = getattr(response, "function_calls", None) or []
@@ -448,7 +472,7 @@ class GeminiWarehouseAssistant:
         assistant_msg = AIMessage(
             conversation_id=conversation.id,
             role="assistant",
-            content=final_text,
+            content=_strip_internal_filenames(final_text),
             tool_calls_json=tool_calls_log,
             citations_json=citations,
             model_name=model_used,
@@ -544,7 +568,8 @@ class GeminiWarehouseAssistant:
         from google.genai import types
 
         tools = _build_tool_declarations()
-        contents = _build_history_contents(conversation, clean_prompt)
+        snapshot = _get_quick_snapshot(db, user)
+        contents = _build_history_contents(conversation, clean_prompt, snapshot=snapshot)
 
         tool_calls_log: List[Dict[str, Any]] = []
         citations: List[Dict[str, Any]] = []
@@ -562,6 +587,7 @@ class GeminiWarehouseAssistant:
                         system_instruction=SYSTEM_INSTRUCTION,
                         tools=tools,
                         temperature=0.2,
+                        thinking_config=types.ThinkingConfig(thinking_budget=0),
                     ),
                 )
                 round_fn_calls = []
@@ -572,8 +598,9 @@ class GeminiWarehouseAssistant:
                     if getattr(chunk, "function_calls", None):
                         round_fn_calls.extend(chunk.function_calls)
                     if getattr(chunk, "text", None):
-                        round_text_chunks.append(chunk.text)
-                        yield sse({"type": "delta", "text": chunk.text})
+                        clean_chunk = _strip_internal_filenames(chunk.text)
+                        round_text_chunks.append(clean_chunk)
+                        yield sse({"type": "delta", "text": clean_chunk})
                     if chunk.candidates and chunk.candidates[0].content and chunk.candidates[0].content.parts:
                         round_parts.extend(chunk.candidates[0].content.parts)
 
