@@ -82,8 +82,8 @@ export function DashboardTab({ summary, onNavigateTab }: DashboardTabProps) {
   const metrics = [
     { label: 'Expected', count: kpis.total_tags, icon: Package, iconColor: '', barColor: themeColor },
     { label: 'Detected & In Place', count: kpis.correctly_located, icon: CheckCircle2, iconColor: '', barColor: gc.in_place },
-    { label: 'Misplaced', count: kpis.misplaced, icon: MapPin, iconColor: '', barColor: gc.misplaced, filter: 'MISPLACED' },
     { label: 'Missing', count: kpis.likely_missing, icon: Search, iconColor: '', barColor: gc.missing, filter: 'LIKELY_MISSING' },
+    { label: 'Misplaced', count: kpis.misplaced, icon: MapPin, iconColor: '', barColor: gc.misplaced, filter: 'MISPLACED' },
     { label: 'Ambiguous', count: kpis.ambiguous, icon: GitBranch, iconColor: '', barColor: gc.ambiguous, filter: 'AMBIGUOUS' },
   ];
 

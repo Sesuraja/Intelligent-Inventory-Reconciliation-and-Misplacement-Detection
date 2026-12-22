@@ -59,4 +59,13 @@ class Settings(BaseSettings):
         origin.strip() for origin in os.getenv("CORS_ORIGINS", "*").split(",") if origin.strip()
     ]
 
+    # Google Gemini AI Assistant Configuration
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    GEMINI_EMBEDDING_MODEL: str = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
+    GEMINI_TIMEOUT_SEC: float = float(os.getenv("GEMINI_TIMEOUT_SEC", "45.0"))
+    GEMINI_MAX_RETRIES: int = int(os.getenv("GEMINI_MAX_RETRIES", "2"))
+    AI_ASSISTANT_CACHE_TTL_SEC: int = int(os.getenv("AI_ASSISTANT_CACHE_TTL_SEC", "20"))
+    AI_ASSISTANT_RATE_LIMIT_PER_MIN: int = int(os.getenv("AI_ASSISTANT_RATE_LIMIT_PER_MIN", "30"))
+
 settings = Settings()

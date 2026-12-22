@@ -9,7 +9,9 @@ import {
   HelpCircle,
   Siren,
   ArrowRight,
-  PanelLeftOpen
+  PanelLeftOpen,
+  Bot,
+  Mic
 } from 'lucide-react';
 import { NavigationTab } from '../../types';
 import { useAppSettings } from '../../context/SettingsContext';
@@ -31,6 +33,8 @@ interface HeaderProps {
   soundEnabled?: boolean;
   onToggleSound?: () => void;
   onNavigateExceptions?: (filter?: string) => void;
+  voiceControlActive?: boolean;
+  onToggleVoiceControl?: () => void;
 }
 
 const pages: Record<NavigationTab, [string, string, React.ComponentType<{ size?: number; className?: string }>]> = {
@@ -39,6 +43,7 @@ const pages: Record<NavigationTab, [string, string, React.ComponentType<{ size?:
   wms: ['WMS Operations', 'Manage master stock and authorised movements.', Boxes],
   monitoring: ['Live Monitoring', '', Radio],
   exceptions: ['AI Exceptions', '', AlertTriangle],
+  assistant: ['AI Assistant', '', Bot],
   history: ['History', '', History],
   reports: ['Reports', '', BarChart3],
   settings: ['Settings', '', Settings],
@@ -87,7 +92,9 @@ export const Header: React.FC<HeaderProps> = ({
   ambiguousCount = 0,
   soundEnabled = true,
   onToggleSound,
-  onNavigateExceptions
+  onNavigateExceptions,
+  voiceControlActive = false,
+  onToggleVoiceControl
 }) => {
   const { settings } = useAppSettings();
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -112,7 +119,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="topbar sticky top-0 z-30">
       <div className="px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-sm">
-          <button onClick={onOpenMobileMenu} aria-controls="workspace-navigation" title="Open navigation" className="grid place-items-center xl:hidden"><Menu size={19}/></button>
+          <button onClick={onOpenMobileMenu} aria-controls="workspace-navigation" title="Open navigation" className="grid place-items-center xl:hidden"><Menu size={19} /></button>
           {isSidebarCollapsed && onToggleSidebar && (
             <button
               type="button"
@@ -142,11 +149,10 @@ export const Header: React.FC<HeaderProps> = ({
                   ? `${misplacedCount} misplaced tag(s) detected — click to inspect`
                   : `${totalAlerts} active exception warning(s) — click to inspect`
               }
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition cursor-pointer ${
-                misplacedCount > 0
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition cursor-pointer ${misplacedCount > 0
                   ? 'misplaced-alarm-pill text-rose-700 border-rose-500'
                   : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-              }`}
+                }`}
             >
               <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${misplacedCount > 0 ? 'bg-rose-500' : 'bg-amber-400'}`} />
@@ -171,14 +177,31 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Live WebSocket & Reader/Gateway Status Pill */}
           <div role="status" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs">
             <span
-              className={`w-2 h-2 rounded-full ${
-                isLiveConnected && readerOnline ? 'bg-[var(--online)]' : 'bg-rose-500'
-              }`}
+              className={`w-2 h-2 rounded-full ${isLiveConnected && readerOnline ? 'bg-[var(--online)]' : 'bg-rose-500'
+                }`}
             />
             <span className="hidden sm:inline whitespace-nowrap font-medium text-slate-700 text-xs">
               {!isLiveConnected ? 'Stream offline' : !readerOnline ? 'Reader offline' : 'Live stream'}
             </span>
           </div>
+
+          {/* Global Voice Control Mode Toggle */}
+          {onToggleVoiceControl && (
+            <button
+              type="button"
+              aria-pressed={voiceControlActive}
+              onClick={onToggleVoiceControl}
+              title={voiceControlActive ? 'Close Voice Control Mode' : 'Open Voice Control Mode (Navigate & Check All Pages)'}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${
+                voiceControlActive
+                  ? 'bg-[#0f294a] text-white border-[#0f294a]'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-[#0f294a] hover:border-blue-200'
+              }`}
+            >
+              <Mic className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Voice Control</span>
+            </button>
+          )}
 
           {/* Sound Alert Chime Toggle */}
           {onToggleSound && (
@@ -187,11 +210,10 @@ export const Header: React.FC<HeaderProps> = ({
               aria-pressed={soundEnabled}
               onClick={onToggleSound}
               title={soundEnabled ? 'Mute Anomaly Alert Sound' : 'Enable Anomaly Alert Sound'}
-              className={`p-2 rounded-full border transition cursor-pointer ${
-                soundEnabled
+              className={`p-2 rounded-full border transition cursor-pointer ${soundEnabled
                   ? 'bg-[var(--brand-tint)] text-[var(--action)] border-[var(--peach)] hover:opacity-90'
                   : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-slate-700 hover:bg-slate-100'
-              }`}
+                }`}
             >
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>
@@ -206,11 +228,10 @@ export const Header: React.FC<HeaderProps> = ({
               aria-expanded={showAlertsMenu}
               aria-label="Active anomaly notifications"
               title="Active Anomaly Notifications"
-              className={`relative p-2 rounded-full border transition cursor-pointer ${
-                totalAlerts > 0
+              className={`relative p-2 rounded-full border transition cursor-pointer ${totalAlerts > 0
                   ? 'bg-[var(--brand-tint)] text-[var(--action)] border-[var(--peach)] hover:opacity-90'
                   : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-800'
-              }`}
+                }`}
             >
               <Bell className="w-4 h-4" />
               {totalAlerts > 0 && (

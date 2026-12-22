@@ -581,6 +581,99 @@ export const api = {
     return fetch(`${baseUrl}/reports/dated-test-report?format=${format}`).then((r) =>
       format === 'markdown' ? r.text() : r.json()
     );
-  }
+  },
+
+  // AI Warehouse Assistant
+  getAssistantStatus: () => fetchJSON<any>('/ai/assistant/status'),
+  listAssistantConversations: () => fetchJSON<{ conversations: any[] }>('/ai/assistant/conversations'),
+  createAssistantConversation: (title?: string) =>
+    fetchJSON<any>('/ai/assistant/conversations', {
+      method: 'POST',
+      body: JSON.stringify({ title: title || 'New Warehouse Conversation' })
+    }),
+  getAssistantConversation: (id: string) => fetchJSON<any>(`/ai/assistant/conversations/${encodeURIComponent(id)}`),
+  deleteAssistantConversation: (id: string) =>
+    fetchJSON<any>(`/ai/assistant/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  deleteAllAssistantConversations: () =>
+    fetchJSON<any>('/ai/assistant/conversations', { method: 'DELETE' }),
+  sendAssistantMessage: (conversationId: string, message: string) =>
+    fetchJSON<any>(`/ai/assistant/conversations/${encodeURIComponent(conversationId)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ message })
+    }),
+  streamAssistantMessage: async (
+    conversationId: string,
+    message: string,
+    onEvent: (ev: any) => void,
+    signal?: AbortSignal
+  ): Promise<void> => {
+    const baseUrl = getBaseUrl();
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('app_auth_token') : null;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`${baseUrl}/ai/assistant/conversations/${encodeURIComponent(conversationId)}/stream`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ message }),
+      signal
+    });
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const err = await res.json();
+        if (err?.detail) detail = String(err.detail);
+      } catch {}
+      throw new Error(detail);
+    }
+    if (!res.body) throw new Error('Streaming response body unavailable');
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop() || '';
+      for (const part of parts) {
+        for (const line of part.split('\n')) {
+          if (line.startsWith('data: ')) {
+            try {
+              onEvent(JSON.parse(line.slice(6)));
+            } catch {}
+          }
+        }
+      }
+    }
+  },
+  approveAssistantAction: (proposalId: string) =>
+    fetchJSON<any>(`/ai/assistant/actions/${encodeURIComponent(proposalId)}/approve`, { method: 'POST' }),
+  rejectAssistantAction: (proposalId: string) =>
+    fetchJSON<any>(`/ai/assistant/actions/${encodeURIComponent(proposalId)}/reject`, { method: 'POST' }),
+  listAssistantDocs: () => fetchJSON<{ documents: any[] }>('/ai/assistant/docs'),
+  indexWorkspaceDocs: () => fetchJSON<any>('/ai/assistant/docs/index-workspace', { method: 'POST' }),
+  uploadAssistantDoc: async (file: File, title?: string) => {
+    const baseUrl = getBaseUrl();
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('app_auth_token') : null;
+    const formData = new FormData();
+    formData.append('file', file);
+    if (title) formData.append('title', title);
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${baseUrl}/ai/assistant/docs/upload`, {
+      method: 'POST',
+      headers,
+      body: formData
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.detail || `Upload failed (${res.status})`);
+    }
+    return res.json();
+  },
+  deleteAssistantDoc: (docId: string) =>
+    fetchJSON<any>(`/ai/assistant/docs/${encodeURIComponent(docId)}`, { method: 'DELETE' })
 };
 

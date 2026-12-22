@@ -873,49 +873,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
               </div>
             </div>
 
-            {/* Alert Sound & Voice Alerts */}
+            {/* Voice Model Selection */}
             <div className="space-y-3 pt-3 border-t border-slate-100">
               <div className="flex items-center justify-between">
                 <label className="flex items-center space-x-1.5 font-semibold text-slate-700">
                   <Volume2 className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Alert Sound &amp; Voice (Misplaced / Missing)</span>
+                  <span>Voice Model</span>
                 </label>
-                <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-400">
-                  {alertSoundMode === 'both' ? 'Alarm + Voice' : alertSoundMode}
+                <span className="text-[12px] font-semibold text-slate-400">
+                  {alertVoiceName || `Auto (${alertVoiceGender})`}
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                {([
-                  { id: 'alarm', label: 'Alarm Tone' },
-                  { id: 'voice', label: 'Voice Speak' },
-                  { id: 'both', label: 'Alarm + Voice' },
-                ] as { id: AlertSoundMode; label: string }[]).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      setAlertSoundMode(opt.id);
-                      updateSettings({ alertSoundMode: opt.id });
-                    }}
-                    className={`px-3 py-2 rounded-xl border text-[13px] font-semibold transition cursor-pointer ${alertSoundMode === opt.id
-                      ? 'bg-blue-50 border-blue-500 text-slate-900'
-                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                      }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-
-              {(alertSoundMode === 'voice' || alertSoundMode === 'both') && (
-                <div className="space-y-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+              <div className="space-y-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[13px] font-semibold text-slate-600 mr-1">Voice Type:</span>
                     {([
                       { id: 'female', label: 'Female Voice' },
                       { id: 'male', label: 'Male Voice' },
-                      { id: 'auto', label: 'Auto' },
                     ] as { id: VoiceGender; label: string }[]).map((g) => (
                       <button
                         key={g.id}
@@ -937,7 +912,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
 
                   <div>
                     <label htmlFor="settings-alert-voice" className="block text-[13px] font-semibold text-slate-700 mb-1">
-                      Select Voice ({availableVoices.length} available)
+                      Select Voice Model ({availableVoices.length} available)
                     </label>
                     <select
                       id="settings-alert-voice"
@@ -956,156 +931,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onRefreshData }) => 
                       ))}
                     </select>
                   </div>
-
-                  {/* AI Voice Severity & Repeat Controls */}
-                  <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = !voiceCriticalEnabled;
-                        setVoiceCriticalEnabled(next);
-                        updateSettings({ voiceCriticalEnabled: next });
-                      }}
-                      className="w-full px-3 py-2 flex items-center justify-between hover:bg-slate-50 transition cursor-pointer"
-                    >
-                      <span className="font-medium text-slate-700">Critical Alerts (Misplaced)</span>
-                      <span className={`text-[12px] font-bold ${voiceCriticalEnabled ? 'text-rose-700' : 'text-slate-400'}`}>
-                        {voiceCriticalEnabled ? 'Enabled' : 'Disabled'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = !voiceWarningEnabled;
-                        setVoiceWarningEnabled(next);
-                        updateSettings({ voiceWarningEnabled: next });
-                      }}
-                      className="w-full px-3 py-2 flex items-center justify-between hover:bg-slate-50 transition cursor-pointer"
-                    >
-                      <span className="font-medium text-slate-700">Warning Alerts (Missing)</span>
-                      <span className={`text-[12px] font-bold ${voiceWarningEnabled ? 'text-amber-700' : 'text-slate-400'}`}>
-                        {voiceWarningEnabled ? 'Enabled' : 'Disabled'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = !voiceNormalEnabled;
-                        setVoiceNormalEnabled(next);
-                        updateSettings({ voiceNormalEnabled: next });
-                      }}
-                      className="w-full px-3 py-2 flex items-center justify-between hover:bg-slate-50 transition cursor-pointer"
-                    >
-                      <span className="font-medium text-slate-700">Normal Updates (All Balanced)</span>
-                      <span className={`text-[12px] font-bold ${voiceNormalEnabled ? 'text-emerald-700' : 'text-slate-400'}`}>
-                        {voiceNormalEnabled ? 'Enabled' : 'Disabled'}
-                      </span>
-                    </button>
-                    <div className="w-full px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-medium text-slate-700">Repeat Notifications</span>
-                      <div className="flex items-center gap-2">
-                        {voiceRepeatControlled && (
-                          <label className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-0.5">
-                            <input
-                              type="number"
-                              min={3}
-                              max={300}
-                              step={1}
-                              aria-label="Repeat notifications interval in seconds"
-                              value={voiceRepeatSeconds}
-                              onChange={(e) => {
-                                const val = Math.max(1, parseInt(e.target.value, 10) || 1);
-                                setVoiceRepeatSeconds(val);
-                                updateSettings({ voiceRepeatSeconds: val });
-                              }}
-                              className="w-14 bg-transparent text-center text-[13px] font-bold text-slate-900 focus:outline-none tabular-nums"
-                              style={{ minHeight: '26px' }}
-                            />
-                            <span className="text-[12px] font-semibold text-slate-500">sec</span>
-                          </label>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = !voiceRepeatControlled;
-                            setVoiceRepeatControlled(next);
-                            updateSettings({ voiceRepeatControlled: next });
-                          }}
-                          className={`px-2.5 py-1 rounded-lg border text-[12px] font-bold transition cursor-pointer ${voiceRepeatControlled
-                            ? 'bg-blue-50 border-blue-200 text-blue-700'
-                            : 'bg-slate-50 border-slate-200 text-slate-500'
-                            }`}
-                        >
-                          {voiceRepeatControlled ? `Controlled (${voiceRepeatSeconds}s)` : 'Off'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                    <span className="block text-[12px] font-semibold text-slate-500 mb-0.5">Example AI Voice Output</span>
-                    <p className="text-[12px] text-slate-800 leading-relaxed">
-                      &ldquo;Attention! Three misplaced products detected on Shelf B. Please inspect Shelf B.&rdquo;
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        speakAlertMessage(
-                          'Attention! Three misplaced products detected on Shelf B. Please inspect Shelf B.',
-                          {
-                            gender: alertVoiceGender,
-                            voiceName: alertVoiceName,
-                          }
-                        )
-                      }
-                      className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer transition"
-                    >
-                      Test Voice Notification
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        speakAlertMessage(
-                          'Inventory discrepancy detected. Shelf A has four expected products that have not been detected.',
-                          {
-                            gender: alertVoiceGender,
-                            voiceName: alertVoiceName,
-                          }
-                        )
-                      }
-                      className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer transition"
-                    >
-                      Test Missing Alert
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void navigator.clipboard?.writeText(
-                          'Attention! Three misplaced products detected on Shelf B. Please inspect Shelf B.'
-                        );
-                        setCopiedVoiceMsg(true);
-                        window.setTimeout(() => setCopiedVoiceMsg(false), 1800);
-                      }}
-                      className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer transition"
-                    >
-                      {copiedVoiceMsg ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedVoiceMsg ? 'Copied' : 'Copy Test Message'}</span>
-                    </button>
-                    {alertSoundMode === 'both' && (
-                      <button
-                        type="button"
-                        onClick={() => playMisplacedAlarm()}
-                        className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer transition"
-                      >
-                        Test Alarm
-                      </button>
-                    )}
-                  </div>
                 </div>
-              )}
             </div>
           </div>
 

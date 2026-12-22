@@ -34,6 +34,13 @@ from app.models.dataset import Dataset, DatasetItem, EvaluationRun
 from app.models.alert import Alert
 from app.models.cycle_count import CountList, CountTask
 from app.models.system_setting import SystemSetting
+from app.models.assistant import (
+    AIConversation,
+    AIMessage,
+    AIActionProposal,
+    AIDocument,
+    AIDocumentChunk,
+)
 
 __all__ = [
     "Base",
@@ -84,4 +91,9 @@ __all__ = [
     "CountList",
     "CountTask",
     "SystemSetting",
+    "AIConversation",
+    "AIMessage",
+    "AIActionProposal",
+    "AIDocument",
+    "AIDocumentChunk",
 ]

@@ -3,16 +3,17 @@ import { Sidebar } from './components/layout/Sidebar';
 import { Header, PageHeading } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { SettingsModal } from './components/layout/SettingsModal';
+import { VoiceControlOverlay } from './components/layout/VoiceControlOverlay';
 import { SettingsPage } from './components/settings/SettingsPage';
 import { UserRolesView } from './components/supporting/UserRolesView';
 import { DashboardTab } from './components/dashboard/DashboardTab';
 import { InventoryTab } from './components/inventory/InventoryTab';
 import { LiveMonitoringTab } from './components/monitoring/LiveMonitoringTab';
 import { AIExceptionsTab } from './components/exceptions/AIExceptionsTab';
+import { AIWarehouseAssistantTab } from './components/assistant/AIWarehouseAssistantTab';
 import { HistoryTab } from './components/history/HistoryTab';
 import { ReportsTab } from './components/reports/ReportsTab';
 import { LoginPage } from './components/auth/LoginPage';
-import { AIAssistantDrawer } from './components/common/AIAssistantDrawer';
 import { useAppSettings } from './context/SettingsContext';
 import { useConfirm } from './context/ConfirmContext';
 import {
@@ -38,6 +39,7 @@ const pathToTab = (pathname: string): NavigationTab => {
   if (clean === 'inventory') return 'inventory';
   if (clean === 'monitoring' || clean === 'live' || clean === 'live-monitoring') return 'monitoring';
   if (clean === 'exceptions' || clean === 'ai-exceptions') return 'exceptions';
+  if (clean === 'assistant' || clean === 'ai-assistant') return 'assistant';
   if (clean === 'history') return 'history';
   if (clean === 'reports' || clean === 'audit') return 'reports';
   if (clean === 'users' || clean === 'roles') return 'users';
@@ -51,6 +53,7 @@ const tabToTitle: Record<NavigationTab, string> = {
   inventory: 'Inventory & Shelf Stock Records | Intelligent Inventory Reconciliation',
   monitoring: 'Live UHF RFID Monitoring & Antenna Port Matrix | Intelligent Inventory Reconciliation',
   exceptions: 'AI Discrepancy & Root Cause Analysis | Intelligent Inventory Reconciliation',
+  assistant: 'AI Assistant | Intelligent Inventory Reconciliation',
   history: 'System & Inventory History | Intelligent Inventory Reconciliation',
   reports: 'Inventory Audit & AI Performance Reports | Intelligent Inventory Reconciliation',
   users: 'User Roles & Access Control | Intelligent Inventory Reconciliation',
@@ -105,6 +108,7 @@ function AuthenticatedApp() {
   const [isLiveConnected, setIsLiveConnected] = useState<boolean>(false);
   const [exceptionsFilter, setExceptionsFilter] = useState<string | undefined>(undefined);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [voiceControlActive, setVoiceControlActive] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
     try {
@@ -609,6 +613,8 @@ function AuthenticatedApp() {
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
           onNavigateExceptions={hasModuleAccess('exceptions') ? (filter) => handleNavigateTab('exceptions', 'exceptions-discrepancies', filter) : undefined}
+          voiceControlActive={voiceControlActive}
+          onToggleVoiceControl={() => setVoiceControlActive((v) => !v)}
         />
 
         {/* Reader Outage Warning Banner if Offline */}
@@ -678,6 +684,10 @@ function AuthenticatedApp() {
               subPage={currentSubPage}
               onNavigateSubPage={(subId) => handleNavigateTab('exceptions', subId as SubPageId)}
             />
+          )}
+
+          {currentTab === 'assistant' && (
+            <AIWarehouseAssistantTab key={`assistant-${navNonce}`} />
           )}
 
           {currentTab === 'history' && (
@@ -772,8 +782,12 @@ function AuthenticatedApp() {
         shelves={shelves}
       />
 
-      {/* Floating AI Inventory Assistant */}
-      <AIAssistantDrawer />
+      {/* Global Voice Control Overlay */}
+      <VoiceControlOverlay
+        isActive={voiceControlActive}
+        onClose={() => setVoiceControlActive(false)}
+        onNavigate={(tab, subPage) => handleNavigateTab(tab, subPage)}
+      />
 
     </div>
   );

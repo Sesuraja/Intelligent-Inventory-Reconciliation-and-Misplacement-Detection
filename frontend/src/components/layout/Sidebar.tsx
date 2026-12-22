@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { LayoutDashboard, Boxes, Radio, AlertTriangle, History, BarChart3, Settings, Users, LogOut, X, PanelLeftClose } from 'lucide-react';
+import { LayoutDashboard, Boxes, Radio, AlertTriangle, Bot, History, BarChart3, Settings, Users, LogOut, X, PanelLeftClose } from 'lucide-react';
 import { CompanyBrand } from '../common/CompanyBrand';
 import { NavigationTab, SubPageId } from '../../types';
 import { useAppSettings } from '../../context/SettingsContext';
@@ -23,6 +23,7 @@ const groups = [
     { id: 'inventory', label: 'Inventory', icon: Boxes },
     { id: 'monitoring', label: 'Live Monitoring', icon: Radio },
     { id: 'exceptions', label: 'AI Exceptions', icon: AlertTriangle },
+    { id: 'assistant', label: 'AI Assistant', icon: Bot },
     { id: 'history', label: 'History', icon: History },
     { id: 'reports', label: 'Reports', icon: BarChart3 },
   ] },

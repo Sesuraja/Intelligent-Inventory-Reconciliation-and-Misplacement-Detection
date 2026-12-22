@@ -4,6 +4,7 @@ export type NavigationTab =
   | 'inventory'
   | 'monitoring'
   | 'exceptions'
+  | 'assistant'
   | 'history'
   | 'reports'
   | 'settings'
